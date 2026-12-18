@@ -14,9 +14,14 @@ import GeneSplicingExplorer from '../../components/GeneSplicingExplorer.astro';
   status="ready"
 />
 
-Every nucleated somatic cell in your body—from a visual photoreceptor neuron in your retina to a Kupffer macrophage in your liver—carries the **exact same ~3.2-billion-base-pair haploid genome** (~6.4 billion base pairs diploid across 23 chromosome pairs). Yet those cells look completely different, express distinct surface receptors, and react differently to the same drug.
+Here is a puzzle that trips up almost every engineer first looking at genomics: a neuron in your eye and an immune cell in your liver carry the **exact same 6.4-billion-letter DNA genome**, yet they look nothing alike, build completely different proteins, and react differently to the same drug.
 
-For a **machine learning (ML)** engineer, treating a genome as a flat array of static source files where one gene maps 1-to-1 to one protein makes modern genomics papers impossible to parse. Instead, think of eukaryotic gene expression as a **context-conditioned multi-stage compiler**: **3D chromatin state** gates which source regions are readable, **alternative splicing** ligates different subsets of coding blocks into distinct executables, and **ribosomal translation** decodes triplet tokens into polypeptide chains.
+If you treat a human genome like a flat folder of clean source code where one gene maps 1-to-1 to one protein, modern genomics datasets and models will make very little sense. Instead, think of a cell's genome as a **conditional build pipeline**:
+- **3D folding of the DNA cable** controls which regions of code are physically exposed to be read in a given cell type (and lets switches 100,000 letters away turn a gene on or off).
+- **Cut-and-paste editing (splicing)** lets the cell stitch the same copied gene together in different ways to compile multiple distinct protein versions.
+- **A three-letter lookup table** translates the edited message into a 1D chain of amino acids—where inserting or deleting even a single letter shifts every downstream three-letter group and scrambles the rest of the protein.
+
+This chapter walks through that pipeline from raw DNA letters to finished protein chains, highlighting the indexing bugs (like reading the wrong strand direction) that silently corrupt genomic machine learning (ML) pipelines.
 
 ---
 

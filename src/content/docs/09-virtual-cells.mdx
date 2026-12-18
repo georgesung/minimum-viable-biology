@@ -14,11 +14,11 @@ import PerturbSeqMirageExplorer from '../../components/PerturbSeqMirageExplorer.
   status="ready"
 />
 
-In [Chapters 6 through 8](/06-bio-language-models/), our unit of modeling was an isolated macromolecule: scoring mutations on a single enzyme, co-folding a protein-ligand pocket, or inverse-folding a *de novo* binder backbone. Yet disease phenotypes live one abstraction layer higher. When an oncology candidate fails in clinical trials or a transcription factor rewires hematopoiesis, the outcome is governed by a **living cell**—a coupled, non-equilibrium dynamical network of roughly 20,000 protein-coding genes, thousands of non-coding ribonucleic acid (RNA) transcripts, and compartmentalized signaling cascades.
+In Chapters 6 through 8, we zoomed in on individual molecules—predicting how one protein folds or how one drug molecule fits inside one target pocket. Yet patients are cured or harmed at the level of **living cells**. A drug that binds its target protein perfectly in a test tube can still trigger unexpected chain reactions across thousands of genes inside a real human cell.
 
-That systems challenge motivated one of the most heavily funded ambitions in modern Bio × AI: building a **"Virtual Cell"** foundation model pre-trained across tens of millions of single-cell profiles to predict how any human cell state responds to unseen genetic or chemical interventions. It also produced one of the field's sharpest empirical reality checks: when systematically audited on causal genetic perturbation benchmarks, **closed-form linear ridge regression and parameter-free additive models repeatedly matched or outperformed multi-hundred-million-parameter pre-trained single-cell Transformers** (Ahlmann-Eltze et al., *Nature Methods*, 2025).
+That gap inspired one of the biggest bets in Bio × AI: training massive **"Virtual Cell"** foundation models across tens of millions of single-cell snapshots so an engineer can ask in software, *"If we silence gene X or add drug Y, how will the cell's 20,000 genes respond?"*
 
-Understanding *why*—from set-valued measurement physics and interventional sample complexity to a pervasive 0.99 correlation evaluation mirage—is mandatory before training or benchmarking any cellular model.
+It also produced one of the field's most humbling reality checks. When independent researchers benchmarked 100-million-parameter pre-trained single-cell Transformers on predicting unseen gene knockdowns, **a 10-line linear regression baseline ran in milliseconds and beat or tied every deep foundation model**. Worse, a subtle metric trap made a dummy predictor that literally predicts *zero change* score **0.99 correlation**! This chapter shows you how single-cell models work, why that 0.99 correlation mirage happens, and how to benchmark cellular AI honestly.
 
 ---
 

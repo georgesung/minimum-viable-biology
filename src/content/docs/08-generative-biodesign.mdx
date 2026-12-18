@@ -14,9 +14,11 @@ import BiodesignFunnelExplorer from '../../components/BiodesignFunnelExplorer.as
   status="ready"
 />
 
-In [Chapter 6](/06-bio-language-models/) and [Chapter 7](/07-cofolding-and-affinity/), we treated protein and small-molecule models as **forward predictors**: given a sequence or ligand, predict its fitness, 3D coordinates, or binding affinity. Drug discovery and protein engineering require inverting that map. Given a disease target protein on a cell surface or a catalytic pocket inside an enzyme, how do we **generate** a brand-new binder from scratch—and filter millions or billions of candidates down to the few dozen worth synthesizing in real water?
+Up to this point, every model we have studied worked in the **forward** direction: hand it an existing protein or drug molecule, and it predicts what shape it folds into or whether a mutation breaks it. Real therapeutic engineering flips the problem backward: given a disease protein on the surface of a cancer cell or virus, **invent a brand-new molecule that grabs onto it and shuts it down**—and narrow millions or billions of computer-generated ideas down to the 20 or 50 you can actually afford to test in a wet lab.
 
-Across both biologics (*de novo* protein binders) and small molecules (ultra-large virtual screening), production Bio × AI pipelines converge on the exact same architectural principle: **decouple fast generation from orthogonal physics-grounded verification inside a cost-asymmetric multi-stage funnel**.
+Whether you are designing a brand-new mini-protein binder from scratch or searching through 10 billion purchasable drug chemicals, successful Bio × AI teams use the exact same systems pattern you see in large-scale search and recommender engines: **generate candidates cheaply, then filter them ruthlessly through progressively stricter, independent physical checks**.
+
+For custom protein binders, instead of guessing 1D amino acid letters blindly, we first generate a 3D backbone shape sculpted against the target surface, next solve for amino acid sequences that lock into that shape, and finally check with an independent folding model whether those sequences genuinely fold as intended without exposing greasy patches that clump together in water. For small-molecule pills, we cascade fast sub-millisecond retrieval into 3D co-folding and heavy physics simulations so our GPU budget goes purely to plausible winners.
 
 ---
 

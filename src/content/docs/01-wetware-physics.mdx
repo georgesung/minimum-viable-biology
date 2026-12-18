@@ -15,9 +15,11 @@ import PeptideChargeExplorer from '../../components/PeptideChargeExplorer.astro'
   status="ready"
 />
 
-If you come from hardware design or systems software, your instinct is to picture molecular machines—ribosomes, antibodies, ion channels—as tiny deterministic clockwork executing clean state transitions.
+If you come from hardware design or software engineering, it is tempting to picture molecules inside a cell—proteins, antibodies, drug compounds—as tiny, rigid LEGO bricks clicking deterministically into place in empty space.
 
-In reality, cellular biochemistry runs inside **liquid water at ~310 K (37 °C)**. At that temperature, water molecules move at ~600 m/s and collide with a protein **trillions of times per second**. Understanding what holds a folded protein together—and what makes a designed binder stick to its target instead of clumping into useless sludge—requires mastering four physical primitives: **thermal noise vs. bond hierarchy**, **the entropic hydrophobic effect**, **pH-dependent protonation**, and **Gibbs free energy**.
+In reality, everything inside a cell happens underwater at body temperature (37 °C), where surrounding water molecules slam into every protein trillions of times per second. A protein is a flexible chain of amino acids that only holds its 3D working shape—and only sticks to a drug or disease target—if the physical forces holding it together beat that nonstop thermal shaking.
+
+This chapter builds the physical intuition behind every 3D structure and binding model in the rest of the book: why **oily parts hiding from water** do most of the work of folding a protein, how **acidity (pH)** flips electrical charges on a protein's surface like a physical switch as it moves into different parts of a cell, and why most natural proteins sit on a razor-thin stability margin where a single bad mutation can make them unfold or clump into useless sludge.
 
 ---
 

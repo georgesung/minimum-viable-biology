@@ -14,11 +14,13 @@ import MsaContactExplorer from '../../components/MsaContactExplorer.astro';
   status="ready"
 />
 
-Why was **AlphaFold 2** able to predict atomic-accuracy 3D protein structures before anyone trained an all-atom physical force field inside a neural network? And why do **ESM-2** attention heads recover 3D contact maps purely from masked 1D token prediction?
+How did **AlphaFold 2** figure out how to fold a 1D string of amino acids into an accurate 3D atomic structure without running a slow physics simulation? And how can a Transformer trained only on 1D protein text strings know which positions touch each other in 3D space?
 
-The answer is **evolutionary epistasis**. Over 3.8 billion years, nature executed a planet-scale parallel wet-lab experiment: random mutations continuously perturbed DNA, and organisms carrying mutations that unfolded essential proteins died or failed to reproduce. Public sequence databases (such as UniRef and MGnify) therefore contain hundreds of millions of **survivors**. When you align homologous protein sequences across thousands of species into a **Multiple Sequence Alignment (MSA)**, pairwise statistical correlations across sequence columns directly reveal which residues physically touch in 3D space.
+The secret is a 3.8-billion-year-old log file. Every generation, random mutations tweak DNA across living species, and organisms whose mutations break an essential protein die out. Public sequence databases therefore store millions of **working variations** of the same protein across bacteria, fungi, plants, and animals.
 
-Equally important for modern Bio × AI engineers is understanding **where this evolutionary shortcut fails completely**—most notably in **human antibodies and nanobodies**.
+Imagine two amino acids sitting far apart in the 1D string—say at position 12 and position 85—that pack tightly against each other in the folded 3D core. If position 12 mutates into a bulky block, the protein jams unless position 85 simultaneously mutates into a smaller block to make room. When you stack thousands of species' versions of that protein into a table—called a **Multiple Sequence Alignment (MSA)**—columns 12 and 85 noticeably change together. That statistical fingerprint hands 3D geometry directly to machine learning models.
+
+Just as important is knowing **when that evolutionary trick stops working**. Human **antibodies** are not inherited unchanged across thousands of species; your immune system shuffles and mutates their binding loops on the fly inside your own body within days. Because there is no cross-species family tree matching your antibody to a brand-new target, MSA correlations go completely blank right at the binding interface—making antibody design one of the central open problems in Bio × AI.
 
 ---
 

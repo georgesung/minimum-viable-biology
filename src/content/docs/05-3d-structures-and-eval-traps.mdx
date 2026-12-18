@@ -14,11 +14,14 @@ import StructureAndLeakageExplorer from '../../components/StructureAndLeakageExp
   status="ready"
 />
 
-If you read only one chapter before training or evaluating your first Bio × AI model, make it this one.
+If you read only one chapter before training or trusting a Bio × AI benchmark, make it this one.
 
-Two pitfalls derail experienced machine learning (ML) engineers transitioning into structural biology and drug discovery:
-1. Treating experimental 3D structures and scraped biochemical affinity tables as noiseless ground truth without understanding backbone torsion geometry, crystallographic artifacts, or assay-dependent inhibition metrics.
-2. Applying standard random (or naive chronological) train/test splits to evolved proteins and medicinal-chemistry compound series—producing **15-to-30-point illusory benchmark gains** driven entirely by homologous fold and chemical-scaffold leakage.
+When experienced machine learning (ML) engineers move into structural biology and drug discovery, two invisible traps routinely ruin months of work:
+
+1. **Mistaking static lab measurements for clean ground truth:** Published 3D protein structures often come from molecules packed into frozen crystals (complete with missing flexible loops and chemical buffer additives sitting inside the drug pocket), while scraped "drug potency" numbers mix incompatible lab assay setups that cannot be combined into one regression target.
+2. **Using random 80/20 train/test splits:** In vision or NLP, holding out 20% of rows at random is a reasonable starting sanity check. In biology, nature reuses the same 3D protein fold across cousins that share only 25% of their sequence letters, and medicinal chemists synthesize dozens of nearly identical variants of the same drug core. A random split puts near-clones in both train and test—inflating your accuracy by **15 to 30 percentage points** through pure memorization while failing completely on a genuinely new target.
+
+Below, we unpack how 3D protein geometry and drug binding affinity are actually measured, why lab batch artifacts act as shortcut features for deep networks, and how to split proteins, small molecules, and 3D protein-drug complexes honestly.
 
 ---
 

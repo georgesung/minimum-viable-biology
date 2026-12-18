@@ -14,9 +14,11 @@ import CofoldingDiagnosticsViewer from '../../components/CofoldingDiagnosticsVie
   status="ready"
 />
 
-In [Chapter 6](/06-bio-language-models/), we saw how 1D sequence language models learn evolutionary survival statistics across protein families and genomes. Structure prediction and **all-atom co-folding** take the next leap: mapping arbitrary combinations of proteins, small-molecule ligands, nucleic acids, and metal ions directly into 3D atomic coordinates—and, in newer architectures like **Boltz-2**, jointly predicting **binding affinity** in a single neural forward pass.
+Suppose you have the amino acid string of a disease protein and the chemical formula of a candidate drug pill. Will that drug actually fit inside the protein's 3D pocket without colliding with surrounding atoms, and will it stick tightly enough to block the disease?
 
-For machine learning (ML) engineers, the progression from **AlphaFold 2** (2021) to **AlphaFold 3**, **Chai-1**, and **Boltz-2** (2024–2025) carries two profound lessons: first, how inductive biases like triangle-inequality message passing were simplified in favor of scalable **non-equivariant Cartesian diffusion**; and second, why trusting structural confidence scores (ipTM or pLDDT) without reading off-diagonal **Predicted Aligned Error (PAE)**, physical validity audits, and dedicated affinity heads leads to severe false positives in virtual screening.
+Until recently, answering those questions required chaining together separate, brittle tools: one neural network (like **AlphaFold 2**) to guess the empty protein's 3D shape, and a classical physics search algorithm to cram flexible drug shapes into that static pocket. Real proteins flex to wrap around drugs, and drug discovery involves more than just proteins—including DNA, RNA, metal ions, and chemical modifications.
+
+Modern **all-atom co-folding** models (**AlphaFold 3**, **Chai-1**, and open-weight **Boltz-2**) unify everything into a single generative diffusion pass: drop in any mix of protein chains, small-molecule drugs, and nucleic acids, and the network jointly denoises the 3D coordinates of every atom at once—while newer heads in Boltz-2 simultaneously estimate how tightly the drug binds. Below, we trace how the architecture evolved from AlphaFold 2 to all-atom diffusion, and how to read co-folding confidence scores without falling for high-confidence decoys that never actually bind in water.
 
 ---
 

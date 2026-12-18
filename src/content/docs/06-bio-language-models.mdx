@@ -14,9 +14,11 @@ import DmsFitnessExplorer from '../../components/DmsFitnessExplorer.astro';
   status="ready"
 />
 
-In [Chapter 3](/03-evolution-and-msas/), recovering a 3D contact map required running an explicit homology search across metagenomic databases, building a Multiple Sequence Alignment (MSA), reweighting phylogenetic clades, and inverting a Potts covariance matrix. **Protein language models (pLMs)** replace that retrieval-and-fitting pipeline with amortized pre-training: by predicting masked or next amino acids across tens of millions of natural sequences from UniRef50 and UniRef90, a single Transformer compresses evolutionary survival statistics across all known protein families directly into its weights.
+In [Chapter 3](/03-evolution-and-msas/), predicting which parts of a protein touch in 3D required searching databases for thousands of evolutionary cousins, lining them up into a **Multiple Sequence Alignment (MSA)** table, and counting which columns mutated together.
 
-Extending the same pre-training paradigm to whole genomes introduces a radically different scaling regime—millions of nucleotides, sparse non-coding regulatory logic, and sharp tokenization failure modes—splitting modern sequence models into **protein language models**, **unsupervised genomic language models (gLMs)**, and **supervised sequence-to-track predictors**.
+What if we skip building that table at inference time altogether, and instead train a large Transformer directly on tens of millions of raw protein strings—the exact same way we pre-train a language model on text? By learning to fill in masked amino acids across every known protein family at once, **protein language models (pLMs)** absorb evolutionary rules directly into their weights. From a single amino acid string alone, they can flag whether a new mutation will break a human enzyme or recover 3D contact maps inside their attention heads in milliseconds.
+
+When we try the same trick on whole DNA genomes, however, the rules change dramatically. Genomes stretch across millions of letters, 98% of human DNA does not directly code for proteins, and naive subword tokenizers (like Byte-Pair Encoding) break reading frames whenever a single letter mutates—splitting modern genomic AI into **unsupervised genomic language models (gLMs)** and **supervised DNA-to-experiment track predictors**.
 
 ---
 

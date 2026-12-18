@@ -14,9 +14,11 @@ import AssayNoiseAndChiralityExplorer from '../../components/AssayNoiseAndChiral
   status="ready"
 />
 
-In machine learning (ML) on text or system logs, the dataset *is* the ground truth: every token stored on disk is the exact token emitted by the writer. In computational biology, **every dataset is the noisy projection of a physical wet-lab instrument**.
+When you train a language model on web text or a recommender system on click logs, the bytes on disk *are* the real events. In biology, you never get direct access to ground truth—**every dataset is a noisy snapshot produced by a physical lab instrument**.
 
-If you treat a single-cell gene-expression matrix or a public chemical bioactivity table as clean ground truth without knowing how the physical assay measured it, you will spend months modeling polymerase amplification bias, microfluidic dropout zeros, or wrong protonation states.
+Most high-throughput biological measurements have to break cells open just to count what was inside, amplify tiny traces of molecules millions of times (introducing exponential distortion along the way), and drop 80% to 95% of a single cell's contents on the floor before the sensor ever sees them. Meanwhile, on the drug chemistry side, a standard 1D text string or 2D molecular graph can completely miss 3D mirror-image handedness or acid-base electrical charges—feeding the wrong physical molecule into your neural network.
+
+This chapter gives you an engineer's tour of the actual lab instruments that read DNA, count single-cell gene activity, edit genes with CRISPR, and represent drug molecules, along with the core file formats (`FASTQ`, `.h5ad`, `mmCIF`, and `SMILES`) you will load into PyTorch tensors.
 
 ---
 
