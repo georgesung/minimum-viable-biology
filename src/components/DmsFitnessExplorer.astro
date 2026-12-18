@@ -1,0 +1,433 @@
+---
+---
+
+<div class="mvb-widget not-content" data-dms-explorer>
+  <div class="mvb-widget-header">
+    <p class="mvb-widget-title">Interactive TEM-1 β-Lactamase DMS Landscape: ESM-2 (650M) vs. Wet-Lab Ampicillin Fitness</p>
+    <div class="mvb-btn-group">
+      <button type="button" class="mvb-btn active" data-dms-mode="mm">1. ESM-2 Masked Marginal (Δℓ)</button>
+      <button type="button" class="mvb-btn" data-dms-mode="dms">2. Wet-Lab DMS Fitness</button>
+      <button type="button" class="mvb-btn" data-dms-mode="diff">3. Evolution vs. Lab Disagreement</button>
+    </div>
+  </div>
+
+  <div class="mvb-dms-desc" data-dms-desc></div>
+
+  <div class="mvb-dms-grid-wrap">
+    <svg viewBox="0 0 680 286" class="mvb-dms-svg" data-dms-svg></svg>
+  </div>
+
+  <div class="mvb-dms-legend" data-dms-legend></div>
+
+  <div class="mvb-dms-bottom">
+    <div class="mvb-dms-presets">
+      <span class="mvb-dms-preset-label">Inspect landmark variants:</span>
+      <button type="button" class="mvb-btn" data-dms-jump="S68A">S68A (Catalytic)</button>
+      <button type="button" class="mvb-btn" data-dms-jump="M180T">M180T (M182T Stabilizer)</button>
+      <button type="button" class="mvb-btn" data-dms-jump="E210Y">E210Y (#1 Wet-Lab)</button>
+      <button type="button" class="mvb-btn" data-dms-jump="K190Y">K190Y (Lab &gt; Evol)</button>
+      <button type="button" class="mvb-btn" data-dms-jump="G248K">G248K (Evol &gt; Lab)</button>
+    </div>
+
+    <div class="mvb-dms-inspector" data-dms-inspector></div>
+  </div>
+</div>
+
+<script>
+  const AAS = ['A','C','D','E','F','G','H','I','K','L','M','N','P','Q','R','S','T','V','W','Y'];
+
+  interface SiteRow {
+    pos: number;
+    ambler: number;
+    wt: string;
+    nbrs: number;
+    tag: string;
+    context: string;
+    mm: number[];
+    dms: number[];
+  }
+
+  // Exact executed Lab 06 scores: facebook/esm2_t33_650M_UR50D (fp16) vs. ProteinGym BLAT_ECOLX_Stiffler_2015
+  const SITES: SiteRow[] = [
+    {
+      pos: 68, ambler: 70, wt: 'S', nbrs: 23, tag: 'Catalytic',
+      context: 'Active-site catalytic nucleophile (Ambler Ser70). Forms the covalent acyl-enzyme intermediate with beta-lactam antibiotics; every single substitution abolishes activity and receives severe evolutionary penalties.',
+      mm: [-10.48,-11.11,-13.47,-15.49,-15.13,-11.04,-16.46,-17.07,-17.49,-15.23,-16.39,-12.23,-14.39,-16.92,-15.27,0.0,-10.97,-16.33,-16.39,-15.6],
+      dms: [-3.369,-2.383,-3.192,-3.358,-2.86,-2.577,-2.973,-1.653,-2.946,-3.082,-2.928,-2.096,-3.316,-2.892,-2.991,0.0,-2.713,-2.571,-3.347,-2.977],
+    },
+    {
+      pos: 71, ambler: 73, wt: 'K', nbrs: 24, tag: 'Catalytic',
+      context: 'Catalytic general base (Ambler Lys73) inside the conserved SxxK motif. Activates Ser70 for acylation; both ESM-2 and wet-lab DMS reject all 19 substitutions uniformly.',
+      mm: [-11.39,-13.35,-9.45,-10.41,-15.07,-11.69,-11.79,-12.27,0.0,-11.84,-11.47,-7.68,-13.77,-10.61,-11.14,-12.33,-10.95,-12.49,-15.16,-13.66],
+      dms: [-3.576,-3.203,-3.27,-2.791,-2.916,-3.385,-3.228,-2.773,0.0,-3.124,-3.016,-2.876,-3.123,-3.053,-3.182,-3.743,-3.017,-3.26,-2.906,-3.062],
+    },
+    {
+      pos: 164, ambler: 166, wt: 'E', nbrs: 20, tag: 'Catalytic',
+      context: 'Omega-loop deacylation general base (Ambler Glu166). Coordinates the hydrolytic water molecule; strongly conserved across all class A beta-lactamases and essential for ampicillin turnover.',
+      mm: [-8.15,-12.42,-8.13,0.0,-11.63,-9.1,-10.96,-9.55,-10.49,-10.12,-10.61,-10.15,-12.07,-8.65,-12.32,-9.46,-9.33,-6.93,-12.09,-10.7],
+      dms: [-3.222,-3.044,-2.075,0.0,-2.826,-3.058,-3.234,-2.868,-2.894,-3.358,-2.872,-2.322,-3.133,-2.937,-3.214,-3.019,-2.933,-2.973,-3.386,-2.889],
+    },
+    {
+      pos: 64, ambler: 66, wt: 'F', nbrs: 24, tag: 'Buried Core',
+      context: 'Deeply buried hydrophobic core anchor (Ambler Phe66, 24 C-beta neighbors within 10 Å). Aromatic packing constrains steric volume; only large hydrophobics (Y, L, M) are partially tolerated.',
+      mm: [-10.46,-9.56,-14.43,-13.69,0.0,-13.17,-8.83,-7.84,-13.28,-4.9,-7.08,-11.77,-11.89,-10.8,-10.78,-8.76,-10.33,-7.67,-9.35,-5.02],
+      dms: [-3.389,-3.444,-3.076,-3.022,0.0,-3.081,-2.635,-2.81,-3.227,-2.347,-1.783,-3.191,-2.736,-2.643,-3.301,-3.494,-2.63,-2.271,-2.549,-1.611],
+    },
+    {
+      pos: 112, ambler: 114, wt: 'T', nbrs: 6, tag: 'Surface Loop',
+      context: 'Solvent-exposed surface loop (Ambler Thr114, only 6 neighbors within 10 Å). High mutational tolerance: 19/19 substitutions stay active in wet-lab ampicillin selection, and ESM-2 assigns mild penalties.',
+      mm: [2.12,-6.52,0.69,-0.04,-3.51,-0.14,-1.28,-2.95,0.47,-1.82,-3.13,0.6,0.87,-0.09,-0.93,0.84,0.0,-1.38,-5.59,-3.38],
+      dms: [0.041,-0.225,0.002,0.028,0.049,0.069,0.013,0.085,0.061,0.012,0.008,0.05,-0.019,-0.052,0.019,0.018,0.0,0.0,0.006,0.054],
+    },
+    {
+      pos: 250, ambler: 254, wt: 'D', nbrs: 8, tag: 'Surface Loop',
+      context: 'Solvent-exposed surface loop (Ambler Asp254, 8 neighbors). Tolerates nearly every polar and hydrophobic substitution with near-wildtype ampicillin fitness.',
+      mm: [1.03,-7.19,0.0,1.46,-3.51,-2.61,-1.7,-1.21,0.85,-1.15,-2.55,-1.0,1.89,0.5,-1.11,-0.2,-0.34,-0.02,-5.67,-3.41],
+      dms: [0.018,0.002,0.0,-0.04,0.003,-0.02,-0.009,-0.144,-0.065,-0.036,-0.003,0.053,-0.441,0.041,0.024,0.025,-0.051,-0.066,-0.044,-0.045],
+    },
+    {
+      pos: 180, ambler: 182, wt: 'M', nbrs: 21, tag: 'Stabilizer',
+      context: 'Famous clinical global suppressor site (Ambler Met182). Mutating M180T (Ambler M182T) restores the ancestral consensus Thr (+5.30 nats in ESM-2) and increases melting temperature by +6 to +7 °C, even though wildtype already saturates single-dose ampicillin fitness (+0.024).',
+      mm: [-0.34,-4.46,-4.57,-3.24,-3.4,-3.42,-2.99,-1.58,-1.81,-0.42,0.0,-0.62,-0.92,-1.14,-0.11,4.24,5.3,-2.24,-2.83,-2.3],
+      dms: [-0.127,-0.118,-0.399,-0.044,-0.296,-0.193,-0.061,-0.225,-0.125,-0.37,0.0,-0.098,-1.078,0.013,-0.146,-0.033,0.024,-0.081,-0.153,-0.195],
+    },
+    {
+      pos: 190, ambler: 192, wt: 'K', nbrs: 15, tag: 'Lab > Evol',
+      context: 'Evolutionary vs. wet-lab divergence (Ambler Lys192). ESM-2 penalizes nearly all mutations (-3 to -9 nats) due to natural-family conservation, yet 18/19 mutations are neutral or beneficial (+0.06 to +0.18) under laboratory ampicillin selection.',
+      mm: [-3.43,-9.24,-5.55,-5.05,-7.33,-4.7,-3.34,-6.29,0.0,-4.41,-5.06,-3.35,-8.64,-3.15,-1.85,-3.83,-3.46,-5.88,-7.98,-6.18],
+      dms: [0.132,0.091,0.101,0.155,-0.217,0.077,0.114,0.108,0.0,0.099,0.064,0.116,-2.164,0.177,0.135,0.101,0.142,0.094,-0.205,0.111],
+    },
+    {
+      pos: 210, ambler: 212, wt: 'E', nbrs: 15, tag: 'Gain-of-Fn',
+      context: 'Top gain-of-function hotspot in Stiffler 2015 (Ambler Glu212). E210Y (+0.356) and E210I (+0.349) rank #1 and #2 across all 4,996 mutants—yet ESM-2 assigns E210Y a negative log-likelihood ratio (-1.67 nats).',
+      mm: [0.49,-4.37,-2.55,0.0,-2.54,-1.42,0.6,0.33,2.7,0.13,-0.81,-0.31,-6.49,1.05,1.85,0.19,0.46,1.23,-3.45,-1.67],
+      dms: [-0.372,0.151,-0.158,0.0,0.145,-0.327,0.154,0.349,0.233,-0.156,0.194,0.083,-1.742,0.055,0.071,-0.423,-0.343,-0.178,0.105,0.356],
+    },
+    {
+      pos: 248, ambler: 251, wt: 'G', nbrs: 19, tag: 'Evol > Lab',
+      context: 'Reverse epistatic trap (Ambler Gly251, 19 neighbors). Distant homologs tolerate polar/charged residues here so ESM-2 scores G248K (+2.19), G248W (+2.29), and G248R (+2.02) above wildtype—yet every substitution crashes TEM-1 fitness below -2.0 due to local steric packing.',
+      mm: [0.7,-2.65,-1.64,0.27,1.01,0.0,0.3,-0.24,2.19,1.55,0.55,0.3,-4.13,1.81,2.02,1.81,1.72,-0.14,2.29,1.17],
+      dms: [-2.338,-2.277,-2.468,-2.022,-2.962,0.0,-2.812,-2.275,-3.092,-3.208,-3.119,-2.969,-3.319,-2.827,-2.406,-2.357,-3.064,-2.83,-2.516,-2.84],
+    },
+  ];
+
+  // Global dataset statistics from Lab 06 (all 4,996 mutants) for standardized disagreement z(DMS) - z(ESM-2)
+  const MM_MEAN = -5.45;
+  const MM_STD = 4.35;
+  const DMS_MEAN = -1.04;
+  const DMS_STD = 1.25;
+
+  function calcDisagreement(mm: number, dms: number): number {
+    return (dms - DMS_MEAN) / DMS_STD - (mm - MM_MEAN) / MM_STD;
+  }
+
+  function colorForValue(mode: string, mm: number, dms: number, isWt: boolean): string {
+    if (isWt) return '#27272a';
+    if (mode === 'mm') {
+      // Red (strongly deleterious -14) -> Slate/White (0) -> Blue (beneficial +4)
+      if (mm < 0) {
+        const t = Math.min(1, Math.abs(mm) / 14);
+        const r = Math.round(235 - 30 * t);
+        const g = Math.round(235 - 190 * t);
+        const b = Math.round(235 - 190 * t);
+        return `rgb(${r},${g},${b})`;
+      } else {
+        const t = Math.min(1, mm / 5.3);
+        const r = Math.round(235 - 205 * t);
+        const g = Math.round(235 - 125 * t);
+        const b = Math.round(240 - 10 * t);
+        return `rgb(${r},${g},${b})`;
+      }
+    }
+    if (mode === 'dms') {
+      if (dms < 0) {
+        const t = Math.min(1, Math.abs(dms) / 3.5);
+        const r = Math.round(235 - 25 * t);
+        const g = Math.round(235 - 185 * t);
+        const b = Math.round(235 - 185 * t);
+        return `rgb(${r},${g},${b})`;
+      } else {
+        const t = Math.min(1, dms / 0.36);
+        const r = Math.round(235 - 200 * t);
+        const g = Math.round(235 - 65 * t);
+        const b = Math.round(235 - 140 * t);
+        return `rgb(${r},${g},${b})`;
+      }
+    }
+    // Disagreement mode: z(DMS) - z(ESM-2)
+    // Positive (green/teal) = Wet-Lab MUCH better than ESM-2 predicts (e.g. K190Y, E210Y)
+    // Negative (amber/orange) = ESM-2 MUCH higher than Wet-Lab (e.g. G248K, M180T ceiling)
+    const d = calcDisagreement(mm, dms);
+    if (d >= 0) {
+      const t = Math.min(1, d / 2.2);
+      const r = Math.round(232 - 210 * t);
+      const g = Math.round(232 - 65 * t);
+      const b = Math.round(232 - 110 * t);
+      return `rgb(${r},${g},${b})`;
+    } else {
+      const t = Math.min(1, Math.abs(d) / 2.8);
+      const r = Math.round(236 - 10 * t);
+      const g = Math.round(228 - 125 * t);
+      const b = Math.round(220 - 200 * t);
+      return `rgb(${r},${g},${b})`;
+    }
+  }
+
+  const MODE_INFO: Record<string, { desc: string; legend: string }> = {
+    mm: {
+      desc: 'ESM-2 650M Masked Marginal Score Δℓ = log P(mut | context) − log P(wt | context). Deep red indicates strong evolutionary purifying selection; blue indicates mutations preferred over wildtype by natural homologs (such as M180T / Ambler M182T at +5.30 nats).',
+      legend: '<span class="dms-sw" style="background:rgb(205,45,45)"></span> Strongly deleterious (−14) &nbsp;&nbsp; <span class="dms-sw" style="background:rgb(235,235,235)"></span> Neutral (0) &nbsp;&nbsp; <span class="dms-sw" style="background:rgb(30,110,230)"></span> Evolution-preferred (+5) &nbsp;&nbsp; <span class="dms-sw" style="background:#27272a;border:1px solid #a1a1aa"></span> Wildtype (WT)',
+    },
+    dms: {
+      desc: 'Experimental Wet-Lab Ampicillin Resistance DMS Fitness (Stiffler et al., 2015). Notice how cleanly catalytic residues (S68, K71, E164) and buried core (F64) match ESM-2—while K190, E210, and G248 diverge dramatically.',
+      legend: '<span class="dms-sw" style="background:rgb(210,50,50)"></span> Loss of function (−3.5) &nbsp;&nbsp; <span class="dms-sw" style="background:rgb(235,235,235)"></span> Wildtype-like (0.0) &nbsp;&nbsp; <span class="dms-sw" style="background:rgb(35,170,95)"></span> Gain of function (+0.36) &nbsp;&nbsp; <span class="dms-sw" style="background:#27272a;border:1px solid #a1a1aa"></span> Wildtype (WT)',
+    },
+    diff: {
+      desc: 'Standardized Disagreement z(DMS) − z(ESM-2). Teal flags assay-beneficial variants that evolution penalizes (K190Y, E210Y); amber flags homolog-consensus substitutions that crash in TEM-1 (G248K) or stabilize beyond the assay fitness ceiling (M180T).',
+      legend: '<span class="dms-sw" style="background:rgb(226,103,20)"></span> ESM-2 &gt;&gt; Wet-Lab (epistatic crash / ceiling) &nbsp;&nbsp; <span class="dms-sw" style="background:rgb(232,232,232)"></span> Strong agreement &nbsp;&nbsp; <span class="dms-sw" style="background:rgb(22,167,122)"></span> Wet-Lab &gt;&gt; ESM-2 (lab gain / non-natural tolerance)',
+    },
+  };
+
+  function initDmsExplorer(root: HTMLElement) {
+    let mode = 'mm';
+    let selRow = 6; // Default highlight: M180T (Ambler M182T)
+    let selCol = AAS.indexOf('T');
+
+    const descEl = root.querySelector('[data-dms-desc]') as HTMLElement;
+    const svgEl = root.querySelector('[data-dms-svg]') as SVGSVGElement;
+    const legendEl = root.querySelector('[data-dms-legend]') as HTMLElement;
+    const inspectorEl = root.querySelector('[data-dms-inspector]') as HTMLElement;
+
+    const renderInspector = () => {
+      const site = SITES[selRow];
+      const mut = AAS[selCol];
+      const isWt = mut === site.wt;
+      const mm = site.mm[selCol];
+      const dms = site.dms[selCol];
+      const diff = calcDisagreement(mm, dms);
+
+      let verdict = 'Agreement: evolutionary likelihood matches experimental ampicillin resistance.';
+      if (isWt) {
+        verdict = 'Wildtype reference residue (Δℓ = 0.00, DMS = 0.000). Click any non-wildtype amino acid column to compare substitution scores.';
+      } else if (site.pos === 180 && mut === 'T') {
+        verdict = 'Thermostabilizing consensus hit: ESM-2 strongly favors Thr (+5.30 nats) because ancestral homologs carry Thr182; wet-lab confirms +6 to +7 °C Tm stabilization despite assay ceiling (+0.024).';
+      } else if (diff > 1.1) {
+        verdict = 'Wet-Lab outperforms ESM-2: functional or gain-of-function in the ampicillin screen despite purifying evolutionary selection across natural homologs.';
+      } else if (diff < -1.3) {
+        verdict = 'ESM-2 over-predicts fitness: tolerated across distant homologs with compensatory backgrounds, but clashes sterically or destabilizes TEM-1 directly.';
+      }
+
+      inspectorEl.innerHTML = `
+        <div class="dms-ins-top">
+          <div>
+            <span class="dms-mut-badge">${site.wt}${site.pos}${mut}</span>
+            <span class="dms-ambler-meta">Ambler ${site.wt}${site.ambler}${mut} · ${site.tag} · ${site.nbrs} Cβ neighbors (&lt; 10 Å)</span>
+          </div>
+          <div class="dms-stat-strip">
+            <span class="dms-pill">ESM-2 Δℓ: <b>${isWt ? '0.00' : (mm >= 0 ? '+' : '') + mm.toFixed(2)}</b></span>
+            <span class="dms-pill">Wet-Lab DMS: <b>${isWt ? '0.000' : (dms >= 0 ? '+' : '') + dms.toFixed(3)}</b></span>
+            <span class="dms-pill">z(DMS)−z(LM): <b>${isWt ? '0.00' : (diff >= 0 ? '+' : '') + diff.toFixed(2)}</b></span>
+          </div>
+        </div>
+        <p class="dms-ins-verdict"><strong>Interpretation:</strong> ${verdict}</p>
+        <p class="dms-ins-ctx">${site.context}</p>
+      `;
+    };
+
+    const renderGrid = () => {
+      descEl.textContent = MODE_INFO[mode].desc;
+      legendEl.innerHTML = MODE_INFO[mode].legend;
+
+      const leftW = 166;
+      const topH = 26;
+      const cellW = 25;
+      const cellH = 24.5;
+      const parts: string[] = [];
+
+      // Column headers (20 AAs)
+      for (let c = 0; c < AAS.length; c++) {
+        const cx = leftW + c * cellW + cellW / 2;
+        parts.push(`<text x="${cx.toFixed(1)}" y="17" text-anchor="middle" fill="#a1a1aa" font-size="10.5" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">${AAS[c]}</text>`);
+      }
+
+      for (let r = 0; r < SITES.length; r++) {
+        const site = SITES[r];
+        const y = topH + r * cellH;
+        // Row label
+        parts.push(
+          `<text x="6" y="${(y + 15.5).toFixed(1)}" fill="#e4e4e7" font-size="10.2" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">${site.wt}${site.pos}</text>` +
+          `<text x="44" y="${(y + 15.5).toFixed(1)}" fill="#8a8a8a" font-size="9.2">(${site.ambler}) ${site.tag}</text>`
+        );
+
+        for (let c = 0; c < AAS.length; c++) {
+          const x = leftW + c * cellW;
+          const isWt = AAS[c] === site.wt;
+          const fill = colorForValue(mode, site.mm[c], site.dms[c], isWt);
+          const isSel = r === selRow && c === selCol;
+          parts.push(
+            `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(cellW - 1.8).toFixed(1)}" height="${(cellH - 2).toFixed(1)}" rx="2.5" fill="${fill}" stroke="${isSel ? '#ffffff' : 'rgba(0,0,0,0.35)'}" stroke-width="${isSel ? '2' : '0.6'}" style="cursor:pointer" data-r="${r}" data-c="${c}" />`
+          );
+          if (isWt) {
+            parts.push(
+              `<text x="${(x + (cellW - 1.8) / 2).toFixed(1)}" y="${(y + 15).toFixed(1)}" text-anchor="middle" fill="#d4d4d8" font-size="8.5" font-weight="700" pointer-events="none">WT</text>`
+            );
+          }
+        }
+      }
+
+      svgEl.innerHTML = parts.join('');
+      svgEl.querySelectorAll('rect[data-r]').forEach((el) => {
+        el.addEventListener('click', () => {
+          selRow = parseInt((el as HTMLElement).dataset.r!, 10);
+          selCol = parseInt((el as HTMLElement).dataset.c!, 10);
+          renderGrid();
+          renderInspector();
+        });
+      });
+    };
+
+    root.querySelectorAll('[data-dms-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = (btn as HTMLElement).dataset.dmsMode!;
+        root.querySelectorAll('[data-dms-mode]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderGrid();
+      });
+    });
+
+    root.querySelectorAll('[data-dms-jump]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const code = (btn as HTMLElement).dataset.dmsJump!;
+        const pos = parseInt(code.slice(1, -1), 10);
+        const mut = code.slice(-1);
+        const rIdx = SITES.findIndex((s) => s.pos === pos);
+        const cIdx = AAS.indexOf(mut);
+        if (rIdx >= 0 && cIdx >= 0) {
+          selRow = rIdx;
+          selCol = cIdx;
+          renderGrid();
+          renderInspector();
+        }
+      });
+    });
+
+    renderGrid();
+    renderInspector();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-dms-explorer]').forEach(initDmsExplorer);
+</script>
+
+<style>
+  .mvb-dms-desc {
+    font-size: 0.82rem;
+    line-height: 1.5;
+    padding: 0.65rem 0.85rem;
+    border-radius: 0.45rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+    color: var(--sl-color-gray-2);
+    margin-bottom: 0.85rem;
+  }
+  .mvb-dms-grid-wrap {
+    overflow-x: auto;
+    border-radius: 0.5rem;
+    background: #0d0d10;
+    border: 1px solid var(--sl-color-gray-5);
+    padding: 0.45rem 0.5rem 0.3rem;
+  }
+  .mvb-dms-svg {
+    width: 100%;
+    min-width: 560px;
+    height: auto;
+    display: block;
+  }
+  .mvb-dms-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    margin: 0.55rem 0 0.85rem;
+    font-size: 0.74rem;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-dms-legend :global(.dms-sw) {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 2px;
+    vertical-align: -1px;
+    margin-right: 3px;
+  }
+  .mvb-dms-presets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.75rem;
+  }
+  .mvb-dms-preset-label {
+    font-size: 0.76rem;
+    color: var(--sl-color-gray-3);
+    margin-right: 0.2rem;
+  }
+  .mvb-dms-inspector {
+    padding: 0.8rem 0.95rem;
+    border-radius: 0.45rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+    font-size: 0.82rem;
+    line-height: 1.52;
+    color: var(--sl-color-gray-2);
+  }
+  .mvb-dms-inspector :global(.dms-ins-top) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.55rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+  }
+  .mvb-dms-inspector :global(.dms-mut-badge) {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 700;
+    font-size: 0.88rem;
+    padding: 0.14rem 0.5rem;
+    border-radius: 0.35rem;
+    background: var(--sl-color-white);
+    color: var(--sl-color-black);
+    margin-right: 0.45rem;
+  }
+  .mvb-dms-inspector :global(.dms-ambler-meta) {
+    font-size: 0.78rem;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-dms-inspector :global(.dms-stat-strip) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .mvb-dms-inspector :global(.dms-pill) {
+    font-size: 0.76rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 0.35rem;
+    border: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-gray-2);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .mvb-dms-inspector :global(.dms-pill b) {
+    color: var(--sl-color-white);
+  }
+  .mvb-dms-inspector :global(.dms-ins-verdict) {
+    margin: 0 0 0.35rem;
+    color: var(--sl-color-white);
+  }
+  .mvb-dms-inspector :global(.dms-ins-ctx) {
+    margin: 0;
+    color: var(--sl-color-gray-3);
+    font-size: 0.79rem;
+  }
+</style>

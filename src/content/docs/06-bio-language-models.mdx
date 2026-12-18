@@ -1,49 +1,219 @@
 ---
 title: "Protein & Genomic Language Models: ESM-2, ESM3, ProGen2 & Evo 2"
-description: "Masked and autoregressive sequence modeling for proteins and genomes, zero-shot Deep Mutational Scanning fitness prediction on ProteinGym, and genomic tokenization tradeoffs."
+description: "Masked and autoregressive protein and genomic language models, zero-shot Deep Mutational Scanning on ProteinGym, attention 3D contacts, and genomic tokenization tradeoffs."
 ---
 
 import ColabBadge from '../../components/ColabBadge.astro';
+import DmsFitnessExplorer from '../../components/DmsFitnessExplorer.astro';
 
 <ColabBadge
   notebook="lab06_esm2_zeroshot_dms.ipynb"
-  title="Lab 06: ESM-2 Zero-Shot Variant Fitness Scoring vs. Experimental ProteinGym DMS"
-  gpu="Colab T4 / L4 GPU"
-  runtime="~5 min"
-  status="planned"
+  title="Lab 06: ESM-2 Zero-Shot Variant Fitness Scoring vs. ProteinGym DMS & 3D Attention Contacts"
+  gpu="Colab L4 GPU (T4 FAST_MODE)"
+  runtime="~1 min"
+  status="ready"
 />
 
-:::note[Chapter Status — Structured Technical Blueprint]
-Full prose walkthrough and executed GPU Colab notebook (`lab06_esm2_zeroshot_dms.ipynb`) are queued. Below is the self-contained engineering reference for this chapter.
+In [Chapter 3](/03-evolution-and-msas/), recovering a 3D contact map required running an explicit homology search across metagenomic databases, building a Multiple Sequence Alignment (MSA), reweighting phylogenetic clades, and inverting a Potts covariance matrix. **Protein language models (pLMs)** replace that retrieval-and-fitting pipeline with amortized pre-training: by predicting masked or next amino acids across tens of millions of natural sequences from UniRef50 and UniRef90, a single Transformer compresses evolutionary survival statistics across all known protein families directly into its weights.
+
+Extending the same pre-training paradigm to whole genomes introduces a radically different scaling regime—millions of nucleotides, sparse non-coding regulatory logic, and sharp tokenization failure modes—splitting modern sequence models into **protein language models**, **unsupervised genomic language models (gLMs)**, and **supervised sequence-to-track predictors**.
+
+---
+
+## 1. Protein Language Models: Learning Evolution Without Explicit MSAs
+
+Protein sequences use a clean 20-character canonical amino acid alphabet and typically span 100–1,000 residues—well within standard Transformer context windows. Pre-training corpora are clustered at 50% sequence identity (UniRef50) and sampled uniformly across clusters so heavily sequenced clinical pathogens do not overwhelm rare natural families. Three architectural families anchor modern protein sequence modeling:
+
+### ESM-2: Masked Language Modeling & Emergent 3D Contact Maps
+
+**ESM-2** is a BERT-style bidirectional Transformer encoder equipped with Rotary Positional Embeddings (RoPE), scaled from 8 million to 15 billion parameters and trained with 15% random token masking. Why do ESM-2's internal attention heads recover 3D atomic contacts without ever seeing a single crystal structure?
+
+Consider a buried residue $x_i$ masked during pre-training. As shown in Chapter 3, physical packing enforces **evolutionary epistasis**: if residue $i$ forms a salt bridge or steric lock with residue $j$ 90 positions away along the chain, the conditional distribution $P_\theta(X_i \mid x_{\setminus i})$ depends sharply on the identity of $x_j$. To minimize cross-entropy loss across millions of diverse folds, multi-head self-attention learns to route information directly between spatially contacting pairs $(i, j)$—effectively implementing an amortized, conditional Potts coupling network inside attention maps.
+
+In Lab 06 below, passing a **single** 263-residue sequence of *Escherichia coli* TEM-1 $\beta$-lactamase (Protein Data Bank `1BTL`, zero MSA) through `facebook/esm2_t33_650M_UR50D` demonstrates this emergence quantitatively: even **zero-parameter** averaging of the final Transformer layer's attention weights followed by symmetrization and Average Product Correction (APC) achieves **59.7%** top-$L$ long-range contact precision (**33.7×** random expectation). A lightweight linear logistic regression probe over all $33 \times 20 = 660$ symmetrized APC attention heads (`predict_contacts`) climbs to **94.2%** $P@L/5$ and **79.1%** $P@L$ (**44.6×** random).
+
+### ESM3: Multimodal Discrete-Token Masked Diffusion
+
+While ESM-2 operates strictly on 1D sequence tokens, **ESM3** unifies sequence, 3D geometry, and biological function inside a single multimodal discrete-token Transformer trained with variable-rate masked discrete diffusion (sampling mask rates continuously from 0% to 100% during training so the model can decode iteratively from arbitrary partial prompts):
+
+1. **Sequence Track:** Standard 20 canonical amino acid tokens per position.
+2. **3D Structure Track:** Every residue's local 3D backbone neighborhood (coordinates of its $k$-nearest spatial neighbors expressed in an $SE(3)$-invariant local backbone coordinate frame) is compressed into a discrete codebook token (4,096 structure tokens) via a Vector-Quantized Variational Autoencoder (VQ-VAE).
+3. **Function Track:** Discrete InterPro domain and Gene Ontology annotation keywords aligned across residue spans.
+
+Because all three tracks share residue-aligned positions and absorbing mask tokens, a single forward model supports inverse folding (mask sequence, condition on structure tokens), structure prediction (mask structure, condition on sequence), and motif scaffolding (fix active-site residues and geometry, unmask the surrounding scaffold).
+
+### ProGen2: Causal Autoregressive Decoders for Generation & RL
+
+**ProGen2** uses a standard left-to-right causal Transformer decoder conditioned on prepended Pfam protein family and taxonomic control tags. Comparing bidirectional encoders against causal decoders clarifies a key architectural division of labor:
+
+- **Bidirectional encoders (ESM-2)** condition on both left and right flanking sequence simultaneously, making them stronger zero-shot point-mutation scorers and general-purpose per-residue feature extractors.
+- **Causal decoders (ProGen2)** naturally generate variable-length proteins containing insertions and deletions without fixed-length scaffolding, compute exact sequence likelihoods $\log P_\theta(x) = \sum_{t=1}^L \log P_\theta(x_t \mid x_{<t})$ in a single forward pass, and map directly onto autoregressive policy-gradient post-training via Group Relative Policy Optimization (GRPO) in [Chapter 10](/10-rlvr-and-bio-agents/).
+
+---
+
+## 2. Zero-Shot Variant Fitness Prediction & ProteinGym
+
+In protein engineering and clinical genetics, a central workflow is **variant effect prediction**: ranking thousands of candidate amino acid substitutions before synthesizing DNA in the wet lab. Ground-truth benchmarks come from **Deep Mutational Scanning (DMS)**—pooled assays that synthesize near-complete single-substitution libraries ($19 \times L$ variants), subject the cells or enzymes to functional selection (antibiotic resistance, binding affinity, fluorescence, or thermal stability), and count variant enrichment via next-generation sequencing. **ProteinGym** standardizes over 200 public DMS substitution and insertion/deletion (indel) assays to measure zero-shot ranking quality.
+
+### Scoring Formulas: Masked Marginal vs. Wildtype Marginal vs. Pseudo-Perplexity
+
+Given a wildtype sequence $x^{\text{wt}}$ of length $L$ and a variant carrying mutations at index set $M \subseteq \{1, \dots, L\}$ (for single substitutions, $|M| = 1$), masked pLMs provide three zero-shot scoring estimators:
+
+1. **Exact Masked Marginal ($\Delta\ell_{\text{MM}}$):** Mask the mutated site(s) $M$ so the network predicts the substitution purely from evolutionary sequence context $x_{\setminus M}^{\text{wt}}$:
+
+$$
+\Delta \ell_{\text{MM}}\!\left(x^{\text{wt}} \rightarrow x^{\text{mut}}\right) = \sum_{i \in M} \left[ \log P_\theta\!\left(X_i = x_i^{\text{mut}} \;\middle|\; x_{\setminus M}^{\text{wt}}\right) - \log P_\theta\!\left(X_i = x_i^{\text{wt}} \;\middle|\; x_{\setminus M}^{\text{wt}}\right) \right]
+$$
+
+   Scoring all $19L$ single mutants requires $L$ forward passes (one masked input per position $i$, batched cleanly on GPU).
+
+2. **Wildtype Marginal ($\Delta\ell_{\text{WT}}$):** Pass the *unmasked* wildtype sequence $x^{\text{wt}}$ through the encoder exactly **once** and extract log-probabilities at every position $i \in \{1, \dots, L\}$ simultaneously:
+
+$$
+\Delta \ell_{\text{WT}}\!\left(x_i^{\text{wt}} \rightarrow x_i^{\text{mut}}\right) = \log P_\theta\!\left(X_i = x_i^{\text{mut}} \;\middle|\; x^{\text{wt}}\right) - \log P_\theta\!\left(X_i = x_i^{\text{wt}} \;\middle|\; x^{\text{wt}}\right)
+$$
+
+   Because position $i$ sees its own unmasked wildtype token $x_i^{\text{wt}}$, softmax logits lean conservatively toward the wildtype amino acid—yet the relative ordering across mutant residues stays remarkably intact while cutting GPU latency by roughly two orders of magnitude.
+
+3. **Pseudo-Log-Likelihood (PLL):** When comparing multi-mutants with strong epistasis or variants of different lengths (indels), sum masked log-probabilities across the entire mutated sequence $\operatorname{PLL}(x) = \sum_{i=1}^L \log P_\theta(X_i = x_i \mid x_{\setminus i})$. This costs $L$ forward passes *per candidate sequence*, making causal autoregressive models (1 pass per candidate) far cheaper when ranking thousands of multi-mutant designs.
+
+### Executed Lab 06 Benchmark: TEM-1 $\beta$-Lactamase (`BLAT_ECOLX_Stiffler_2015`)
+
+Executing `notebooks/lab06_esm2_zeroshot_dms.ipynb` on a single NVIDIA L4 GPU (fp16 precision) scores all **4,996 single substitutions** across all 263 mature residues of *E. coli* TEM-1 $\beta$-lactamase (`BLAT_ECOLX_Stiffler_2015`, 50.0% experimentally active). Ranking quality is measured by Spearman rank correlation ($\rho$), top-decile overlap precision (fraction of the model's top 10% picks landing in the experimental top 10%), top-decile active rate, Normalized Discounted Cumulative Gain at 10% (NDCG@10%), and binary functional Area Under the Receiver Operating Characteristic curve (AUROC):
+
+| Checkpoint & Scoring Strategy | GPU Latency (L4) | Speedup | Spearman $\rho$ | Top-10% Prec | Top-10% Active | NDCG@10% | AUROC |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| ESM-2 35M (`FAST_MODE = True`), Wildtype Marginal | 16.4 ms | 50.6× | 0.5176 | — | — | — | — |
+| ESM-2 35M (`FAST_MODE = True`), Masked Marginal | 0.83 s | 1.0× | 0.5555 | — | — | — | — |
+| ESM-2 650M, Wildtype Marginal (1× pass) | **41.1 ms** | **136.9×** | 0.7226 | 30.3% | 88.8% | 0.9023 | 0.8794 |
+| **ESM-2 650M, Exact Masked Marginal (263×)** | 5.63 s | 1.0× | **0.7316** | **30.7%** | **89.0%** | **0.9016** | **0.8828** |
+
+Two practical scaling lessons stand out immediately:
+- **Parameter scale matters far more than masking exactness:** Scaling from 35M to 650M parameters lifts zero-shot Spearman $\rho$ by **+0.176** (0.5555 → 0.7316), whereas switching from single-pass wildtype marginals to 263-pass masked marginals at 650M adds only **+0.0090** $\rho$ at **136.9×** higher GPU cost. In production variant triage, use single-pass wildtype marginals to scan $10^5$ candidates, then rescore the top shortlist with exact masked marginals.
+- **Structural physics emerges automatically:** Per-site mean ESM-2 tolerance correlates inversely with 3D burial depth in PDB `1BTL` ($C_\beta$ neighbors within < 10 Å, Spearman $\rho = -0.535$; experimental wet-lab DMS $\rho = -0.694$) without ever seeing 3D coordinates.
+
+### Interactive TEM-1 DMS Explorer: Agreement vs. Disagreement
+
+Explore ten landmark positions from our executed Lab 06 run below—spanning the catalytic active site, buried hydrophobic core, solvent-exposed loops, the classic clinical thermostabilizer (`M180T` / Ambler `M182T`), and the sharpest disagreements between ESM-2 and wet-lab ampicillin fitness. Toggle between views and click any `(position, mutant AA)` cell to inspect exact scores:
+
+<DmsFitnessExplorer />
+
+### When Single-Sequence pLMs Lose to MSA-Augmented Models—and Where Evolution Misaligns with Engineering
+
+Even at 650M–15B parameters, single-sequence pLMs have two structural ceilings that every Bio × AI engineer must account for:
+
+1. **Family-Specific Epistasis (MSA-Augmented Models Still Win on Deep Families):** On ProteinGym's full 217-assay leaderboard, retrieval- and MSA-augmented architectures—such as **TranceptEVE** (hybrid autoregressive transformer + family variational autoencoder), **PoET** (sequence-of-sequences homolog-prompted transformer), and **ESM-MSA-1b**—typically beat single-sequence ESM-2 by **+0.04 to +0.08** Spearman $\rho$ whenever deep homolog alignments ($N_{\text{eff}} \gtrsim 100$) are available. Single-sequence pLMs compress all 200+ million UniRef sequences into fixed weights, blurring fine-grained lineage epistasis; prompting the model with the target family's explicit homologs restores local epistatic context. Conversely, single-sequence pLMs remain indispensable for fast screening without slow alignment searches, orphan viral proteins, and somatically recombined antibody loops (Chapter 3).
+2. **Evolutionary Conservation $\neq$ Industrial or Therapeutic Objective:** pLMs estimate $P_{\text{evol}}(x)$—survival inside natural organisms over geological time—not your specific wet-lab assay. Our Lab 06 results on TEM-1 expose both directions of misalignment cleanly:
+   - **Wet-lab gain penalized by evolution:** `E210Y` (DMS +0.356, #1 fittest mutant in Stiffler 2015), `A211M` (+0.300), and `K190Y` (+0.111) all receive negative ESM-2 scores (−1.67, −4.79, and −6.17 nats) because natural evolution constrains those sites across broader environmental pressures than a single-dose ampicillin screen. Similarly, mutating an endogenous enzyme to survive 80 °C bioreactors or removing a cellular degradation degron frequently looks *deleterious* under natural evolutionary likelihood.
+   - **Ancestral consensus stabilizing hits (`M180T` / Ambler `M182T`):** ESM-2 assigns `M180T` a massive **+5.31** nats because Threonine is the ancestral consensus across class A $\beta$-lactamases. Experimentally, `M182T` raises TEM-1's melting temperature by +6 to +7 °C and rescues destabilizing antibiotic-resistance mutations—a case where evolutionary consensus captures a thermodynamic stability gain hidden beneath the saturation ceiling of a single-dose survival assay (+0.024).
+   - **Homolog consensus clashing with local background:** `G248K` (+2.20 nats in ESM-2) and `W286D` (+1.57 nats) look evolutionarily favorable because distant homologs carry polar residues at those positions alongside compensatory mutations or extended C-termini—yet inside TEM-1's specific fold, both substitutions crash wet-lab fitness to −3.092 and −2.859.
+
+:::tip[Engineering Rule of Thumb]
+Treat zero-shot pLM log-likelihood ratios as a **stability and viability prior**—not your final optimization objective. Use ESM-2 to prune the ~60–80% of random mutations that unfold the protein or wreck active sites, then layer task-specific supervised surrogates, physics-based structure filters ([Chapter 7](/07-cofolding-and-affinity/)), or reinforcement learning post-training ([Chapter 10](/10-rlvr-and-bio-agents/)) to steer toward non-natural engineering targets.
 :::
 
-## 1. Protein Language Models (pLMs): Learning Evolution Without Explicit MSAs
+---
 
-Training a Transformer across tens of millions of natural protein sequences (UniRef50 / UniRef90) forces the network weights to internalize evolutionary survival statistics across all known protein families simultaneously:
+## 3. Genomic Language Models & Supervised Sequence-to-Track Predictors
 
-- **ESM-2 (Encoder / Masked Language Modeling):** Standard 20-amino-acid character vocabulary trained with 15% BERT-style random token masking. Crucially, logistic regression over ESM-2's multi-head self-attention maps recovers 3D residue contact maps unsupervised—proving that predicting masked amino acids requires modeling internal 3D evolutionary couplings.
-- **ESM3 (Multimodal Discrete-Token Masked Diffusion):** Tokenizes three aligned tracks per residue position—1D amino acid identity, **3D local geometric backbone neighborhood** (quantized into discrete tokens via an $SE(3)$-invariant Vector-Quantized Variational Autoencoder, VQ-VAE), and functional annotation keywords—enabling arbitrary prompt conditioning across sequence, structure, and function via iterative masked decoding.
-- **ProGen2 (Causal Autoregressive Decoder):** Left-to-right causal Transformer conditioned on taxonomic and Pfam functional family control tags, ideal for fast ancestral/family-conditioned sampling and post-training via Group Relative Policy Optimization (GRPO) in [Chapter 10](/10-rlvr-and-bio-agents/).
+Moving from proteins (~300 amino acids) to DNA (3.1 billion base pairs in the human genome, with distal enhancers looping 50–500 kb onto target promoters as covered in [Chapter 2](/02-central-dogma/)) breaks standard Transformer assumptions in two distinct ways: **tokenization fragility** and **non-coding supervision signal**.
+
+### The Tokenization Pitfall: Why BPE and $k$-mers Break Variant Scoring
+
+To fit longer genomic windows into quadratic self-attention, first-generation genomic models compressed DNA using non-overlapping $k$-mers (e.g., 6-mers) or Byte-Pair Encoding (BPE). While BPE shrinks sequence length by 3–6×, it creates a **catastrophic tokenization phase shift** during single-nucleotide variant (SNV) or 1-bp indel analysis:
+
+```text
+Reference DNA:    ... ATG | GTAAGT | CCTGAC | TTGGA ...
+1-bp SNV (G->A):  ... ATG | GTAA | ATCCT | GACTT | GGA ...   <- BPE boundaries cascade downstream!
+```
+
+A single benign substitution can trigger a completely different greedy BPE merge tree across dozens of downstream base pairs—shifting splice-junction boundaries (`GT-AG`), altering token counts, and producing massive spurious perplexity shifts that swamp true biological effect sizes. Consequently, modern frontier genomic architectures preserve **exact single-nucleotide resolution** (`A, C, G, T`, 1 token = 1 base pair) and solve long-context compute scaling architecturally instead of via lossy subword compression.
+
+### Unsupervised Long-Context gLMs: Evo & Evo 2
+
+**Evo** and **Evo 2** combine single-nucleotide tokenization with **StripedHyena**—a hybrid architecture interleaving short, medium, and long FFT-accelerated gated convolutions (state-space-like operators scaling in `O(L log L)`) with rotary multi-head self-attention layers—reaching **1-million-nucleotide** context windows trained autoregressively across trillions of prokaryotic, phage, and eukaryotic genomic tokens.
+
+Single-nucleotide autoregressive likelihoods allow Evo 2 to score coding missense/nonsense mutations, splice-site disruptions, and conserved regulatory elements zero-shot across species, and to generate coherent multi-kilobase biological systems (such as functional CRISPR-Cas operons and bacteriophage genomes) while respecting gene-order synteny and operon boundaries.
+
+### Why Supervised Sequence-to-Track Models Still Dominate Human Non-Coding Variants
+
+Despite impressive unsupervised scaling, a sharp empirical divide persists in human genetics: on **non-coding human regulatory variants** (enhancer SNVs altering tissue-specific gene expression or cryptic splicing), supervised multi-task **sequence-to-track** models—**Enformer**, **Borzoi**, and **AlphaGenome**-class architectures—consistently outperform unsupervised genomic perplexity.
+
+Why? Consider what each training objective actually sees:
+
+- Over 95% of the human genome is non-coding, and cell-type-specific enhancers evolve rapidly across mammals with weak or lineage-specific purifying selection. Unsupervised next-base prediction across genomes assigns flat, noisy likelihoods across weakly conserved enhancer motifs and has **no cell-type conditioning**—it cannot tell whether a variant silences a gene in cortical neurons while leaving hepatocytes untouched.
+- **Enformer** (~200 kb input, 128 bp output bins), **Borzoi** (524 kb input, 32 bp output bins), and **AlphaGenome**-class models (up to 1 Mb input at single-base resolution) pass raw one-hot DNA through dilated convolutional or U-Net encoders paired with Transformer trunks to jointly predict **thousands of experimental human wet-lab coverage tracks**: RNA sequencing (RNA-seq) exon coverage and splice junctions, Assay for Transposase-Accessible Chromatin (ATAC-seq), chromatin immunoprecipitation sequencing (ChIP-seq) histone marks and transcription factor binding, and Cap Analysis of Gene Expression (CAGE) transcription start sites across hundreds of primary tissues.
+- Variant effect scoring becomes a direct *in silico* perturbation differential: run the reference 524 kb haplotype and the alternate-allele 524 kb haplotype through the model, and measure $\Delta \hat{y} = f_\theta(x^{\text{alt}}) - f_\theta(x^{\text{ref}})$ directly on the relevant tissue's RNA-seq or splice-junction track—yielding strong zero-shot sign and magnitude accuracy on human expression quantitative trait loci (eQTLs) and pathogenic non-coding splice variants.
+
+| Model Paradigm | Representative Models | Tokenization & Context | Training Signal | Sweet Spot | Primary Failure Mode |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Protein LM (Encoder / Diffusion / Decoder)** | ESM-2, ESM3, ProGen2 | 1 token = 1 AA (1–2k aa) | Unsupervised UniRef + optional 3D VQ-VAE | Zero-shot coding DMS, folding priors, *de novo* generation | Ignores non-natural engineering goals; misses local epistasis vs. deep MSAs |
+| **Unsupervised Genomic LM** | Evo, Evo 2 (StripedHyena) | 1 token = 1 nt (up to 1M nt) | Autoregressive cross-species DNA | Coding/essentiality scoring, multi-kb operon/phage design | Weak cell-type specificity on rapidly evolving human enhancers |
+| **Supervised Sequence-to-Track** | Enformer, Borzoi, AlphaGenome | 1-hot nt + conv/U-Net (200 kb – 1 Mb) | Thousands of RNA-seq, ATAC-seq, ChIP-seq, CAGE tracks | Human non-coding eQTLs, enhancers, tissue-specific splicing | Bounded by assayed species/tissues; underestimates ultra-long-range ($> 500$ kb) trans effects |
 
 ---
 
-## 2. Zero-Shot Mutation Fitness Scoring & ProteinGym
+## 4. Hands-On Code & Colab Lab 06 Walkthrough
 
-Given a wildtype sequence $x^{\text{wt}}$ of length $L$ and a candidate variant substituting residue $i$ ($x_i^{\text{wt}} \rightarrow x_i^{\text{mut}}$), a masked pLM scores mutational fitness **zero-shot** via the **masked marginal log-likelihood ratio**:
+In `notebooks/lab06_esm2_zeroshot_dms.ipynb`, we run a complete, self-contained PyTorch and Transformers benchmark on Google Colab GPU (`FAST_MODE = False` loads `facebook/esm2_t33_650M_UR50D` on Colab Pro L4; `FAST_MODE = True` switches to `facebook/esm2_t12_35M_UR50D` for free-tier T4 GPUs).
 
-$$
-\Delta \ell(x_i^{\text{wt}} \rightarrow x_i^{\text{mut}}) = \log P_\theta\!\left(X_i = x_i^{\text{mut}} \;\middle|\; x_{\setminus i}^{\text{wt}}\right) - \log P_\theta\!\left(X_i = x_i^{\text{wt}} \;\middle|\; x_{\setminus i}^{\text{wt}}\right)
-$$
+Before touching the model, Lab 06 resolves a classic real-world bioinformatics indexing trap: UniProt `P62593` (`BLAT_ECOLX_Stiffler_2015`) indexes the 286-residue precursor including its 23-residue N-terminal periplasmic signal peptide (so mature TEM-1 begins at precursor position 24, `H24`), whereas crystal structure `1BTL` uses historical **Ambler class A numbering** (residues 26–290, with gaps at 239 and 253). Mapping precursor positions 1-to-1 onto `1BTL` ensures zero silent off-by-23 alignment bugs.
 
-- **Computational Shortcut vs. Exact Masked Marginals:** Masking position $i$ one by one requires $L$ forward passes to score every possible single mutation ($19 \times L$ variants); passing the unmasked wildtype sequence in a **single forward pass** (*wildtype marginal*) is $L\times$ faster with only a minor drop in Spearman rank correlation ($\rho$) against wet-lab **Deep Mutational Scanning (DMS)** assays on **ProteinGym**.
-- **Where Evolutionary Likelihood Misaligns with Engineering:** pLMs estimate *evolutionary conservation in nature*. If an organism regulates an enzyme by keeping it moderately unstable so it degrades quickly, a mutation that makes the enzyme hyper-stable at 80 °C for industrial manufacturing may receive a *negative* evolutionary log-likelihood ratio!
+Here is the core batched masked marginal scoring loop and single-sequence attention contact extraction executed in Lab 06:
 
----
+```python
+import torch
+from transformers import AutoTokenizer, EsmForMaskedLM
 
-## 3. Genomic Language Models (gLMs) vs. Supervised Track Predictors
+model_id = "facebook/esm2_t33_650M_UR50D"
+tokenizer = AutoTokenizer.from_pretrained(model_id)
+model = EsmForMaskedLM.from_pretrained(
+    model_id, attn_implementation="eager", torch_dtype=torch.float16
+).to("cuda").eval()
 
-Genomic sequence modeling bifurcates into two distinct paradigms:
+# 1. Exact masked marginal log-probabilities across all mutated positions
+inputs = tokenizer(wt_seq, return_tensors="pt").to("cuda")
+base_ids = inputs["input_ids"][0]
+mask_id = tokenizer.mask_token_id
+log_probs_masked = {}
 
-1. **Tokenization Pitfall — Single-Nucleotide vs. Byte-Pair Encoding (BPE):** While BPE/$k$-mer compression shrinks sequence length $3\text{–}6\times$, a single-nucleotide insertion or substitution shifts all downstream BPE token boundaries, degrading base-resolution variant-effect sensitivity and splice-junction precision. Modern long-context models increasingly favor **single-nucleotide resolution** paired with sub-quadratic architectures.
-2. **Unsupervised Long-Context gLMs (Evo / Evo 2):** Hybrid state-space and local/global attention architectures (**StripedHyena**, up to 1-million-nucleotide context at single-base resolution) trained autoregressively across prokaryotic and eukaryotic genomes—capable of zero-shot coding/non-coding fitness scoring and multi-kilobase operon generation.
-3. **Supervised Sequence-to-Chromatin/RNA Track Models (Enformer, Borzoi):** Multi-task convolutional + Transformer trunks mapping 200 kb – 524 kb of human DNA directly to thousands of experimental wet-lab coverage tracks (RNA-seq exon coverage, ATAC-seq chromatin accessibility, histone ChIP-seq, CAGE transcription start sites)—providing far stronger zero-shot predictions for tissue-specific **non-coding regulatory enhancers and splice-altering variants** than unsupervised DNA perplexity alone.
+with torch.no_grad():
+    for start in range(0, len(unique_positions), 32):
+        batch_pos = unique_positions[start : start + 32]
+        batch_ids = base_ids.unsqueeze(0).repeat(len(batch_pos), 1)
+        for bi, pos in enumerate(batch_pos):
+            batch_ids[bi, pos] = mask_id  # token index == 1-based pos due to <cls>
+        logits = model(input_ids=batch_ids).logits.float()
+        for bi, pos in enumerate(batch_pos):
+            log_probs_masked[pos] = torch.log_softmax(logits[bi, pos], dim=-1).cpu().numpy()
+
+# 2. Single-sequence 3D contact prediction from internal self-attention (ZERO MSA)
+pdb_inputs = tokenizer(pdb_seq, return_tensors="pt").to("cuda")
+with torch.no_grad():
+    contact_prob = model.predict_contacts(
+        pdb_inputs["input_ids"], pdb_inputs["attention_mask"]
+    )[0].float().cpu().numpy()
+```
+
+Evaluating long-range ($|i - j| \ge 6$) 3D contact recovery against the 588 ground-truth crystal contacts ($C_\beta\text{–}C_\beta < 8.0\text{ Å}$ across 33,153 long-range pairs, 1.77% random baseline) of `1BTL` ($L = 263$, single sequence, zero MSA) confirms how sharply 3D folding geometry emerges inside ESM-2's attention maps:
+
+| Single-Sequence Contact Estimator (`1BTL`, $L = 263$, Zero MSA) | $P@L/5$ (52) | $P@L/2$ (131) | $P@L$ (263) | Enrichment @ $L$ |
+| :--- | :---: | :---: | :---: | :---: |
+| Random Long-Range Pair Baseline ($|i - j| \ge 6$) | 1.8% | 1.8% | 1.8% | 1.0× |
+| Zero-Parameter Raw Last-Layer Mean Attention + APC | 78.8% (41/52) | 67.9% (89/131) | 59.7% (157/263) | 33.7× |
+| **ESM-2 Attention Contact Head (`predict_contacts`, linear probe)** | **94.2% (49/52)** | **88.5% (116/131)** | **79.1% (208/263)** | **44.6×** |
+
+<ColabBadge
+  notebook="lab06_esm2_zeroshot_dms.ipynb"
+  title="Run Lab 06 on Google Colab: ESM-2 650M Zero-Shot DMS, Disagreement Analysis & 1BTL Contact Maps"
+  gpu="Colab L4 GPU (T4 FAST_MODE)"
+  runtime="~1 min"
+  status="ready"
+/>
+
+### Key Takeaways for ML Engineers
+
+1. **Wildtype marginals dominate first-pass triage:** On NVIDIA L4, single-pass wildtype marginals score all 4,996 TEM-1 variants in **41.1 ms** (**136.9× faster** than exact masked marginals at 5.63 s) while retaining 98.8% of the rank correlation (Spearman $\rho = 0.7226$ vs. 0.7316).
+2. **Always audit evolutionary vs. assay disagreements:** ESM-2 captures folding stability, buried-core constraints, and ancestral consensus stabilizers (`M180T` / Ambler `M182T`, $\Delta\ell = +5.31$) out of the box, but misses assay-specific gain-of-function variants (`E210Y`, `A211M`, `K190Y`) and over-scores homolog-consensus mutations (`G248K`, `W286D`) that fail inside the local epistatic background.
+3. **Never use BPE for base-resolution genomics—and match the objective to the non-coding regime:** Single-nucleotide architectures (Evo 2 StripedHyena) prevent SNV/indel tokenization phase shifts across megabase contexts, while supervised multi-task sequence-to-track models (Enformer, Borzoi, AlphaGenome) remain essential when predicting tissue-specific human regulatory and splicing effects.
+4. **Attention maps are 2D contact matrices—not atomic 3D coordinates:** ESM-2 recovers 79.1% $P@L$ contacts from a single sequence, yet docking flexible small-molecule ligands, antibodies, and multi-chain complexes requires explicit 3D Euclidean geometry and all-atom coordinates—the exact focus of **[Chapter 7: 3D Structure Prediction and All-Atom Co-Folding](/07-cofolding-and-affinity/)**.

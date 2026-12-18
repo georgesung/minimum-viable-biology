@@ -20,11 +20,34 @@ const courseJsonLd = {
   inLanguage: 'en',
 };
 
+function rehypeExternalLinks() {
+  return (tree) => {
+    const walk = (node) => {
+      if (!node || typeof node !== 'object') return;
+      if (node.type === 'element' && node.tagName === 'a') {
+        const href = node.properties?.href;
+        if (
+          typeof href === 'string' &&
+          /^https?:\/\//i.test(href) &&
+          !href.startsWith('https://bioai.georgesung.com')
+        ) {
+          node.properties.target = '_blank';
+          node.properties.rel = 'noopener noreferrer';
+        }
+      }
+      if (Array.isArray(node.children)) {
+        for (const child of node.children) walk(child);
+      }
+    };
+    walk(tree);
+  };
+}
+
 export default defineConfig({
   site: 'https://bioai.georgesung.com',
   markdown: {
     remarkPlugins: [remarkMath],
-    rehypePlugins: [rehypeKatex],
+    rehypePlugins: [rehypeKatex, rehypeExternalLinks],
   },
   integrations: [
     starlight({
@@ -48,8 +71,9 @@ export default defineConfig({
           href: 'https://georgesung.com',
         },
       ],
-      editLink: {
-        baseUrl: 'https://github.com/georgesung/minimum-viable-biology/edit/main/',
+      components: {
+        Footer: './src/components/Footer.astro',
+        SocialIcons: './src/components/SocialIcons.astro',
       },
       customCss: ['katex/dist/katex.min.css', './src/styles/custom.css'],
       head: [

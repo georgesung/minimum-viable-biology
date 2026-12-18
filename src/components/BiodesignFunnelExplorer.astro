@@ -1,0 +1,921 @@
+---
+---
+
+<div class="mvb-widget not-content" data-biodesign-explorer>
+  <div class="mvb-widget-header">
+    <p class="mvb-widget-title">Interactive Explorer: De Novo Protein Design Funnel &amp; Ultra-Large Virtual Screening Calculator</p>
+    <div class="mvb-btn-group">
+      <button type="button" class="mvb-btn active" data-bd-tab="protein">1. De Novo Protein Funnel (Lab 08 Data)</button>
+      <button type="button" class="mvb-btn" data-bd-tab="screen">2. Virtual Screening Funnel (10<sup>10</sup> → 50)</button>
+    </div>
+  </div>
+
+  <!-- TAB 1: DE NOVO PROTEIN DESIGN FUNNEL -->
+  <div data-bd-pane="protein">
+    <div class="mvb-bd-toolbar">
+      <div class="mvb-bd-filter-row">
+        <span class="mvb-bd-label">Subset:</span>
+        <div class="mvb-btn-group">
+          <button type="button" class="mvb-btn active" data-bd-group="all">All (32)</button>
+          <button type="button" class="mvb-btn" data-bd-group="ProteinMPNN T=0.1">MPNN T=0.1</button>
+          <button type="button" class="mvb-btn" data-bd-group="ProteinMPNN T=0.5">MPNN T=0.5</button>
+          <button type="button" class="mvb-btn" data-bd-group="ProteinMPNN T=1.0">MPNN T=1.0</button>
+          <button type="button" class="mvb-btn" data-bd-group="SolubleMPNN T=0.1">SolubleMPNN T=0.1</button>
+        </div>
+      </div>
+
+      <div class="mvb-bd-sliders">
+        <label class="mvb-bd-slider-item">
+          <div class="mvb-bd-slider-head">
+            <span>Max scRMSD Cutoff</span>
+            <strong data-val-scrmsd>2.0 Å</strong>
+          </div>
+          <input type="range" min="0.7" max="4.0" step="0.1" value="2.0" data-in-scrmsd />
+        </label>
+
+        <label class="mvb-bd-slider-item">
+          <div class="mvb-bd-slider-head">
+            <span>Min ESMFold pLDDT</span>
+            <strong data-val-plddt>80</strong>
+          </div>
+          <input type="range" min="50" max="95" step="1" value="80" data-in-plddt />
+        </label>
+
+        <label class="mvb-bd-slider-item">
+          <div class="mvb-bd-slider-head">
+            <span>Max Exposed Surface KD</span>
+            <strong data-val-kd>−0.50</strong>
+          </div>
+          <input type="range" min="-2.50" max="-0.50" step="0.05" value="-0.50" data-in-kd />
+        </label>
+      </div>
+
+      <div class="mvb-bd-toggles">
+        <label class="mvb-bd-check">
+          <input type="checkbox" checked data-in-pi />
+          <span>Require |pI − 7.4| &gt; 0.8 (buffer charge margin)</span>
+        </label>
+        <label class="mvb-bd-check">
+          <input type="checkbox" checked data-in-liab />
+          <span>Require 0 hard sequence liabilities (Cys / NG / N-X-S/T)</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="mvb-bd-kpis" data-bd-kpis></div>
+
+    <div class="mvb-bd-main-grid">
+      <div class="mvb-bd-plot-card">
+        <svg viewBox="0 0 430 295" class="mvb-bd-svg" data-bd-svg></svg>
+        <div class="mvb-bd-legend">
+          <span><i class="dot" style="background:#38bdf8;"></i>MPNN T=0.1</span>
+          <span><i class="dot" style="background:#f59e0b;"></i>MPNN T=0.5</span>
+          <span><i class="dot" style="background:#f87171;"></i>MPNN T=1.0</span>
+          <span><i class="dot" style="background:#34d399;"></i>SolubleMPNN T=0.1</span>
+          <span><i class="star">★</i>Native Top7 (1QYS)</span>
+        </div>
+      </div>
+
+      <div class="mvb-bd-inspector">
+        <div class="mvb-bd-spotlight-row">
+          <span class="mvb-bd-label">Jump to case:</span>
+          <div class="mvb-btn-group">
+            <button type="button" class="mvb-btn" data-bd-jump="mpnn_T01_05">Top Survivor</button>
+            <button type="button" class="mvb-btn" data-bd-jump="sol_T01_05">Most Soluble</button>
+            <button type="button" class="mvb-btn" data-bd-jump="mpnn_T10_06">Liability Trap</button>
+            <button type="button" class="mvb-btn" data-bd-jump="mpnn_T10_01">High-T Misfold</button>
+          </div>
+        </div>
+        <div class="mvb-bd-detail" data-bd-detail></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: SMALL-MOLECULE VIRTUAL SCREENING FUNNEL -->
+  <div data-bd-pane="screen" style="display: none;">
+    <div class="mvb-bd-toolbar">
+      <div class="mvb-bd-sliders mvb-bd-sliders-4">
+        <label class="mvb-bd-slider-item">
+          <div class="mvb-bd-slider-head">
+            <span>Make-on-Demand Library</span>
+            <strong data-val-lib>10<sup>10</sup></strong>
+          </div>
+          <input type="range" min="0" max="3" step="1" value="2" data-in-lib />
+        </label>
+
+        <label class="mvb-bd-slider-item">
+          <div class="mvb-bd-slider-head">
+            <span>Stage 1 → Co-Folding Pool</span>
+            <strong data-val-s1>100,000</strong>
+          </div>
+          <input type="range" min="0" max="3" step="1" value="2" data-in-s1 />
+        </label>
+
+        <label class="mvb-bd-slider-item">
+          <div class="mvb-bd-slider-head">
+            <span>Stage 2 → MD + FEP Pool</span>
+            <strong data-val-s2>1,000</strong>
+          </div>
+          <input type="range" min="0" max="3" step="1" value="2" data-in-s2 />
+        </label>
+
+        <label class="mvb-bd-slider-item">
+          <div class="mvb-bd-slider-head">
+            <span>GPU Cluster Size</span>
+            <strong data-val-gpus>64 GPUs</strong>
+          </div>
+          <input type="range" min="0" max="3" step="1" value="2" data-in-gpus />
+        </label>
+      </div>
+    </div>
+
+    <div class="mvb-bd-compare-grid" data-vs-compare></div>
+
+    <div class="mvb-bd-plot-card" style="margin-top: 0.85rem;">
+      <svg viewBox="0 0 680 185" class="mvb-bd-svg" data-vs-svg></svg>
+    </div>
+
+    <div class="mvb-bd-vs-table-wrap" data-vs-table></div>
+  </div>
+</div>
+
+<script>
+  interface Candidate {
+    id: string;
+    group: string;
+    temp: number;
+    scrmsd: number;
+    plddt: number;
+    rec: number;
+    kd: number;
+    hsurf: number;
+    pi: number;
+    q74: number;
+    cys: number;
+    ng: number;
+    glyco: number;
+    hard: number;
+    soft: number;
+  }
+
+  // Exact verified Colab L4 Lab 08 outputs (Top7 PDB 1QYS, 92 aa, ProteinMPNN + SolubleMPNN + ESMFold)
+  const NATIVE_TOP7 = {
+    id: 'native_1QYS',
+    scrmsd: 0.73,
+    plddt: 86.5,
+    kd: -2.07,
+    buriedKd: 2.15,
+    pi: 4.62,
+    hard: 2,
+  };
+
+  const CANDIDATES: Candidate[] = [
+    { id: 'mpnn_T01_01', group: 'ProteinMPNN T=0.1', temp: 0.1, scrmsd: 0.73, plddt: 93.3, rec: 43.5, kd: -2.47, hsurf: 11.1, pi: 4.75, q74: -4.1, cys: 0, ng: 0, glyco: 1, hard: 1, soft: 0 },
+    { id: 'mpnn_T01_02', group: 'ProteinMPNN T=0.1', temp: 0.1, scrmsd: 0.72, plddt: 92.8, rec: 43.5, kd: -2.34, hsurf: 13.2, pi: 4.51, q74: -6.1, cys: 0, ng: 1, glyco: 0, hard: 1, soft: 0 },
+    { id: 'mpnn_T01_03', group: 'ProteinMPNN T=0.1', temp: 0.1, scrmsd: 0.79, plddt: 94.1, rec: 47.8, kd: -2.18, hsurf: 13.0, pi: 4.66, q74: -4.1, cys: 0, ng: 0, glyco: 2, hard: 2, soft: 1 },
+    { id: 'mpnn_T01_04', group: 'ProteinMPNN T=0.1', temp: 0.1, scrmsd: 0.83, plddt: 94.1, rec: 42.4, kd: -2.26, hsurf: 13.2, pi: 4.63, q74: -5.1, cys: 0, ng: 0, glyco: 0, hard: 0, soft: 0 },
+    { id: 'mpnn_T01_05', group: 'ProteinMPNN T=0.1', temp: 0.1, scrmsd: 0.70, plddt: 94.1, rec: 42.4, kd: -2.16, hsurf: 14.8, pi: 4.00, q74: -15.1, cys: 0, ng: 0, glyco: 0, hard: 0, soft: 1 },
+    { id: 'mpnn_T01_06', group: 'ProteinMPNN T=0.1', temp: 0.1, scrmsd: 0.91, plddt: 94.4, rec: 45.7, kd: -2.38, hsurf: 10.7, pi: 3.96, q74: -16.1, cys: 0, ng: 0, glyco: 0, hard: 0, soft: 2 },
+    { id: 'mpnn_T01_07', group: 'ProteinMPNN T=0.1', temp: 0.1, scrmsd: 0.72, plddt: 94.0, rec: 48.9, kd: -2.50, hsurf: 10.9, pi: 4.29, q74: -10.1, cys: 0, ng: 0, glyco: 0, hard: 0, soft: 1 },
+    { id: 'mpnn_T01_08', group: 'ProteinMPNN T=0.1', temp: 0.1, scrmsd: 0.74, plddt: 94.0, rec: 44.6, kd: -2.38, hsurf: 9.8, pi: 4.03, q74: -13.1, cys: 0, ng: 1, glyco: 0, hard: 1, soft: 1 },
+    { id: 'mpnn_T05_01', group: 'ProteinMPNN T=0.5', temp: 0.5, scrmsd: 0.81, plddt: 91.7, rec: 39.1, kd: -2.20, hsurf: 13.7, pi: 4.50, q74: -7.0, cys: 0, ng: 0, glyco: 2, hard: 2, soft: 1 },
+    { id: 'mpnn_T05_02', group: 'ProteinMPNN T=0.5', temp: 0.5, scrmsd: 0.79, plddt: 92.7, rec: 38.0, kd: -2.32, hsurf: 9.4, pi: 5.29, q74: -1.1, cys: 0, ng: 0, glyco: 0, hard: 0, soft: 1 },
+    { id: 'mpnn_T05_03', group: 'ProteinMPNN T=0.5', temp: 0.5, scrmsd: 0.82, plddt: 94.0, rec: 44.6, kd: -2.14, hsurf: 12.5, pi: 4.47, q74: -5.1, cys: 0, ng: 0, glyco: 0, hard: 0, soft: 0 },
+    { id: 'mpnn_T05_04', group: 'ProteinMPNN T=0.5', temp: 0.5, scrmsd: 0.77, plddt: 93.7, rec: 38.0, kd: -1.75, hsurf: 18.5, pi: 4.02, q74: -15.0, cys: 0, ng: 0, glyco: 0, hard: 0, soft: 1 },
+    { id: 'mpnn_T05_05', group: 'ProteinMPNN T=0.5', temp: 0.5, scrmsd: 0.77, plddt: 94.0, rec: 39.1, kd: -1.88, hsurf: 19.2, pi: 5.73, q74: -1.0, cys: 0, ng: 0, glyco: 1, hard: 1, soft: 0 },
+    { id: 'mpnn_T05_06', group: 'ProteinMPNN T=0.5', temp: 0.5, scrmsd: 0.79, plddt: 92.9, rec: 40.2, kd: -2.02, hsurf: 13.2, pi: 5.21, q74: -1.1, cys: 0, ng: 0, glyco: 0, hard: 0, soft: 1 },
+    { id: 'mpnn_T05_07', group: 'ProteinMPNN T=0.5', temp: 0.5, scrmsd: 0.78, plddt: 93.0, rec: 40.2, kd: -1.77, hsurf: 18.5, pi: 4.89, q74: -2.1, cys: 0, ng: 1, glyco: 1, hard: 2, soft: 0 },
+    { id: 'mpnn_T05_08', group: 'ProteinMPNN T=0.5', temp: 0.5, scrmsd: 0.74, plddt: 90.7, rec: 32.6, kd: -2.50, hsurf: 11.3, pi: 4.20, q74: -11.1, cys: 0, ng: 1, glyco: 1, hard: 2, soft: 0 },
+    { id: 'mpnn_T10_01', group: 'ProteinMPNN T=1.0', temp: 1.0, scrmsd: 10.44, plddt: 52.6, rec: 26.1, kd: -1.75, hsurf: 19.3, pi: 5.39, q74: -3.1, cys: 1, ng: 0, glyco: 1, hard: 2, soft: 2 },
+    { id: 'mpnn_T10_02', group: 'ProteinMPNN T=1.0', temp: 1.0, scrmsd: 1.23, plddt: 64.4, rec: 26.1, kd: -1.79, hsurf: 16.7, pi: 4.21, q74: -6.1, cys: 0, ng: 0, glyco: 0, hard: 0, soft: 1 },
+    { id: 'mpnn_T10_03', group: 'ProteinMPNN T=1.0', temp: 1.0, scrmsd: 1.56, plddt: 78.2, rec: 35.9, kd: -1.82, hsurf: 16.7, pi: 4.81, q74: -4.0, cys: 0, ng: 0, glyco: 0, hard: 0, soft: 0 },
+    { id: 'mpnn_T10_04', group: 'ProteinMPNN T=1.0', temp: 1.0, scrmsd: 1.98, plddt: 56.5, rec: 23.9, kd: -1.42, hsurf: 25.0, pi: 4.38, q74: -8.0, cys: 0, ng: 0, glyco: 0, hard: 0, soft: 1 },
+    { id: 'mpnn_T10_05', group: 'ProteinMPNN T=1.0', temp: 1.0, scrmsd: 9.73, plddt: 45.8, rec: 28.3, kd: -1.08, hsurf: 25.0, pi: 9.64, q74: 4.0, cys: 1, ng: 0, glyco: 0, hard: 1, soft: 0 },
+    { id: 'mpnn_T10_06', group: 'ProteinMPNN T=1.0', temp: 1.0, scrmsd: 1.14, plddt: 86.6, rec: 29.3, kd: -1.37, hsurf: 26.4, pi: 8.33, q74: 0.9, cys: 1, ng: 0, glyco: 0, hard: 1, soft: 1 },
+    { id: 'mpnn_T10_07', group: 'ProteinMPNN T=1.0', temp: 1.0, scrmsd: 2.02, plddt: 54.5, rec: 21.7, kd: -1.61, hsurf: 24.5, pi: 9.98, q74: 3.0, cys: 0, ng: 1, glyco: 0, hard: 1, soft: 0 },
+    { id: 'mpnn_T10_08', group: 'ProteinMPNN T=1.0', temp: 1.0, scrmsd: 1.04, plddt: 76.7, rec: 28.3, kd: -1.30, hsurf: 27.6, pi: 4.85, q74: -3.0, cys: 0, ng: 1, glyco: 1, hard: 2, soft: 0 },
+    { id: 'sol_T01_01', group: 'SolubleMPNN T=0.1', temp: 0.1, scrmsd: 0.84, plddt: 90.7, rec: 39.1, kd: -2.29, hsurf: 14.3, pi: 4.45, q74: -8.1, cys: 0, ng: 0, glyco: 0, hard: 0, soft: 0 },
+    { id: 'sol_T01_02', group: 'SolubleMPNN T=0.1', temp: 0.1, scrmsd: 0.74, plddt: 92.4, rec: 45.7, kd: -2.53, hsurf: 10.9, pi: 4.45, q74: -8.1, cys: 0, ng: 1, glyco: 0, hard: 1, soft: 0 },
+    { id: 'sol_T01_03', group: 'SolubleMPNN T=0.1', temp: 0.1, scrmsd: 0.82, plddt: 92.9, rec: 44.6, kd: -2.43, hsurf: 12.5, pi: 4.37, q74: -9.1, cys: 0, ng: 0, glyco: 0, hard: 0, soft: 2 },
+    { id: 'sol_T01_04', group: 'SolubleMPNN T=0.1', temp: 0.1, scrmsd: 0.73, plddt: 91.4, rec: 42.4, kd: -2.11, hsurf: 14.5, pi: 4.07, q74: -14.1, cys: 0, ng: 0, glyco: 0, hard: 0, soft: 0 },
+    { id: 'sol_T01_05', group: 'SolubleMPNN T=0.1', temp: 0.1, scrmsd: 0.82, plddt: 92.6, rec: 45.7, kd: -2.61, hsurf: 9.1, pi: 4.77, q74: -4.1, cys: 0, ng: 0, glyco: 0, hard: 0, soft: 0 },
+    { id: 'sol_T01_06', group: 'SolubleMPNN T=0.1', temp: 0.1, scrmsd: 0.77, plddt: 92.5, rec: 44.6, kd: -2.45, hsurf: 9.4, pi: 4.40, q74: -8.1, cys: 0, ng: 0, glyco: 0, hard: 0, soft: 1 },
+    { id: 'sol_T01_07', group: 'SolubleMPNN T=0.1', temp: 0.1, scrmsd: 0.84, plddt: 93.8, rec: 47.8, kd: -2.58, hsurf: 10.9, pi: 4.59, q74: -6.1, cys: 0, ng: 1, glyco: 0, hard: 1, soft: 1 },
+    { id: 'sol_T01_08', group: 'SolubleMPNN T=0.1', temp: 0.1, scrmsd: 0.81, plddt: 93.0, rec: 38.0, kd: -2.17, hsurf: 13.2, pi: 4.16, q74: -11.1, cys: 0, ng: 0, glyco: 0, hard: 0, soft: 1 },
+  ];
+
+  const GROUP_COLORS: Record<string, string> = {
+    'ProteinMPNN T=0.1': '#38bdf8',
+    'ProteinMPNN T=0.5': '#f59e0b',
+    'ProteinMPNN T=1.0': '#f87171',
+    'SolubleMPNN T=0.1': '#34d399',
+  };
+
+  const LIB_OPTIONS = [
+    { val: 1e8, label: '10<sup>8</sup>' },
+    { val: 1e9, label: '10<sup>9</sup>' },
+    { val: 1e10, label: '10<sup>10</sup>' },
+    { val: 3e10, label: '3 × 10<sup>10</sup>' },
+  ];
+  const S1_OPTIONS = [10000, 50000, 100000, 500000];
+  const S2_OPTIONS = [250, 500, 1000, 2500];
+  const GPU_OPTIONS = [8, 32, 64, 256];
+
+  function fmtNum(n: number): string {
+    if (n >= 1e9) return (n / 1e9).toFixed(n >= 1e10 ? 0 : 1) + 'B';
+    if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M';
+    if (n >= 1e3) return Math.round(n).toLocaleString();
+    return String(Math.round(n));
+  }
+
+  function fmtCost(usd: number): string {
+    if (usd >= 1e9) return '$' + (usd / 1e9).toFixed(1) + 'B';
+    if (usd >= 1e6) return '$' + (usd / 1e6).toFixed(1) + 'M';
+    if (usd >= 1e3) return '$' + (usd / 1e3).toFixed(1) + 'k';
+    return '$' + Math.round(usd).toLocaleString();
+  }
+
+  function fmtHours(hrs: number): string {
+    if (hrs >= 8760 * 100) return Math.round(hrs / 8760).toLocaleString() + ' yrs';
+    if (hrs >= 8760) return (hrs / 8760).toFixed(1) + ' yrs';
+    if (hrs >= 48) return (hrs / 24).toFixed(1) + ' days';
+    if (hrs >= 1) return hrs.toFixed(1) + ' hrs';
+    return Math.max(1, Math.round(hrs * 60)) + ' min';
+  }
+
+  function initBiodesignExplorer(root: HTMLElement) {
+    const paneProtein = root.querySelector('[data-bd-pane="protein"]') as HTMLElement;
+    const paneScreen = root.querySelector('[data-bd-pane="screen"]') as HTMLElement;
+
+    // Tab 1 controls
+    const inScrmsd = root.querySelector('[data-in-scrmsd]') as HTMLInputElement;
+    const inPlddt = root.querySelector('[data-in-plddt]') as HTMLInputElement;
+    const inKd = root.querySelector('[data-in-kd]') as HTMLInputElement;
+    const inPi = root.querySelector('[data-in-pi]') as HTMLInputElement;
+    const inLiab = root.querySelector('[data-in-liab]') as HTMLInputElement;
+
+    const valScrmsd = root.querySelector('[data-val-scrmsd]') as HTMLElement;
+    const valPlddt = root.querySelector('[data-val-plddt]') as HTMLElement;
+    const valKd = root.querySelector('[data-val-kd]') as HTMLElement;
+    const kpisEl = root.querySelector('[data-bd-kpis]') as HTMLElement;
+    const svgEl = root.querySelector('[data-bd-svg]') as SVGSVGElement;
+    const detailEl = root.querySelector('[data-bd-detail]') as HTMLElement;
+
+    // Tab 2 controls
+    const inLib = root.querySelector('[data-in-lib]') as HTMLInputElement;
+    const inS1 = root.querySelector('[data-in-s1]') as HTMLInputElement;
+    const inS2 = root.querySelector('[data-in-s2]') as HTMLInputElement;
+    const inGpus = root.querySelector('[data-in-gpus]') as HTMLInputElement;
+
+    const valLib = root.querySelector('[data-val-lib]') as HTMLElement;
+    const valS1 = root.querySelector('[data-val-s1]') as HTMLElement;
+    const valS2 = root.querySelector('[data-val-s2]') as HTMLElement;
+    const valGpus = root.querySelector('[data-val-gpus]') as HTMLElement;
+    const vsCompare = root.querySelector('[data-vs-compare]') as HTMLElement;
+    const vsSvg = root.querySelector('[data-vs-svg]') as SVGSVGElement;
+    const vsTable = root.querySelector('[data-vs-table]') as HTMLElement;
+
+    let activeGroup = 'all';
+    let selectedId = 'mpnn_T01_05';
+
+    const evaluateCandidate = (c: Candidate) => {
+      const maxSc = parseFloat(inScrmsd.value);
+      const minPl = parseFloat(inPlddt.value);
+      const maxKd = parseFloat(inKd.value);
+      const reqPi = inPi.checked;
+      const reqLiab = inLiab.checked;
+
+      const okSc = c.scrmsd < maxSc;
+      const okPl = c.plddt > minPl;
+      const okKd = c.kd <= maxKd;
+      const okPi = !reqPi || Math.abs(c.pi - 7.4) > 0.8;
+      const okLiab = !reqLiab || c.hard === 0;
+      const passAll = okSc && okPl && okKd && okPi && okLiab;
+      return { okSc, okPl, okKd, okPi, okLiab, passAll };
+    };
+
+    const renderDetail = (c: Candidate) => {
+      const ev = evaluateCandidate(c);
+      const pill = (ok: boolean, txt: string) =>
+        `<span class="bd-pill ${ok ? 'bd-pass' : 'bd-fail'}">${ok ? '✓' : '✕'} ${txt}</span>`;
+      const liabParts: string[] = [];
+      if (c.cys > 0) liabParts.push(`${c.cys} unpaired Cys`);
+      if (c.ng > 0) liabParts.push(`${c.ng} NG deamidation`);
+      if (c.glyco > 0) liabParts.push(`${c.glyco} N-X-S/T glyco`);
+      const liabStr = liabParts.length ? liabParts.join(', ') : 'None (0 hard)';
+
+      detailEl.innerHTML = `
+        <div class="bd-detail-top">
+          <div>
+            <code class="bd-cand-id">${c.id}</code>
+            <span class="bd-cand-grp" style="color:${GROUP_COLORS[c.group]}">${c.group}</span>
+          </div>
+          <span class="bd-verdict ${ev.passAll ? 'bd-pass' : 'bd-fail'}">${ev.passAll ? 'ORDER DNA' : 'FILTERED OUT'}</span>
+        </div>
+        <div class="bd-metric-grid">
+          <div><span>Kabsch scRMSD</span><strong>${c.scrmsd.toFixed(2)} Å</strong></div>
+          <div><span>ESMFold pLDDT</span><strong>${c.plddt.toFixed(1)}</strong></div>
+          <div><span>Native Recovery</span><strong>${c.rec.toFixed(1)}%</strong></div>
+          <div><span>Exposed KD</span><strong>${c.kd.toFixed(2)}</strong></div>
+          <div><span>Hydr. Surface</span><strong>${c.hsurf.toFixed(1)}%</strong></div>
+          <div><span>pI / Net Q (7.4)</span><strong>${c.pi.toFixed(2)} (${c.q74 >= 0 ? '+' : ''}${c.q74.toFixed(1)})</strong></div>
+        </div>
+        <div class="bd-liab-line">Hard liabilities: <strong>${liabStr}</strong> · Soft (NS/DG): <strong>${c.soft}</strong></div>
+        <div class="bd-gate-pills">
+          ${pill(ev.okSc, 'scRMSD')}
+          ${pill(ev.okPl, 'pLDDT')}
+          ${pill(ev.okKd, 'Surface KD')}
+          ${pill(ev.okPi, 'pI Margin')}
+          ${pill(ev.okLiab, '0 Hard Liab')}
+        </div>
+      `;
+    };
+
+    const renderProteinTab = () => {
+      const maxSc = parseFloat(inScrmsd.value);
+      const minPl = parseFloat(inPlddt.value);
+      const maxKd = parseFloat(inKd.value);
+
+      valScrmsd.textContent = `${maxSc.toFixed(1)} Å`;
+      valPlddt.textContent = `${Math.round(minPl)}`;
+      valKd.textContent = maxKd < 0 ? `−${Math.abs(maxKd).toFixed(2)}` : `+${maxKd.toFixed(2)}`;
+
+      const pool = activeGroup === 'all' ? CANDIDATES : CANDIDATES.filter((c) => c.group === activeGroup);
+      const evaluated = pool.map((c) => ({ c, ev: evaluateCandidate(c) }));
+      const survivors = evaluated.filter((x) => x.ev.passAll);
+      const passRate = pool.length ? Math.round((100 * survivors.length) / pool.length) : 0;
+
+      // Gene fragment synthesis budget (~$85 per clonal gene synthesis & expression well)
+      const costAll = pool.length * 85;
+      const costPass = survivors.length * 85;
+      const saved = costAll - costPass;
+
+      const meanSc = survivors.length
+        ? (survivors.reduce((acc, x) => acc + x.c.scrmsd, 0) / survivors.length).toFixed(2) + ' Å'
+        : '—';
+      const meanKd = survivors.length
+        ? (survivors.reduce((acc, x) => acc + x.c.kd, 0) / survivors.length).toFixed(2)
+        : '—';
+
+      kpisEl.innerHTML = `
+        <div class="bd-kpi">
+          <span>Funnel Survivors</span>
+          <strong>${survivors.length} / ${pool.length} (${passRate}%)</strong>
+        </div>
+        <div class="bd-kpi">
+          <span>Wet-Lab DNA Order ($85/gene)</span>
+          <strong>$${costPass.toLocaleString()} <small>(saved $${saved.toLocaleString()})</small></strong>
+        </div>
+        <div class="bd-kpi">
+          <span>Survivor Mean scRMSD</span>
+          <strong>${meanSc}</strong>
+        </div>
+        <div class="bd-kpi">
+          <span>Survivor Mean Exposed KD</span>
+          <strong>${meanKd}</strong>
+        </div>
+      `;
+
+      // SVG scatter coordinate mapping (x: scRMSD 0..11 Å, y: pLDDT 40..100)
+      const padL = 44;
+      const padR = 16;
+      const padT = 18;
+      const padB = 38;
+      const W = 430;
+      const H = 295;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const xMax = 11.0;
+      const yMin = 40.0;
+      const yMax = 100.0;
+
+      const xPos = (sc: number) => padL + (Math.min(sc, xMax) / xMax) * plotW;
+      const yPos = (pl: number) => padT + ((yMax - Math.max(yMin, Math.min(yMax, pl))) / (yMax - yMin)) * plotH;
+
+      const cutX = xPos(maxSc);
+      const cutY = yPos(minPl);
+
+      // Grid lines
+      const xTicks = [0, 2, 4, 6, 8, 10];
+      const yTicks = [40, 55, 70, 80, 90, 100];
+      const gridSvg = [
+        ...xTicks.map((t) => {
+          const x = xPos(t);
+          return `<line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${H - padB}" stroke="#1e293b" stroke-width="1" />
+                  <text x="${x.toFixed(1)}" y="${H - padB + 15}" fill="#94a3b8" font-size="9.5" text-anchor="middle">${t}</text>`;
+        }),
+        ...yTicks.map((t) => {
+          const y = yPos(t);
+          return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#1e293b" stroke-width="1" />
+                  <text x="${padL - 7}" y="${(y + 3.2).toFixed(1)}" fill="#94a3b8" font-size="9.5" text-anchor="end">${t}</text>`;
+        }),
+      ].join('');
+
+      // Passing quadrant shading
+      const quadSvg = `
+        <rect x="${padL}" y="${padT}" width="${Math.max(0, cutX - padL).toFixed(1)}" height="${Math.max(0, cutY - padT).toFixed(1)}" fill="rgba(16, 185, 129, 0.13)" />
+        <line x1="${cutX.toFixed(1)}" y1="${padT}" x2="${cutX.toFixed(1)}" y2="${H - padB}" stroke="#34d399" stroke-width="1.3" stroke-dasharray="4 3" />
+        <line x1="${padL}" y1="${cutY.toFixed(1)}" x2="${W - padR}" y2="${cutY.toFixed(1)}" stroke="#34d399" stroke-width="1.3" stroke-dasharray="4 3" />
+      `;
+
+      // Native Top7 star
+      const natX = xPos(NATIVE_TOP7.scrmsd);
+      const natY = yPos(NATIVE_TOP7.plddt);
+      const nativeSvg = `<text x="${natX.toFixed(1)}" y="${(natY + 4.5).toFixed(1)}" fill="#fafafa" font-size="13" text-anchor="middle" style="pointer-events:none;">★</text>`;
+
+      // Candidate dots (failed first, passed on top, selected on very top)
+      const ordered = [...evaluated].sort((a, b) => Number(a.ev.passAll) - Number(b.ev.passAll));
+      const dotsSvg = ordered
+        .map(({ c, ev }) => {
+          const cx = xPos(c.scrmsd);
+          const cy = yPos(c.plddt);
+          const col = GROUP_COLORS[c.group];
+          const isSel = c.id === selectedId;
+          const r = isSel ? 6.5 : ev.passAll ? 5.2 : 4.2;
+          const fill = ev.passAll ? col : 'rgba(15, 23, 42, 0.75)';
+          const stroke = isSel ? '#fafafa' : col;
+          const sw = isSel ? 2.2 : ev.passAll ? 1.0 : 1.5;
+          const op = ev.passAll || isSel ? 1.0 : 0.65;
+          return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" opacity="${op}" data-cand-id="${c.id}" style="cursor:pointer;" />`;
+        })
+        .join('');
+
+      svgEl.innerHTML = `
+        ${gridSvg}
+        ${quadSvg}
+        ${dotsSvg}
+        ${nativeSvg}
+        <text x="${padL + plotW / 2}" y="${H - 6}" fill="#cbd5e1" font-size="10.5" font-weight="600" text-anchor="middle">Kabsch Cα Self-Consistency RMSD (scRMSD, Å)</text>
+        <text x="13" y="${padT + plotH / 2}" fill="#cbd5e1" font-size="10.5" font-weight="600" text-anchor="middle" transform="rotate(-90 13 ${padT + plotH / 2})">ESMFold Mean pLDDT</text>
+      `;
+
+      svgEl.querySelectorAll<SVGCircleElement>('circle[data-cand-id]').forEach((el) => {
+        const activate = () => {
+          selectedId = el.dataset.candId!;
+          const found = CANDIDATES.find((c) => c.id === selectedId);
+          if (found) {
+            renderDetail(found);
+            // Update selection ring without full redraw flicker
+            svgEl.querySelectorAll<SVGCircleElement>('circle[data-cand-id]').forEach((cEl) => {
+              const cid = cEl.dataset.candId!;
+              const cand = CANDIDATES.find((x) => x.id === cid)!;
+              const ev = evaluateCandidate(cand);
+              const isS = cid === selectedId;
+              cEl.setAttribute('r', String(isS ? 6.5 : ev.passAll ? 5.2 : 4.2));
+              cEl.setAttribute('stroke', isS ? '#fafafa' : GROUP_COLORS[cand.group]);
+              cEl.setAttribute('stroke-width', String(isS ? 2.2 : ev.passAll ? 1.0 : 1.5));
+            });
+          }
+        };
+        el.addEventListener('click', activate);
+        el.addEventListener('mouseenter', activate);
+      });
+
+      const currentCand = CANDIDATES.find((c) => c.id === selectedId) || pool[0] || CANDIDATES[4];
+      renderDetail(currentCand);
+    };
+
+    const renderScreenTab = () => {
+      const libObj = LIB_OPTIONS[parseInt(inLib.value, 10)];
+      const libN = libObj.val;
+      const s1Out = S1_OPTIONS[parseInt(inS1.value, 10)];
+      const s2Out = S2_OPTIONS[parseInt(inS2.value, 10)];
+      const nGpus = GPU_OPTIONS[parseInt(inGpus.value, 10)];
+      const s3Out = 50;
+
+      valLib.innerHTML = libObj.label;
+      valS1.textContent = s1Out.toLocaleString();
+      valS2.textContent = s2Out.toLocaleString();
+      valGpus.textContent = `${nGpus} GPUs`;
+
+      // Stage physics/compute cost model (L4/H100-class cloud GPU @ ~$1.50/GPU-hr)
+      const GPU_USD_PER_HR = 1.5;
+      const s0Out = Math.round(libN * 0.12); // ~88% rejected by PAINS / reactive warhead / Lipinski-Veber / synth filters
+      const s0GpuEqHrs = (libN * 0.000001) / 3600; // ~1 us/mol on CPU cluster, normalized
+      const s1GpuHrs = (s0Out * 0.00005) / 3600; // ~50 us/mol two-tower dot product / synthon tree lookup
+      const s2GpuHrs = (s1Out * 3.0) / 3600; // ~3.0 GPU-sec/mol Boltz-2 co-folding + PoseBusters checks
+      const s3GpuHrs = s2Out * 2.0; // ~2.0 GPU-hr/mol MD stability + FEP alchemical ΔΔG
+
+      const totalCascadedGpuHrs = s1GpuHrs + s2GpuHrs + s3GpuHrs;
+      const cascadedWallHrs = totalCascadedGpuHrs / nGpus;
+      const cascadedCost = totalCascadedGpuHrs * GPU_USD_PER_HR;
+
+      // Naive single-stage: running Boltz-2 co-folding directly on all libN molecules
+      const naiveGpuHrs = (libN * 3.0) / 3600;
+      const naiveWallHrs = naiveGpuHrs / nGpus;
+      const naiveCost = naiveGpuHrs * GPU_USD_PER_HR;
+      const speedup = naiveGpuHrs / Math.max(totalCascadedGpuHrs, 1e-6);
+
+      vsCompare.innerHTML = `
+        <div class="bd-compare-card bd-compare-good">
+          <div class="bd-compare-eyebrow">CASCADED 4-STAGE FUNNEL (${fmtNum(libN)} → ${s3Out})</div>
+          <div class="bd-compare-val">${fmtHours(cascadedWallHrs)} <small>on ${nGpus} GPUs</small></div>
+          <div class="bd-compare-sub">${Math.round(totalCascadedGpuHrs).toLocaleString()} GPU-hrs · Est. cloud compute: <strong>${fmtCost(cascadedCost)}</strong></div>
+        </div>
+        <div class="bd-compare-card bd-compare-bad">
+          <div class="bd-compare-eyebrow">NAIVE SINGLE-STAGE (CO-FOLD ALL ${fmtNum(libN)} DIRECTLY)</div>
+          <div class="bd-compare-val">${fmtHours(naiveWallHrs)} <small>on ${nGpus} GPUs</small></div>
+          <div class="bd-compare-sub">${Math.round(naiveGpuHrs / 8760).toLocaleString()} GPU-years · Est. cost: <strong>${fmtCost(naiveCost)}</strong> (${Math.round(speedup).toLocaleString()}× slower)</div>
+        </div>
+      `;
+
+      // Log-scale horizontal funnel bar SVG
+      const stages = [
+        { name: '0. PAINS & Chemical Hygiene', inN: libN, outN: s0Out, cost: 'CPU ~1 µs/mol', gpuHrs: s0GpuEqHrs, color: '#64748b' },
+        { name: '1. Two-Tower / Synthon Retrieval', inN: s0Out, outN: s1Out, cost: 'GPU ~50 µs/mol', gpuHrs: s1GpuHrs, color: '#38bdf8' },
+        { name: '2. Boltz-2 Co-Fold + PoseBusters', inN: s1Out, outN: s2Out, cost: '~3 GPU-sec/mol', gpuHrs: s2GpuHrs, color: '#f59e0b' },
+        { name: '3. MD + FEP ΔΔG + ADMET Pareto', inN: s2Out, outN: s3Out, cost: '~2 GPU-hr/mol', gpuHrs: s3GpuHrs, color: '#34d399' },
+      ];
+
+      const maxLog = Math.log10(libN);
+      const barLeft = 225;
+      const barMaxW = 345;
+      const rowH = 38;
+
+      const barsSvg = stages
+        .map((st, i) => {
+          const y = 18 + i * rowH;
+          const frac = Math.max(0.05, Math.log10(Math.max(10, st.outN)) / maxLog);
+          const w = barMaxW * frac;
+          return `
+            <text x="${barLeft - 10}" y="${y + 17}" fill="#e2e8f0" font-size="11.2" font-weight="600" text-anchor="end">${st.name}</text>
+            <rect x="${barLeft}" y="${y + 4}" width="${barMaxW}" height="18" rx="3" fill="#0f172a" stroke="#1e293b" />
+            <rect x="${barLeft}" y="${y + 4}" width="${w.toFixed(1)}" height="18" rx="3" fill="${st.color}" opacity="0.88" />
+            <text x="${barLeft + w + 8}" y="${y + 17}" fill="#f8fafc" font-size="10.8" font-family="ui-monospace, Menlo, monospace">→ ${fmtNum(st.outN)} mols</text>
+          `;
+        })
+        .join('');
+
+      vsSvg.innerHTML = `
+        ${barsSvg}
+        <text x="${barLeft}" y="176" fill="#94a3b8" font-size="9.5">Bar width = log₁₀ surviving chemical pool size (each stage trades ~100×–1,000× higher physics accuracy for smaller candidate pool)</text>
+      `;
+
+      vsTable.innerHTML = `
+        <table class="bd-vs-table">
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th>Output Pool</th>
+              <th>Unit Cost</th>
+              <th>Compute Budget</th>
+              <th>Wall-Clock (${nGpus} GPUs)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${stages
+              .map(
+                (st, idx) => `
+              <tr>
+                <td><strong>${st.name}</strong></td>
+                <td><code>${fmtNum(st.outN)}</code></td>
+                <td>${st.cost}</td>
+                <td>${idx === 0 ? 'CPU cluster (~$' + Math.max(5, Math.round(st.gpuHrs * 0.5)) + ')' : Math.round(st.gpuHrs).toLocaleString() + ' GPU-hrs'}</td>
+                <td>${idx === 0 ? '< 2 hrs (CPU)' : fmtHours(st.gpuHrs / nGpus)}</td>
+              </tr>
+            `
+              )
+              .join('')}
+          </tbody>
+        </table>
+      `;
+    };
+
+    // Tab switching
+    root.querySelectorAll<HTMLButtonElement>('[data-bd-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.bdTab!;
+        root.querySelectorAll('[data-bd-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+        paneProtein.style.display = tab === 'protein' ? '' : 'none';
+        paneScreen.style.display = tab === 'screen' ? '' : 'none';
+      });
+    });
+
+    // Group filter buttons
+    root.querySelectorAll<HTMLButtonElement>('[data-bd-group]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeGroup = btn.dataset.bdGroup!;
+        root.querySelectorAll('[data-bd-group]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderProteinTab();
+      });
+    });
+
+    // Jump spotlight buttons
+    root.querySelectorAll<HTMLButtonElement>('[data-bd-jump]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedId = btn.dataset.bdJump!;
+        activeGroup = 'all';
+        root.querySelectorAll('[data-bd-group]').forEach((b) =>
+          b.classList.toggle('active', (b as HTMLElement).dataset.bdGroup === 'all')
+        );
+        renderProteinTab();
+      });
+    });
+
+    [inScrmsd, inPlddt, inKd, inPi, inLiab].forEach((el) => el.addEventListener('input', renderProteinTab));
+    [inLib, inS1, inS2, inGpus].forEach((el) => el.addEventListener('input', renderScreenTab));
+
+    renderProteinTab();
+    renderScreenTab();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-biodesign-explorer]').forEach(initBiodesignExplorer);
+</script>
+
+<style>
+  .mvb-bd-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.85rem;
+    border-radius: 0.5rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+    margin-bottom: 0.85rem;
+  }
+  .mvb-bd-filter-row,
+  .mvb-bd-spotlight-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .mvb-bd-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-bd-sliders {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 0.8rem;
+  }
+  .mvb-bd-sliders-4 {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+  .mvb-bd-slider-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+    font-size: 0.78rem;
+    color: var(--sl-color-gray-2);
+  }
+  .mvb-bd-slider-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .mvb-bd-slider-head strong {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--sl-color-white);
+  }
+  .mvb-bd-slider-item input[type='range'] {
+    width: 100%;
+    accent-color: var(--sl-color-white);
+    cursor: pointer;
+  }
+  .mvb-bd-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding-top: 0.25rem;
+    border-top: 1px solid var(--sl-color-gray-5);
+  }
+  .mvb-bd-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.79rem;
+    color: var(--sl-color-gray-2);
+    cursor: pointer;
+  }
+  .mvb-bd-check input {
+    accent-color: var(--sl-color-white);
+  }
+  .mvb-bd-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    gap: 0.6rem;
+    margin-bottom: 0.85rem;
+  }
+  .mvb-bd-kpis :global(.bd-kpi) {
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.45rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .mvb-bd-kpis :global(.bd-kpi span) {
+    font-size: 0.72rem;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-bd-kpis :global(.bd-kpi strong) {
+    font-size: 0.96rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--sl-color-white);
+  }
+  .mvb-bd-kpis :global(.bd-kpi small) {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-bd-main-grid {
+    display: grid;
+    grid-template-columns: minmax(290px, 1.2fr) 1fr;
+    gap: 0.95rem;
+    align-items: start;
+  }
+  @media (max-width: 760px) {
+    .mvb-bd-main-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .mvb-bd-plot-card {
+    padding: 0.65rem;
+    border-radius: 0.5rem;
+    background: #0b1120;
+    border: 1px solid #1e293b;
+  }
+  .mvb-bd-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .mvb-bd-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    margin-top: 0.45rem;
+    padding-top: 0.4rem;
+    border-top: 1px solid #1e293b;
+    font-size: 0.73rem;
+    color: #cbd5e1;
+  }
+  .mvb-bd-legend .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    margin-right: 0.3rem;
+    vertical-align: middle;
+  }
+  .mvb-bd-legend .star {
+    font-style: normal;
+    margin-right: 0.25rem;
+    color: #fafafa;
+  }
+  .mvb-bd-inspector {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .mvb-bd-detail {
+    padding: 0.85rem;
+    border-radius: 0.5rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-2);
+  }
+  .mvb-bd-detail :global(.bd-detail-top) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.7rem;
+    padding-bottom: 0.55rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+  }
+  .mvb-bd-detail :global(.bd-cand-id) {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--sl-color-white);
+    margin-right: 0.45rem;
+  }
+  .mvb-bd-detail :global(.bd-cand-grp) {
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .mvb-bd-detail :global(.bd-verdict) {
+    font-size: 0.71rem;
+    font-weight: 700;
+    padding: 0.18rem 0.5rem;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+  }
+  .mvb-bd-detail :global(.bd-metric-grid) {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.55rem;
+    margin-bottom: 0.65rem;
+  }
+  .mvb-bd-detail :global(.bd-metric-grid > div) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.42rem 0.55rem;
+    border-radius: 0.35rem;
+    background: var(--sl-color-gray-6);
+  }
+  .mvb-bd-detail :global(.bd-metric-grid span) {
+    font-size: 0.7rem;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-bd-detail :global(.bd-metric-grid strong) {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.86rem;
+    color: var(--sl-color-white);
+  }
+  .mvb-bd-detail :global(.bd-liab-line) {
+    font-size: 0.77rem;
+    margin-bottom: 0.6rem;
+    color: var(--sl-color-gray-2);
+  }
+  .mvb-bd-detail :global(.bd-gate-pills) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .mvb-bd-detail :global(.bd-pill) {
+    font-size: 0.71rem;
+    font-weight: 600;
+    padding: 0.16rem 0.45rem;
+    border-radius: 0.3rem;
+  }
+  .mvb-bd-detail :global(.bd-pass) {
+    background: rgba(16, 185, 129, 0.16);
+    color: #34d399;
+    border: 1px solid rgba(52, 211, 153, 0.35);
+  }
+  .mvb-bd-detail :global(.bd-fail) {
+    background: rgba(248, 113, 113, 0.15);
+    color: #f87171;
+    border: 1px solid rgba(248, 113, 113, 0.35);
+  }
+  .mvb-bd-compare-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 0.75rem;
+  }
+  .mvb-bd-compare-grid :global(.bd-compare-card) {
+    padding: 0.8rem 0.95rem;
+    border-radius: 0.5rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+  }
+  .mvb-bd-compare-grid :global(.bd-compare-good) {
+    border-left: 3px solid #34d399;
+  }
+  .mvb-bd-compare-grid :global(.bd-compare-bad) {
+    border-left: 3px solid #f87171;
+  }
+  .mvb-bd-compare-grid :global(.bd-compare-eyebrow) {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--sl-color-gray-3);
+    margin-bottom: 0.3rem;
+  }
+  .mvb-bd-compare-grid :global(.bd-compare-val) {
+    font-size: 1.2rem;
+    font-weight: 700;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--sl-color-white);
+    margin-bottom: 0.25rem;
+  }
+  .mvb-bd-compare-grid :global(.bd-compare-val small) {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-bd-compare-grid :global(.bd-compare-sub) {
+    font-size: 0.77rem;
+    color: var(--sl-color-gray-2);
+  }
+  .mvb-bd-vs-table-wrap {
+    margin-top: 0.85rem;
+    overflow-x: auto;
+  }
+  .mvb-bd-vs-table-wrap :global(.bd-vs-table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.79rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.45rem;
+  }
+  .mvb-bd-vs-table-wrap :global(.bd-vs-table th),
+  .mvb-bd-vs-table-wrap :global(.bd-vs-table td) {
+    padding: 0.5rem 0.65rem;
+    text-align: left;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+    color: var(--sl-color-gray-2);
+  }
+  .mvb-bd-vs-table-wrap :global(.bd-vs-table th) {
+    font-size: 0.73rem;
+    color: var(--sl-color-gray-3);
+    font-weight: 700;
+  }
+</style>
