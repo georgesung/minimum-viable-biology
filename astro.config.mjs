@@ -73,6 +73,7 @@ export default defineConfig({
       ],
       components: {
         Footer: './src/components/Footer.astro',
+        Header: './src/components/Header.astro',
         SocialIcons: './src/components/SocialIcons.astro',
       },
       customCss: ['katex/dist/katex.min.css', './src/styles/custom.css'],
@@ -90,6 +91,11 @@ export default defineConfig({
             name: 'author',
             content: 'Jou-ching (George) Sung',
           },
+        },
+        {
+          tag: 'script',
+          content:
+            "try{if(localStorage.getItem('mvb-sidebar-collapsed')==='1')document.documentElement.dataset.sidebarCollapsed='true';}catch(e){}",
         },
         {
           tag: 'script',
