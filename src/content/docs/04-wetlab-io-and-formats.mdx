@@ -1,0 +1,56 @@
+---
+title: "Wet-Lab Assays, Small-Molecule Stereochemistry & Bio Data Formats"
+description: "Illumina vs. Nanopore sequencing, scRNA-seq UMI sparsity, CRISPR Perturb-seq, 3D chirality and tautomers, and FASTQ, AnnData (.h5ad), mmCIF, and SMILES formats."
+---
+
+import ColabBadge from '../../components/ColabBadge.astro';
+
+<ColabBadge
+  notebook="lab04_bio_formats_tour.ipynb"
+  title="Lab 04: Tensor & Noise Tour Across FASTQ, AnnData (.h5ad), mmCIF, and RDKit Stereoisomers"
+  gpu="CPU / Free Colab"
+  runtime="~3 min"
+  status="planned"
+/>
+
+:::note[Chapter Status — Structured Technical Blueprint]
+Full prose walkthrough and executed Colab notebook (`lab04_bio_formats_tour.ipynb`) are queued. Below is the self-contained engineering reference for this chapter.
+:::
+
+## Core Engineering Mental Model: Debugging Silicon Without Scan Chains
+
+In hardware verification, you probe internal flip-flops non-destructively via JTAG scan chains at exact clock edges. Wet-lab measurement works under the opposite constraints:
+
+1. **Destructive Readouts:** Standard bulk and single-cell sequencing lyse (rupture) the cells to extract nucleic acids. You never observe the *same* single cell at $t_0$ and $t_1$—only population snapshots.
+2. **Nonlinear Amplification Noise:** Detecting femtograms of DNA or RNA requires **Polymerase Chain Reaction (PCR)** exponential amplification ($2^n$ copies), which introduces GC-content skew and duplicate read clones.
+3. **Synthesis & Perturbation Latency:** Reading genomes costs pennies per megabase; *writing* new 1-kilobase gene constructs takes days-to-weeks of phosphoramidite synthesis and assembly, bounded by GC extremes and repetitive hairpins.
+
+---
+
+## Assay & Instrument Cheat Sheet
+
+| Modality | Assay / Instrument | What Your Tensor Actually Measures & Its Noise Model |
+| :--- | :--- | :--- |
+| **DNA / RNA Sequencing** | **Illumina** (short-read, 150–300 bp) vs. **Oxford Nanopore / PacBio** (long-read, 10–100+ kb) | Base calls + **Phred quality scores** $Q = -10 \log_{10} P_{\text{error}}$ ($Q=30 \implies 0.1\%$ base error). Short reads fragment splice isoforms; long reads span full isoforms with distinct homopolymer indel profiles. |
+| **Single-Cell Transcriptomics** | **Droplet scRNA-seq** (10x Genomics) | Sparse count matrix $X \in \mathbb{N}_0^{N_{\text{cells}} \times N_{\text{genes}}}$ stored in `AnnData` (`.h5ad`). **Unique Molecular Identifiers (UMIs)** tag molecules prior to PCR to deduplicate clones, but ~5–20% mRNA capture efficiency leaves **85–95% zeros** (mixing true zero expression with technical dropout). |
+| **Pooled Genetic Screens** | **CRISPR-Cas9** (knockout), **CRISPRi / CRISPRa** (repression / activation) + **Perturb-seq** | Single-guide RNAs (sgRNAs) delivered via lentivirus at low multiplicity of infection (~1 perturbation per cell), pairing guide identity with full scRNA-seq readout across tens of thousands of cells in one pooled dish. |
+
+---
+
+## Small-Molecule Chemistry Traps for ML Engineers
+
+Representing a small-molecule ligand purely as a 1D Simplified Molecular-Input Line-Entry System (`SMILES`) string or an undirected 2D topological graph misses two physical realities that routinely break naïve ML models:
+
+1. **3D Chirality (Stereochemistry):** An $sp^3$ carbon bonded to four distinct substituents forms left-handed ($S$) and right-handed ($R$) mirror-image **enantiomers** (`C[C@H](O)C(=O)O` vs. `C[C@@H](O)C(=O)O`). They share the **exact same 2D adjacency matrix**, yet fit asymmetric 3D protein pockets completely differently (one enantiomer can be a nanomolar binder while its mirror image is inactive or toxic).
+2. **Protonation States & Tautomers at pH 7.4:** Neutral database `SMILES` strings frequently omit physiological ionization (e.g., aliphatic amines protonating to $-\text{NH}_3^+$ at pH 7.4) and proton-shift **tautomers**, flipping hydrogen-bond donors into acceptors inside co-folding or docking inputs.
+
+---
+
+## Standard File Formats Quick Reference
+
+- **`FASTA` (`.fa`, `.fasta`):** Header line (`>id`) + raw nucleotide or 1-letter amino acid strings.
+- **`FASTQ` (`.fq.gz`):** 4-line records pairing raw sequence reads with ASCII-encoded per-base Phred quality scores.
+- **`VCF` (Variant Call Format):** Sparse diff format storing genomic coordinates, reference alleles, alternate alleles, and genotype likelihoods relative to a reference genome assembly (such as `GRCh38`).
+- **`AnnData` (`.h5ad`):** HDF5 container holding sparse `cells × genes` matrix `.X` alongside cell metadata `.obs`, gene metadata `.var`, and embeddings `.obsm`.
+- **`PDB` vs. `mmCIF` (`.cif`):** Legacy 80-column `PDB` files break on large complexes (>99,999 atoms or >62 chains); modern structural repositories and all-atom co-folding models (AlphaFold 3, Boltz-2) standardize on structured **`mmCIF`**.
+- **`SMILES` / `SELFIES` / `SDF`:** `SMILES` encodes 2D molecular graphs (+ `@` stereocenters) as strings; `SELFIES` guarantees 100% syntactic valence validity for sequence generators; Structure-Data Files (`SDF` / `.mol`) store explicit 3D atomic coordinates $(x, y, z)$ and bond orders.

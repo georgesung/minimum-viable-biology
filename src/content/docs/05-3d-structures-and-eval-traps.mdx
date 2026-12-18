@@ -1,0 +1,51 @@
+---
+title: "3D Protein Geometry, Binding Metrics & Bio ML Evaluation Traps"
+description: "Ramachandran angles, Cryo-EM vs. X-ray artifacts, Kd vs. IC50, batch confounders, and homology, scaffold, and Plinder pocket-leakage splits for Bio × AI."
+---
+
+import ColabBadge from '../../components/ColabBadge.astro';
+
+<ColabBadge
+  notebook="lab05_pdb_geometry_and_leakage.ipynb"
+  title="Lab 05: Backbone Ramachandran Geometry & Random vs. Bemis-Murcko Scaffold Leakage"
+  gpu="CPU / Free Colab"
+  runtime="~4 min"
+  status="planned"
+/>
+
+:::note[Chapter Status — Structured Technical Blueprint]
+Full prose walkthrough and executed Colab notebook (`lab05_pdb_geometry_and_leakage.ipynb`) are queued. Below is the self-contained engineering reference for this chapter.
+:::
+
+## 1. 3D Protein Geometry & Experimental Ground-Truth Artifacts
+
+Every amino acid residue $i$ contributes four heavy backbone atoms—amide nitrogen ($N$), alpha-carbon ($C_\alpha$), carbonyl carbon ($C$), and carbonyl oxygen ($O$):
+
+- **Planar Peptide Bond ($\omega \approx 180^\circ$):** Partial double-bond resonance locks $C_{i-1}\text{–}N_i$ planar, reducing backbone flexibility to **two dihedral torsion angles per residue**: $\phi_i$ ($C_{i-1}\text{–}N_i\text{–}C_{\alpha,i}\text{–}C_i$) and $\psi_i$ ($N_i\text{–}C_{\alpha,i}\text{–}C_i\text{–}N_{i+1}$), plus up to four side-chain rotamer angles ($\chi_1 \dots \chi_4$).
+- **Ramachandran Allowed Regions:** Steric clashes forbid most $(\phi, \psi)$ pairs, clustering folded residues into right-handed **$\alpha$-helices** (internal $i \rightarrow i+4$ backbone hydrogen bonds) and **$\beta$-sheets** (inter-strand hydrogen bonds).
+- **Intrinsically Disordered Regions (IDRs):** Roughly 30% of human eukaryotic protein segments lack a stable hydrophobic core and fluctuate across broad conformational ensembles in solution.
+- **X-Ray vs. Cryo-EM Caveats:** X-ray crystallography freezes proteins inside non-physiological crystal lattices (introducing crystal-packing contact artifacts and crystallization buffer molecules like polyethylene glycol in pockets; local thermal motion/uncertainty is logged as **B-factors**). Cryo-Electron Microscopy (Cryo-EM) averages flash-frozen single particles without crystals but frequently exhibits variable local resolution (e.g., 2.8 Å core, 6 Å flexible periphery).
+
+---
+
+## 2. Experimental Affinity Metrics: $K_d$, $K_i$, $IC_{50}$, and ADMET
+
+- **Equilibrium Dissociation Constant ($K_d$):** Direct thermodynamic binding ratio $K_d = \frac{[P][L]}{[PL]} = \frac{k_{\text{off}}}{k_{\text{on}}}$, measured label-free via Surface Plasmon Resonance (SPR) or Biolayer Interferometry (BLI).
+- **$IC_{50}$ Is Assay-Dependent (Not a Thermodynamic Constant!):** Half-maximal inhibitory concentration ($IC_{50}$) depends explicitly on the competing substrate concentration $[S]$ used in a particular wet-lab enzyme assay via the **Cheng-Prusoff relation** $IC_{50} = K_i(1 + [S]/K_m)$. Naïvely pooling uncurated ChEMBL $IC_{50}$ values across labs injects massive label noise!
+- **ADMET Multi-Objective Reality:** Picomolar target affinity is useless if the molecule precipitates out of water (**Absorption / Solubility**), fails to reach target tissue (**Distribution**), gets oxidized in minutes by liver Cytochrome P450 enzymes (**Metabolism**), clears rapidly (**Excretion**), or blocks cardiac **hERG** potassium channels causing fatal arrhythmias (**Toxicity**).
+
+---
+
+## 3. The Two Fatal Evaluation Traps in Bio × AI
+
+:::danger[If a Bio × AI Paper Uses Random Train/Test Splits, Discard Its Headlines]
+Unlike web text or natural images, biological datasets are densely clustered by shared evolutionary ancestry, medicinal chemistry analog series, and experimental batch plates.
+:::
+
+### Trap 1: Experimental Batch Confounders
+In single-cell genomics, microscopy, and multi-site clinical cohorts, **donor identity, 96/384-well plate row/column evaporation gradients, reagent lot, and sequencing center** create high-variance technical signatures. High-capacity neural networks latch onto batch shortcuts to achieve 0.95+ validation accuracy that collapses to random chance on an independent lab's plate.
+
+### Trap 2: Sequence Homology, Chemical Scaffold, and 3D Pocket Leakage
+- **Proteins:** Two proteins with **only 25–30% sequence identity** routinely share the exact same 3D fold and active-site geometry! Valid generalization requires clustering all sequences first with **MMseqs2** (at $\le 30\%$ sequence identity) or **Foldseek** (3D structural TM-score clustering) and assigning entire clusters strictly to train or test.
+- **Small Molecules:** Medicinal chemists synthesize 50 molecules sharing an identical core ring scaffold differing by a single fluorine or methyl group. Valid evaluation requires **Bemis-Murcko ring-scaffold splits** or Tanimoto fingerprint clustering.
+- **Protein-Ligand Complexes (The PDBBind → Plinder Lesson):** For years, ML docking and affinity models reported breakthroughs on the PDBBind time-split (CASF-2016) benchmark—until audits showed test complexes shared near-identical receptor binding pockets and ligand analogs with training complexes, and many diffusion poses violated basic bond lengths and steric clash physics (**PoseBusters**). Modern benchmarks like **Plinder** enforce joint 3D pocket-alignment + ligand similarity clustering so models are tested on genuinely unseen binding pockets.

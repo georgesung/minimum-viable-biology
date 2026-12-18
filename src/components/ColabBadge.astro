@@ -1,0 +1,152 @@
+---
+interface Props {
+  notebook: string;
+  title: string;
+  gpu?: string;
+  runtime?: string;
+  status?: 'ready' | 'planned';
+}
+
+const {
+  notebook,
+  title,
+  gpu = 'CPU / Free Colab T4',
+  runtime = '~3 min',
+  status = 'ready',
+} = Astro.props;
+
+const repoSlug = 'georgesung/minimum-viable-biology';
+const colabUrl = `https://colab.research.google.com/github/${repoSlug}/blob/main/notebooks/${notebook}`;
+const githubUrl = `https://github.com/${repoSlug}/blob/main/notebooks/${notebook}`;
+---
+
+<div class="mvb-colab-card not-content">
+  <div class="mvb-colab-info">
+    <div class="mvb-colab-eyebrow">
+      <span class="mvb-colab-pill">{gpu}</span>
+      <span class="mvb-colab-meta">Runtime: {runtime}</span>
+      <span class="mvb-colab-meta">Self-contained <code>.ipynb</code></span>
+    </div>
+    <p class="mvb-colab-title">{title}</p>
+  </div>
+  <div class="mvb-colab-actions">
+    {
+      status === 'ready' ? (
+        <>
+          <a href={colabUrl} target="_blank" rel="noopener noreferrer" class="mvb-colab-primary">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path
+                fill="#F9AB00"
+                d="M4.54 9.46A4.98 4.98 0 0 0 3.08 13c0 1.38.56 2.63 1.46 3.54l2.12-2.12A2 2 0 0 1 6.08 13c0-.55.22-1.05.58-1.42L4.54 9.46Z"
+              />
+              <path
+                fill="#E8710A"
+                d="M16.92 8a4.98 4.98 0 0 0-4.92 4.92c0 .03 0 .05.01.08a5 5 0 0 0 8.45 3.54l-2.12-2.12a2 2 0 1 1 0-2.84l2.12-2.12A4.98 4.98 0 0 0 16.92 8Z"
+              />
+              <path
+                fill="#F9AB00"
+                d="M8.08 8a4.98 4.98 0 0 0-3.54 1.46l2.12 2.12a2 2 0 0 1 2.84 0L11.62 9.46A4.98 4.98 0 0 0 8.08 8Zm0 10a4.98 4.98 0 0 0 3.54-1.46l-2.12-2.12a2 2 0 0 1-2.84 0l-2.12 2.12A4.98 4.98 0 0 0 8.08 18Z"
+              />
+              <path
+                fill="#E8710A"
+                d="M16.92 18a4.98 4.98 0 0 0 3.54-1.46l-2.12-2.12a2 2 0 0 1-2.84 0l-2.12 2.12A4.98 4.98 0 0 0 16.92 18Z"
+              />
+            </svg>
+            Open in Colab
+          </a>
+          <a href={githubUrl} target="_blank" rel="noopener noreferrer" class="mvb-colab-secondary">
+            GitHub
+          </a>
+        </>
+      ) : (
+        <span class="mvb-colab-planned">Notebook Target: <code>notebooks/{notebook}</code></span>
+      )
+    }
+  </div>
+</div>
+
+<style>
+  .mvb-colab-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    margin: 1.25rem 0 1.75rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--sl-color-gray-5);
+    background: linear-gradient(
+      135deg,
+      rgba(16, 185, 129, 0.08) 0%,
+      rgba(56, 189, 248, 0.05) 100%
+    );
+  }
+  .mvb-colab-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .mvb-colab-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.76rem;
+    color: var(--sl-color-gray-2);
+  }
+  .mvb-colab-pill {
+    background: var(--sl-color-accent-low);
+    color: var(--sl-color-accent-high);
+    font-weight: 700;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+  }
+  .mvb-colab-title {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--sl-color-white);
+  }
+  .mvb-colab-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .mvb-colab-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.48rem 0.9rem;
+    border-radius: 0.5rem;
+    background: #1e293b;
+    border: 1px solid #475569;
+    color: #f8fafc;
+    font-size: 0.84rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: border-color 0.15s ease, transform 0.1s ease;
+  }
+  .mvb-colab-primary:hover {
+    border-color: #f9ab00;
+    transform: translateY(-1px);
+  }
+  .mvb-colab-secondary {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.48rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--sl-color-gray-4);
+    color: var(--sl-color-gray-1);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .mvb-colab-secondary:hover {
+    border-color: var(--sl-color-accent);
+  }
+  .mvb-colab-planned {
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-2);
+  }
+</style>

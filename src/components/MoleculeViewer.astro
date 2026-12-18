@@ -1,0 +1,220 @@
+---
+interface Props {
+  pdbUrl?: string;
+  title?: string;
+  caption?: string;
+  defaultMode?: 'hydrophobic' | 'secondary' | 'allatom';
+  height?: string;
+}
+
+const {
+  pdbUrl = '/structures/1ubq.pdb',
+  title = 'Interactive 3D Structure: Human Ubiquitin (PDB 1UBQ, 1.8 Å X-Ray)',
+  caption = 'Drag to rotate · Scroll to zoom · Toggle views to inspect how hydrophobic side chains (amber spheres) pack into the water-excluded interior core while polar/charged side chains coat the exterior.',
+  defaultMode = 'hydrophobic',
+  height = '400px',
+} = Astro.props;
+
+const viewerId = `mol-${Math.random().toString(36).slice(2, 9)}`;
+---
+
+<div class="mvb-widget not-content" data-mol-widget data-pdb-url={pdbUrl} data-default-mode={defaultMode} data-viewer-id={viewerId}>
+  <div class="mvb-widget-header">
+    <p class="mvb-widget-title">{title}</p>
+    <div class="mvb-btn-group">
+      <button type="button" class="mvb-btn" data-mode="hydrophobic">Hydrophobic Core</button>
+      <button type="button" class="mvb-btn" data-mode="secondary">Secondary Structure</button>
+      <button type="button" class="mvb-btn" data-mode="allatom">All-Atom Sticks</button>
+      <button type="button" class="mvb-btn" data-action="reset">Reset View</button>
+    </div>
+  </div>
+
+  <div id={viewerId} class="mvb-mol-canvas" style={`height: ${height};`}>
+    <div class="mvb-mol-loading">Loading interactive WebGL structure...</div>
+  </div>
+
+  <div class="mvb-mol-legend" data-legend></div>
+  <p class="mvb-mol-caption">{caption}</p>
+</div>
+
+<script>
+  const SCRIPT_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.4.2/3Dmol-min.js';
+
+  function load3Dmol(): Promise<any> {
+    if ((window as any).$3Dmol) return Promise.resolve((window as any).$3Dmol);
+    const existing = document.querySelector(`script[src="${SCRIPT_SRC}"]`) as HTMLScriptElement | null;
+    if (existing) {
+      return new Promise((resolve, reject) => {
+        existing.addEventListener('load', () => resolve((window as any).$3Dmol));
+        existing.addEventListener('error', reject);
+      });
+    }
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = SCRIPT_SRC;
+      script.async = true;
+      script.onload = () => resolve((window as any).$3Dmol);
+      script.onerror = reject;
+      document.head.appendChild(script);
+    });
+  }
+
+  const HYDROPHOBIC_RESN = ['ALA', 'VAL', 'ILE', 'LEU', 'MET', 'PHE', 'TRP', 'PRO'];
+
+  const LEGENDS: Record<string, string> = {
+    hydrophobic:
+      '<span class="dot amber"></span> <b>Amber van der Waals spheres:</b> Non-polar hydrophobic side chains buried in the core &nbsp;·&nbsp; <span class="dot cyan"></span> <b>Cyan ribbon & sticks:</b> Polar & charged solvent-facing shell',
+    secondary:
+      '<span class="dot emerald"></span> <b>Emerald:</b> Alpha-helix &nbsp;·&nbsp; <span class="dot sky"></span> <b>Sky blue:</b> Beta-sheet strands &nbsp;·&nbsp; <span class="dot slate"></span> <b>Slate:</b> Flexible loops',
+    allatom:
+      '<b>CPK Element Coloring:</b> Slate = Carbon · Blue = Nitrogen (H-bond donors/bases) · Red = Oxygen (H-bond acceptors/acids) · Yellow = Sulfur',
+  };
+
+  async function initWidget(container: HTMLElement) {
+    const viewerId = container.dataset.viewerId!;
+    const pdbUrl = container.dataset.pdbUrl!;
+    const defaultMode = container.dataset.defaultMode || 'hydrophobic';
+    const canvasEl = document.getElementById(viewerId);
+    const legendEl = container.querySelector('[data-legend]') as HTMLElement | null;
+    if (!canvasEl) return;
+
+    try {
+      const [$3Dmol, pdbResp] = await Promise.all([load3Dmol(), fetch(pdbUrl)]);
+      if (!pdbResp.ok) throw new Error(`Failed to fetch ${pdbUrl}`);
+      const pdbText = await pdbResp.text();
+
+      canvasEl.innerHTML = '';
+      const viewer = $3Dmol.createViewer(canvasEl, {
+        backgroundColor: '#0b1120',
+        antialias: true,
+      });
+
+      viewer.addModel(pdbText, 'pdb');
+      // Remove crystallographic water oxygen atoms (HOH) for clean visual inspection
+      viewer.setStyle({ resn: 'HOH' }, {});
+
+      const applyMode = (mode: string) => {
+        viewer.setStyle({}, {});
+        if (mode === 'hydrophobic') {
+          viewer.setStyle(
+            { not: { resn: 'HOH' } },
+            { cartoon: { color: '#38bdf8', opacity: 0.72 } }
+          );
+          viewer.addStyle(
+            { not: { resn: [...HYDROPHOBIC_RESN, 'HOH'] } },
+            { stick: { radius: 0.1, colorscheme: 'cyanCarbon', opacity: 0.55 } }
+          );
+          viewer.addStyle(
+            { resn: HYDROPHOBIC_RESN, not: { atom: ['N', 'CA', 'C', 'O'] } },
+            { sphere: { scale: 0.78, color: '#f59e0b' } }
+          );
+        } else if (mode === 'secondary') {
+          viewer.setStyle(
+            { not: { resn: 'HOH' } },
+            {
+              cartoon: {
+                colorfunc: (atom: any) => {
+                  if (atom.ss === 'h') return '#10b981';
+                  if (atom.ss === 's') return '#38bdf8';
+                  return '#94a3b8';
+                },
+              },
+            }
+          );
+        } else if (mode === 'allatom') {
+          viewer.setStyle(
+            { not: { resn: 'HOH' } },
+            {
+              cartoon: { color: '#334155', opacity: 0.35 },
+              stick: { radius: 0.16, colorscheme: 'Jmol' },
+            }
+          );
+        }
+        viewer.setStyle({ resn: 'HOH' }, {});
+        viewer.render();
+
+        container.querySelectorAll('[data-mode]').forEach((btn) => {
+          btn.classList.toggle('active', (btn as HTMLElement).dataset.mode === mode);
+        });
+        if (legendEl && LEGENDS[mode]) {
+          legendEl.innerHTML = LEGENDS[mode];
+        }
+      };
+
+      viewer.zoomTo();
+      applyMode(defaultMode);
+
+      container.querySelectorAll('[data-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = (btn as HTMLElement).dataset.mode!;
+          applyMode(mode);
+        });
+      });
+
+      const resetBtn = container.querySelector('[data-action="reset"]');
+      resetBtn?.addEventListener('click', () => {
+        viewer.zoomTo();
+        viewer.render();
+      });
+    } catch (err) {
+      canvasEl.innerHTML = `<div class="mvb-mol-loading">Unable to initialize 3D viewer: ${String(err)}</div>`;
+    }
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-mol-widget]').forEach(initWidget);
+</script>
+
+<style>
+  .mvb-mol-canvas {
+    position: relative;
+    width: 100%;
+    border-radius: 0.55rem;
+    overflow: hidden;
+    background: #0b1120;
+    border: 1px solid #1e293b;
+  }
+  .mvb-mol-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: #94a3b8;
+    font-size: 0.88rem;
+    padding: 1rem;
+    text-align: center;
+  }
+  .mvb-mol-legend {
+    margin-top: 0.75rem;
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-2);
+    line-height: 1.5;
+  }
+  .mvb-mol-legend :global(.dot) {
+    display: inline-block;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    margin-right: 0.25rem;
+    vertical-align: middle;
+  }
+  .mvb-mol-legend :global(.dot.amber) {
+    background: #f59e0b;
+  }
+  .mvb-mol-legend :global(.dot.cyan) {
+    background: #38bdf8;
+  }
+  .mvb-mol-legend :global(.dot.emerald) {
+    background: #10b981;
+  }
+  .mvb-mol-legend :global(.dot.sky) {
+    background: #38bdf8;
+  }
+  .mvb-mol-legend :global(.dot.slate) {
+    background: #94a3b8;
+  }
+  .mvb-mol-caption {
+    margin: 0.45rem 0 0;
+    font-size: 0.78rem;
+    color: var(--sl-color-gray-3);
+  }
+</style>

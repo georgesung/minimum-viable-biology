@@ -1,0 +1,49 @@
+---
+title: "Protein & Genomic Language Models: ESM-2, ESM3, ProGen2 & Evo 2"
+description: "Masked and autoregressive sequence modeling for proteins and genomes, zero-shot Deep Mutational Scanning fitness prediction on ProteinGym, and genomic tokenization tradeoffs."
+---
+
+import ColabBadge from '../../components/ColabBadge.astro';
+
+<ColabBadge
+  notebook="lab06_esm2_zeroshot_dms.ipynb"
+  title="Lab 06: ESM-2 Zero-Shot Variant Fitness Scoring vs. Experimental ProteinGym DMS"
+  gpu="Colab T4 / L4 GPU"
+  runtime="~5 min"
+  status="planned"
+/>
+
+:::note[Chapter Status — Structured Technical Blueprint]
+Full prose walkthrough and executed GPU Colab notebook (`lab06_esm2_zeroshot_dms.ipynb`) are queued. Below is the self-contained engineering reference for this chapter.
+:::
+
+## 1. Protein Language Models (pLMs): Learning Evolution Without Explicit MSAs
+
+Training a Transformer across tens of millions of natural protein sequences (UniRef50 / UniRef90) forces the network weights to internalize evolutionary survival statistics across all known protein families simultaneously:
+
+- **ESM-2 (Encoder / Masked Language Modeling):** Standard 20-amino-acid character vocabulary trained with 15% BERT-style random token masking. Crucially, logistic regression over ESM-2's multi-head self-attention maps recovers 3D residue contact maps unsupervised—proving that predicting masked amino acids requires modeling internal 3D evolutionary couplings.
+- **ESM3 (Multimodal Discrete-Token Masked Diffusion):** Tokenizes three aligned tracks per residue position—1D amino acid identity, **3D local geometric backbone neighborhood** (quantized into discrete tokens via an $SE(3)$-invariant Vector-Quantized Variational Autoencoder, VQ-VAE), and functional annotation keywords—enabling arbitrary prompt conditioning across sequence, structure, and function via iterative masked decoding.
+- **ProGen2 (Causal Autoregressive Decoder):** Left-to-right causal Transformer conditioned on taxonomic and Pfam functional family control tags, ideal for fast ancestral/family-conditioned sampling and post-training via Group Relative Policy Optimization (GRPO) in [Chapter 10](/10-rlvr-and-bio-agents/).
+
+---
+
+## 2. Zero-Shot Mutation Fitness Scoring & ProteinGym
+
+Given a wildtype sequence $x^{\text{wt}}$ of length $L$ and a candidate variant substituting residue $i$ ($x_i^{\text{wt}} \rightarrow x_i^{\text{mut}}$), a masked pLM scores mutational fitness **zero-shot** via the **masked marginal log-likelihood ratio**:
+
+$$
+\Delta \ell(x_i^{\text{wt}} \rightarrow x_i^{\text{mut}}) = \log P_\theta\!\left(X_i = x_i^{\text{mut}} \;\middle|\; x_{\setminus i}^{\text{wt}}\right) - \log P_\theta\!\left(X_i = x_i^{\text{wt}} \;\middle|\; x_{\setminus i}^{\text{wt}}\right)
+$$
+
+- **Computational Shortcut vs. Exact Masked Marginals:** Masking position $i$ one by one requires $L$ forward passes to score every possible single mutation ($19 \times L$ variants); passing the unmasked wildtype sequence in a **single forward pass** (*wildtype marginal*) is $L\times$ faster with only a minor drop in Spearman rank correlation ($\rho$) against wet-lab **Deep Mutational Scanning (DMS)** assays on **ProteinGym**.
+- **Where Evolutionary Likelihood Misaligns with Engineering:** pLMs estimate *evolutionary conservation in nature*. If an organism regulates an enzyme by keeping it moderately unstable so it degrades quickly, a mutation that makes the enzyme hyper-stable at 80 °C for industrial manufacturing may receive a *negative* evolutionary log-likelihood ratio!
+
+---
+
+## 3. Genomic Language Models (gLMs) vs. Supervised Track Predictors
+
+Genomic sequence modeling bifurcates into two distinct paradigms:
+
+1. **Tokenization Pitfall — Single-Nucleotide vs. Byte-Pair Encoding (BPE):** While BPE/$k$-mer compression shrinks sequence length $3\text{–}6\times$, a single-nucleotide insertion or substitution shifts all downstream BPE token boundaries, degrading base-resolution variant-effect sensitivity and splice-junction precision. Modern long-context models increasingly favor **single-nucleotide resolution** paired with sub-quadratic architectures.
+2. **Unsupervised Long-Context gLMs (Evo / Evo 2):** Hybrid state-space and local/global attention architectures (**StripedHyena**, up to 1-million-nucleotide context at single-base resolution) trained autoregressively across prokaryotic and eukaryotic genomes—capable of zero-shot coding/non-coding fitness scoring and multi-kilobase operon generation.
+3. **Supervised Sequence-to-Chromatin/RNA Track Models (Enformer, Borzoi):** Multi-task convolutional + Transformer trunks mapping 200 kb – 524 kb of human DNA directly to thousands of experimental wet-lab coverage tracks (RNA-seq exon coverage, ATAC-seq chromatin accessibility, histone ChIP-seq, CAGE transcription start sites)—providing far stronger zero-shot predictions for tissue-specific **non-coding regulatory enhancers and splice-altering variants** than unsupervised DNA perplexity alone.

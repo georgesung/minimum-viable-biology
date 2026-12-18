@@ -1,0 +1,48 @@
+---
+title: "DNA, RNA, Alternative Splicing & Gene Regulation for ML Engineers"
+description: "Nucleic acid directionality, eukaryotic exon-intron splicing, triplet codon translation, and 3D chromatin enhancer loops motivating long-context genomic models."
+---
+
+import ColabBadge from '../../components/ColabBadge.astro';
+
+<ColabBadge
+  notebook="lab02_gene_splicing_translation.ipynb"
+  title="Lab 02: Multi-Exon Splicing, Isoform Translation & Frameshift Mutation Analysis"
+  gpu="CPU / Free Colab"
+  runtime="~3 min"
+  status="planned"
+/>
+
+:::note[Chapter Status — Structured Technical Blueprint]
+Full prose walkthrough and executed Colab notebook (`lab02_gene_splicing_translation.ipynb`) are next in the build queue. Below is the self-contained engineering reference for this chapter.
+:::
+
+## Core Engineering Mental Model
+
+A human somatic genome is **not** a flat array of active source code where one gene maps 1-to-1 to one protein. Instead, every nucleated cell in your body carries the **identical ~3.2-billion-base-pair haploid deoxyribonucleic acid (DNA) sequence**, yet a cortical neuron and a liver hepatocyte execute completely different expression programs through **3D chromatin regulation** and **alternative messenger RNA (mRNA) splicing**.
+
+### 1. Nucleic Acid Indexing & The Reverse-Complement Bug
+
+- **Directionality ($5' \rightarrow 3'$):** Nucleic acid polymers have asymmetric sugar-phosphate backbones ($5'$ phosphate carbon to $3'$ hydroxyl carbon). Polymerases synthesize exclusively in the $5' \rightarrow 3'$ direction.
+- **Antiparallel Double Helix:** Double-stranded DNA pairs Adenine (`A`) with Thymine (`T`, two hydrogen bonds) and Guanine (`G`) with Cytosine (`C`, three hydrogen bonds — higher GC content raises melting temperature!). If the forward strand reads `5'-ATGC-3'`, the opposite strand reads `5'-GCAT-3'` (the **reverse complement**, *not* `TACG`). Failing to canonicalize reverse complements is one of the most common silent bugs in genomic machine learning pipelines.
+- **Ribonucleic Acid (RNA):** Replaces deoxyribose with $2'\text{-OH}$ ribose (making RNA chemically susceptible to base-catalyzed hydrolysis and transient by design) and replaces Thymine (`T`) with Uracil (`U`).
+
+### 2. Transcription & Eukaryotic Alternative Splicing
+
+1. **Transcription:** RNA Polymerase II reads the template DNA strand to synthesize a primary **pre-messenger RNA (pre-mRNA)** transcript.
+2. **Splicing:** In human protein-coding genes, actual coding segments (**exons**, typically ~150 nucleotides long) are interrupted by vast non-coding **introns** (often thousands to tens of thousands of nucleotides long, flanked by canonical `GT...AG` splice donor/acceptor dinucleotides).
+3. **Isoform Compilation:** The spliceosome excises introns and ligates selected subsets of exons together, adds a $5'$ 7-methylguanosine cap and a $3'$ poly-adenosine (poly-A) tail, and exports mature mRNA to the cytosol. Through **alternative splicing**, ~20,000 human protein-coding genes compile into **>100,000 distinct protein isoforms**.
+
+### 3. Translation, Reading Frames, and Mutation Classes
+
+Ribosomes scan from the $5'$ cap to an initiation codon (`AUG`, Methionine) and step three nucleotides (**one codon**) at a time via transfer RNA (tRNA) adaptors ($4^3 = 64$ codons mapping to 20 standard amino acids plus 3 stop codons: `UAA`, `UAG`, `UGA`):
+
+- **Synonymous (Silent) Substitution:** Mutates a nucleotide without changing the encoded amino acid (though codon choice still alters mRNA stability and ribosomal translation speed!).
+- **Missense Substitution:** Swaps one amino acid at position $i$ (e.g., Sickle-cell Hemoglobin $\text{Glu6Val}$, exposing a sticky hydrophobic Valine patch on the surface!).
+- **Nonsense Substitution:** Introduces a premature stop codon, triggering Nonsense-Mediated Decay (NMD) or a truncated non-functional polypeptide.
+- **Frameshift Indel:** Inserting or deleting $k \not\equiv 0 \pmod 3$ nucleotides inside an exon shifts every downstream triplet reading frame, scrambling the rest of the protein.
+
+### 4. Why Genomic Foundation Models Need 100 kb – 1 Mb Context Windows
+
+- **Promoters** sit immediately upstream (~100–1,000 base pairs) of the Transcription Start Site (TSS).
+- **Distal Enhancers** are regulatory DNA switches located **50,000 to >500,000 base pairs away** in 1D sequence coordinates that loop physically adjacent to promoters in 3D space via cohesin and CCCTC-binding factor (CTCF) anchors, gated by **epigenetic chromatin accessibility** (nucleosome eviction measured by Assay for Transposase-Accessible Chromatin using sequencing / ATAC-seq, histone acetylation/methylation, and CpG DNA methylation). Capturing enhancer-promoter coupling plus full multi-intron gene loci directly motivates long-context architectures like Enformer, Borzoi, and Evo 2 (covered in [Chapter 6](/06-bio-language-models/)).

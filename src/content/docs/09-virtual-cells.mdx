@@ -1,0 +1,41 @@
+---
+title: "Single-Cell Foundation Models, Perturb-seq & Why Linear Baselines Win"
+description: "Geneformer, scGPT, and STATE architectures, causal genetic and drug perturbation prediction, and why ridge-regression baselines outperform pre-trained single-cell Transformers."
+---
+
+import ColabBadge from '../../components/ColabBadge.astro';
+
+<ColabBadge
+  notebook="lab09_perturbseq_baseline.ipynb"
+  title="Lab 09: Perturb-seq Evaluation Trap, Ridge Baseline vs. PyTorch Perturbation Predictor"
+  gpu="CPU / Colab T4"
+  runtime="~4 min"
+  status="planned"
+/>
+
+:::note[Chapter Status — Structured Technical Blueprint]
+Full prose walkthrough and executed Colab notebook (`lab09_perturbseq_baseline.ipynb`) are queued. Below is the self-contained engineering reference for this chapter.
+:::
+
+## 1. Why Single-Cell Transcriptomes Are Not 1D Sentences
+
+A droplet single-cell ribonucleic acid sequencing (scRNA-seq) experiment outputs a sparse count vector $x \in \mathbb{N}_0^{G}$ across $G \approx 20,000$ protein-coding genes per cell (~90% zeros due to ~10% Unique Molecular Identifier capture efficiency). Unlike text or amino acid polymers, **genes have no natural 1D sequential ordering**.
+
+Current "Virtual Cell" architectures adapt set-valued count vectors via three representation strategies:
+- **Rank-Value Gene Ordering (Geneformer):** Sorts expressed genes in each cell descending by housekeeping-normalized expression and feeds gene identity tokens into a masked Transformer. (Caveat: discards absolute expression magnitudes and omits zero-count genes from the context window).
+- **Binned Value + Gene Embedding Summation (scGPT):** Sums learned gene-ID embeddings with quantized expression-bin embeddings under generative masked attention over unordered gene sets.
+- **Dense Count Autoencoders & State-Transition Operators (scVI, STATE):** Models raw Negative Binomial / Zero-Inflated count distributions directly in continuous latent spaces and learns interventional transition operators mapping control cell distributions to perturbed cell populations (benchmarked in Arc Institute's **Virtual Cell Challenge**).
+
+---
+
+## 2. The Perturb-seq Evaluation Reality Check: Why Linear Baselines Beat Foundation Models
+
+Suppose we knock down an unseen transcription factor $g$ using CRISPR interference (CRISPRi) and want to predict the resulting post-perturbation expression profile $\hat{\mu}_{\text{pert}(g)} \in \mathbb{R}^{20,000}$.
+
+:::warning[The 0.96 Pearson Correlation Mirage]
+Across 20,000 human genes, most CRISPR knockdowns significantly alter only **50 to 300 downstream genes**; the remaining 19,700 housekeeping and lineage genes barely move from the unperturbed control mean $\mu_{\text{ctrl}}$. If you evaluate raw Pearson correlation $\text{corr}(\hat{\mu}_{\text{pert}}, \mu_{\text{pert}})$ across all 20,000 genes, **predicting the unperturbed control mean ($\hat{\mu}_{\text{pert}} \equiv \mu_{\text{ctrl}}$, zero perturbation effect!) scores $r > 0.95$!**
+:::
+
+When systematically audited on **$\Delta$-expression ($\Delta \mu_g = \mu_{\text{pert}(g)} - \mu_{\text{ctrl}}$) restricted to top Differentially Expressed Genes (DEGs)** and single-cell population distances (Energy Distance / Maximum Mean Discrepancy):
+- Simple **$L_2$-regularized ridge regression** over gene co-expression covariance matrices—and simple additive models $f(g_1 + g_2) \approx \Delta \mu_{g_1} + \Delta \mu_{g_2}$ for double knockouts—repeatedly matched or outperformed first-generation 100M+ parameter single-cell Transformers (Ahlmann-Eltze et al., *Nature Methods*).
+- **Lesson for Bio × AI Builders:** Never benchmark a single-cell or perturbation architecture without implementing (1) the **unperturbed control-mean baseline** and (2) a **regularized linear gene-covariance baseline** evaluated strictly on $\Delta$-expression over true DEGs and cross-cell-type holdouts.

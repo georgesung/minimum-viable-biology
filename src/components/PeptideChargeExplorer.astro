@@ -1,0 +1,376 @@
+---
+---
+
+<div class="mvb-widget not-content" data-peptide-explorer>
+  <div class="mvb-widget-header">
+    <p class="mvb-widget-title">Interactive Simulator: pH Net Charge, Isoelectric Point & Hydropathy</p>
+    <div class="mvb-btn-group">
+      <button type="button" class="mvb-btn active" data-preset="endosome">pH-Switch Peptide (His-Rich)</button>
+      <button type="button" class="mvb-btn" data-preset="tm">Rhodopsin TM1 Helix</button>
+      <button type="button" class="mvb-btn" data-preset="ubq">Ubiquitin (1–54)</button>
+    </div>
+  </div>
+
+  <div class="mvb-pe-controls">
+    <label class="mvb-pe-field">
+      <span>Amino Acid Sequence (20 standard 1-letter codes)</span>
+      <input
+        type="text"
+        data-seq-input
+        value="AEHHEKLAHHGFEH"
+        spellcheck="false"
+        autocomplete="off"
+      />
+    </label>
+
+    <div class="mvb-pe-slider-row">
+      <div class="mvb-pe-slider-label">
+        <span>Ambient pH: <strong data-ph-readout>7.4</strong></span>
+        <span class="mvb-pe-compartment" data-compartment-readout>Blood / Cytosol (~7.4)</span>
+      </div>
+      <input type="range" min="0" max="14" step="0.1" value="7.4" data-ph-slider />
+      <div class="mvb-pe-bookmarks">
+        <button type="button" class="mvb-chip" data-set-ph="4.8">Lysosome (4.8)</button>
+        <button type="button" class="mvb-chip" data-set-ph="5.5">Endosome (5.5)</button>
+        <button type="button" class="mvb-chip" data-set-ph="6.5">Tumor Microenv (6.5)</button>
+        <button type="button" class="mvb-chip" data-set-ph="7.4">Blood / Cytosol (7.4)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="mvb-pe-metrics">
+    <div class="mvb-pe-stat">
+      <span class="mvb-pe-stat-label">Net Charge at pH</span>
+      <span class="mvb-pe-stat-val" data-net-charge>0.00</span>
+    </div>
+    <div class="mvb-pe-stat">
+      <span class="mvb-pe-stat-label">Isoelectric Point (pI)</span>
+      <span class="mvb-pe-stat-val" data-pi-val>0.00</span>
+    </div>
+    <div class="mvb-pe-stat">
+      <span class="mvb-pe-stat-label">Mean Hydropathy (GRAVY)</span>
+      <span class="mvb-pe-stat-val" data-gravy-val>0.00</span>
+    </div>
+    <div class="mvb-pe-stat">
+      <span class="mvb-pe-stat-label">Length</span>
+      <span class="mvb-pe-stat-val" data-len-val>14 aa</span>
+    </div>
+  </div>
+
+  <div class="mvb-pe-charts">
+    <div class="mvb-pe-chart-box">
+      <p class="mvb-pe-chart-title">Henderson-Hasselbalch Titration Curve Z(pH)</p>
+      <svg viewBox="0 0 360 170" class="mvb-pe-svg" data-charge-svg></svg>
+    </div>
+    <div class="mvb-pe-chart-box">
+      <p class="mvb-pe-chart-title">Kyte-Doolittle Hydropathy (Window = 9, Dashed = +1.6 TM Threshold)</p>
+      <svg viewBox="0 0 360 170" class="mvb-pe-svg" data-hydro-svg></svg>
+    </div>
+  </div>
+</div>
+
+<script>
+  const PRESETS: Record<string, string> = {
+    endosome: 'AEHHEKLAHHGFEH',
+    tm: 'WQFSMLAAYMFLLIVLGFPINFLTLYVTVQHKK',
+    ubq: 'MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGR',
+  };
+
+  // Kyte-Doolittle hydropathy scale
+  const KD: Record<string, number> = {
+    I: 4.5, V: 4.2, L: 3.8, F: 2.8, C: 2.5, M: 1.9, A: 1.8,
+    G: -0.4, T: -0.7, S: -0.8, W: -0.9, Y: -1.3, P: -1.6,
+    H: -3.2, E: -3.5, Q: -3.5, D: -3.5, N: -3.5, K: -3.9, R: -4.5,
+  };
+
+  // Standard EMBOSS / Bjellqvist-style pKa constants
+  const PKA_N_TERM = 8.6;
+  const PKA_C_TERM = 3.6;
+  const POS_PKA: Record<string, number> = { K: 10.8, R: 12.5, H: 6.0 };
+  const NEG_PKA: Record<string, number> = { D: 3.9, E: 4.1, C: 8.5, Y: 10.1 };
+
+  function netCharge(seq: string, pH: number): number {
+    if (!seq.length) return 0;
+    // Positive groups: +1 / (1 + 10^(pH - pKa))
+    let q = 1 / (1 + Math.pow(10, pH - PKA_N_TERM));
+    // Negative groups: -1 / (1 + 10^(pKa - pH))
+    q -= 1 / (1 + Math.pow(10, PKA_C_TERM - pH));
+
+    for (const aa of seq) {
+      if (aa in POS_PKA) {
+        q += 1 / (1 + Math.pow(10, pH - POS_PKA[aa]));
+      } else if (aa in NEG_PKA) {
+        q -= 1 / (1 + Math.pow(10, NEG_PKA[aa] - pH));
+      }
+    }
+    return q;
+  }
+
+  function computePI(seq: string): number {
+    if (!seq.length) return 7.0;
+    let lo = 0.0;
+    let hi = 14.0;
+    for (let i = 0; i < 40; i++) {
+      const mid = 0.5 * (lo + hi);
+      if (netCharge(seq, mid) > 0) lo = mid;
+      else hi = mid;
+    }
+    return 0.5 * (lo + hi);
+  }
+
+  function compartmentLabel(pH: number): string {
+    if (pH < 5.1) return 'Lysosome (~4.5–5.0)';
+    if (pH < 6.2) return 'Early/Late Endosome (~5.5–6.0)';
+    if (pH < 6.9) return 'Hypoxic Tumor Microenvironment (~6.5)';
+    if (pH <= 7.6) return 'Arterial Blood / Cytosol (~7.4)';
+    return 'Alkaline Buffer (>7.6)';
+  }
+
+  function initExplorer(root: HTMLElement) {
+    const seqInput = root.querySelector('[data-seq-input]') as HTMLInputElement;
+    const phSlider = root.querySelector('[data-ph-slider]') as HTMLInputElement;
+    const phReadout = root.querySelector('[data-ph-readout]') as HTMLElement;
+    const compReadout = root.querySelector('[data-compartment-readout]') as HTMLElement;
+    const chargeEl = root.querySelector('[data-net-charge]') as HTMLElement;
+    const piEl = root.querySelector('[data-pi-val]') as HTMLElement;
+    const gravyEl = root.querySelector('[data-gravy-val]') as HTMLElement;
+    const lenEl = root.querySelector('[data-len-val]') as HTMLElement;
+    const chargeSvg = root.querySelector('[data-charge-svg]') as SVGSVGElement;
+    const hydroSvg = root.querySelector('[data-hydro-svg]') as SVGSVGElement;
+
+    const render = () => {
+      const clean = seqInput.value.toUpperCase().replace(/[^ACDEFGHIKLMNPQRSTVWY]/g, '');
+      if (seqInput.value !== clean) seqInput.value = clean;
+      const pH = parseFloat(phSlider.value);
+      phReadout.textContent = pH.toFixed(1);
+      compReadout.textContent = compartmentLabel(pH);
+
+      const qNow = netCharge(clean, pH);
+      const pI = computePI(clean);
+      const gravy = clean.length
+        ? clean.split('').reduce((acc, c) => acc + (KD[c] ?? 0), 0) / clean.length
+        : 0;
+
+      chargeEl.textContent = (qNow >= 0 ? '+' : '') + qNow.toFixed(2);
+      chargeEl.style.color = qNow > 0.5 ? '#38bdf8' : qNow < -0.5 ? '#f87171' : '#10b981';
+      piEl.textContent = pI.toFixed(2);
+      gravyEl.textContent = (gravy >= 0 ? '+' : '') + gravy.toFixed(2);
+      lenEl.textContent = `${clean.length} aa`;
+
+      renderChargeSvg(chargeSvg, clean, pH, pI, qNow);
+      renderHydroSvg(hydroSvg, clean);
+    };
+
+    function renderChargeSvg(svg: SVGSVGElement, seq: string, curPH: number, pI: number, curQ: number) {
+      const W = 360, H = 170, padL = 36, padR = 14, padT = 14, padB = 24;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const pts: Array<[number, number]> = [];
+      let maxAbs = 2;
+      for (let p = 0; p <= 14.001; p += 0.2) {
+        const q = netCharge(seq, p);
+        pts.push([p, q]);
+        maxAbs = Math.max(maxAbs, Math.ceil(Math.abs(q)));
+      }
+
+      const xOf = (p: number) => padL + (p / 14) * plotW;
+      const yOf = (q: number) => padT + ((maxAbs - q) / (2 * maxAbs)) * plotH;
+
+      const poly = pts.map(([p, q]) => `${xOf(p).toFixed(1)},${yOf(q).toFixed(1)}`).join(' ');
+      const yZero = yOf(0);
+      const xCur = xOf(curPH);
+      const yCur = yOf(curQ);
+      const xPI = xOf(pI);
+
+      svg.innerHTML = `
+        <line x1="${padL}" y1="${yZero}" x2="${W - padR}" y2="${yZero}" stroke="#475569" stroke-dasharray="4 3" stroke-width="1"/>
+        <line x1="${xCur}" y1="${padT}" x2="${xCur}" y2="${H - padB}" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.5"/>
+        <polyline fill="none" stroke="#10b981" stroke-width="2.4" points="${poly}" />
+        <circle cx="${xPI}" cy="${yZero}" r="4" fill="#f59e0b" />
+        <circle cx="${xCur}" cy="${yCur}" r="4.8" fill="#38bdf8" stroke="#0f172a" stroke-width="1.5" />
+        <text x="${padL - 5}" y="${padT + 8}" fill="#94a3b8" font-size="10" text-anchor="end">+${maxAbs}</text>
+        <text x="${padL - 5}" y="${yZero + 3}" fill="#94a3b8" font-size="10" text-anchor="end">0</text>
+        <text x="${padL - 5}" y="${H - padB}" fill="#94a3b8" font-size="10" text-anchor="end">-${maxAbs}</text>
+        <text x="${padL}" y="${H - 7}" fill="#94a3b8" font-size="10">pH 0</text>
+        <text x="${xOf(7)}" y="${H - 7}" fill="#94a3b8" font-size="10" text-anchor="middle">7</text>
+        <text x="${W - padR}" y="${H - 7}" fill="#94a3b8" font-size="10" text-anchor="end">14</text>
+      `;
+    }
+
+    function renderHydroSvg(svg: SVGSVGElement, seq: string) {
+      const W = 360, H = 170, padL = 36, padR = 14, padT = 14, padB = 24;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const win = Math.min(9, Math.max(1, seq.length));
+
+      if (seq.length < 3) {
+        svg.innerHTML = `<text x="180" y="90" fill="#94a3b8" font-size="11" text-anchor="middle">Enter at least 3 residues</text>`;
+        return;
+      }
+
+      const vals: number[] = [];
+      for (let i = 0; i <= seq.length - win; i++) {
+        let sum = 0;
+        for (let j = 0; j < win; j++) sum += KD[seq[i + j]] ?? 0;
+        vals.push(sum / win);
+      }
+
+      const yOf = (v: number) => padT + ((4.5 - v) / 9.0) * plotH;
+      const xOf = (idx: number) =>
+        padL + (vals.length === 1 ? 0.5 : idx / (vals.length - 1)) * plotW;
+
+      const poly = vals.map((v, idx) => `${xOf(idx).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
+      const yZero = yOf(0);
+      const yTM = yOf(1.6);
+
+      svg.innerHTML = `
+        <line x1="${padL}" y1="${yZero}" x2="${W - padR}" y2="${yZero}" stroke="#475569" stroke-width="1"/>
+        <line x1="${padL}" y1="${yTM}" x2="${W - padR}" y2="${yTM}" stroke="#f59e0b" stroke-dasharray="4 3" stroke-width="1.3"/>
+        <polyline fill="none" stroke="#f59e0b" stroke-width="2.3" points="${poly}" />
+        <text x="${padL - 5}" y="${padT + 8}" fill="#94a3b8" font-size="10" text-anchor="end">+4.5</text>
+        <text x="${padL - 5}" y="${yTM + 3}" fill="#f59e0b" font-size="9.5" text-anchor="end">+1.6</text>
+        <text x="${padL - 5}" y="${yZero + 3}" fill="#94a3b8" font-size="10" text-anchor="end">0</text>
+        <text x="${padL - 5}" y="${H - padB}" fill="#94a3b8" font-size="10" text-anchor="end">-4.5</text>
+        <text x="${padL}" y="${H - 7}" fill="#94a3b8" font-size="10">Pos 1</text>
+        <text x="${W - padR}" y="${H - 7}" fill="#94a3b8" font-size="10" text-anchor="end">Pos ${seq.length}</text>
+      `;
+    }
+
+    seqInput.addEventListener('input', () => {
+      root.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('active'));
+      render();
+    });
+    phSlider.addEventListener('input', render);
+
+    root.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = (btn as HTMLElement).dataset.preset!;
+        seqInput.value = PRESETS[key] || '';
+        root.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('active', b === btn));
+        render();
+      });
+    });
+
+    root.querySelectorAll('[data-set-ph]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        phSlider.value = (chip as HTMLElement).dataset.setPh!;
+        render();
+      });
+    });
+
+    render();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-peptide-explorer]').forEach(initExplorer);
+</script>
+
+<style>
+  .mvb-pe-controls {
+    display: grid;
+    gap: 0.9rem;
+    margin-bottom: 1rem;
+  }
+  .mvb-pe-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.78rem;
+    color: var(--sl-color-gray-2);
+  }
+  .mvb-pe-field input {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.86rem;
+    padding: 0.5rem 0.65rem;
+    border-radius: 0.45rem;
+    border: 1px solid var(--sl-color-gray-4);
+    background: var(--sl-color-black);
+    color: var(--sl-color-white);
+  }
+  .mvb-pe-slider-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .mvb-pe-slider-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    color: var(--sl-color-gray-1);
+  }
+  .mvb-pe-compartment {
+    color: var(--sl-color-accent-high);
+    font-weight: 600;
+  }
+  .mvb-pe-slider-row input[type='range'] {
+    width: 100%;
+    accent-color: var(--sl-color-accent);
+  }
+  .mvb-pe-bookmarks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.15rem;
+  }
+  .mvb-chip {
+    appearance: none;
+    border: 1px solid var(--sl-color-gray-5);
+    background: transparent;
+    color: var(--sl-color-gray-2);
+    font-size: 0.73rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .mvb-chip:hover {
+    border-color: var(--sl-color-accent);
+    color: var(--sl-color-white);
+  }
+  .mvb-pe-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+  }
+  .mvb-pe-stat {
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .mvb-pe-stat-label {
+    font-size: 0.72rem;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-pe-stat-val {
+    font-size: 1.08rem;
+    font-weight: 700;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    color: var(--sl-color-white);
+  }
+  .mvb-pe-charts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0.85rem;
+  }
+  .mvb-pe-chart-box {
+    background: #0b1120;
+    border: 1px solid #1e293b;
+    border-radius: 0.55rem;
+    padding: 0.65rem;
+  }
+  .mvb-pe-chart-title {
+    margin: 0 0 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #cbd5e1;
+  }
+  .mvb-pe-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+</style>

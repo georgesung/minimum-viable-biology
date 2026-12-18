@@ -1,0 +1,46 @@
+---
+title: "AlphaFold 2, AlphaFold 3 & Boltz-2 All-Atom Co-Folding Explained"
+description: "Geometric deep learning for structure prediction: Evoformer triangle updates, SE(3) frames vs. all-atom diffusion in AlphaFold 3, Chai-1, and Boltz-2, and reading pLDDT, PAE, and ipTM."
+---
+
+import ColabBadge from '../../components/ColabBadge.astro';
+
+<ColabBadge
+  notebook="lab07_cofolding_diagnostics.ipynb"
+  title="Lab 07: Live Boltz-2 Protein-Ligand Co-Folding, Affinity & pLDDT / PAE / ipTM Diagnostics"
+  gpu="Colab Pro L4 / A100 (T4 FAST_MODE)"
+  runtime="~6 min"
+  status="planned"
+/>
+
+:::note[Chapter Status — Structured Technical Blueprint]
+Full prose walkthrough and executed GPU Colab notebook (`lab07_cofolding_diagnostics.ipynb`) are queued. Below is the self-contained engineering reference for this chapter.
+:::
+
+## 1. AlphaFold 2 Primitives: Why Triangle Updates Work
+
+AlphaFold 2 solved single-chain and protein-complex structure prediction by maintaining two coupled tensor trunks:
+- **MSA Representation ($m \in \mathbb{R}^{N_{\text{seq}} \times L \times c_m}$):** Evolutionary homolog sequences aligned across length $L$.
+- **Pair Representation ($z \in \mathbb{R}^{L \times L \times c_z}$):** Directed graph edges encoding geometric relationships between residue $i$ and residue $j$.
+
+In 3D Euclidean space, pairwise distances cannot vary independently—they must obey the **triangle inequality** ($d_{ij} \le d_{ik} + d_{kj}$). The **Evoformer** enforces 3D consistency across the $L \times L$ pair tensor using $O(L^3)$ **triangle multiplicative updates** and **triangle self-attention** over intermediate nodes $k$, then feeds the refined trunk into an **$SE(3)$-equivariant Structure Module** representing each residue backbone as a rigid Euclidean frame $T_i = (R_i, \vec{t}_i) \in SE(3)$ updated via **Invariant Point Attention (IPA)**.
+
+---
+
+## 2. Why AlphaFold 3, Chai-1 & Boltz-2 Shifted to All-Atom Diffusion
+
+Rigid amino-acid residue frames work cleanly for canonical proteins, but drug discovery requires co-folding **arbitrary chemical graphs**—small-molecule ligands, covalent warheads, metal ions, modified ribonucleic acid (RNA), and deoxyribonucleic acid (DNA)—which do not decompose into standard peptide frames:
+
+1. **Simplified Pairformer Trunk:** De-emphasizes heavy MSA row/column processing in favor of deeper pairwise token updates.
+2. **Non-Equivariant All-Atom Cartesian Diffusion:** Instead of hard-coding intricate $SE(3)$-equivariant frame layers, AlphaFold 3—and permissive MIT-licensed open-weight models like **Boltz-1 / Boltz-2** and **Chai-1**—train a standard Diffusion Transformer directly over raw 3D atomic coordinates $(x, y, z) \in \mathbb{R}^{N_{\text{atoms}} \times 3}$ using **random 3D rotation/translation data augmentation** at every denoising step.
+3. **Joint Structure + Binding Affinity (Boltz-2):** Boltz-2 pairs all-atom structural diffusion with physical steering potentials (eliminating stereochemical inversions and steric overlaps) and dedicated **binding-affinity heads** predicting binary binder likelihood plus continuous potency ($\log_{10} IC_{50}$ / $\Delta G$) ~1,000× faster than classical Free Energy Perturbation.
+
+---
+
+## 3. Reading Co-Folding Confidence Diagnostics Without Getting Fooled
+
+| Metric | Tensor Shape & Range | What It Actually Measures | Classic Misinterpretation Trap |
+| :--- | :--- | :--- | :--- |
+| **pLDDT** (predicted Local Distance Difference Test) | Per-atom / per-residue scalar, **0–100** | Local neighborhood packing accuracy within ~15 Å | **High pLDDT (>90) in two domains does NOT mean their relative docking orientation is right!** Conversely, **pLDDT < 50** usually reflects real physical **Intrinsically Disordered Regions (IDRs)**, not a broken checkpoint. |
+| **PAE** (Predicted Aligned Error) | Asymmetric matrix $L \times L$ (in **Ångströms**, 0–30 Å) | Expected position error at residue $j$ if true and predicted structures are aligned on residue $i$'s frame | Ignoring **off-diagonal inter-chain blocks**: dark/low-error off-diagonal blocks (< 5 Å) indicate a locked rigid complex; washed-out (>20 Å) off-diagonal blocks mean the two chains float independently. |
+| **ipTM** (interface predicted TM-score) | Complex scalar, **0.0–1.0** | Global confidence in inter-chain / protein-ligand interface topology | Treating `ipTM > 0.8` as guaranteed wet-lab binding: exposed hydrophobic patches and adversarial sequences can hallucinate high `ipTM` while aggregating in water! |

@@ -1,0 +1,79 @@
+:root {
+  --sl-color-accent-low: #064e3b;
+  --sl-color-accent: #10b981;
+  --sl-color-accent-high: #a7f3d0;
+  --sl-content-width: 50rem;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #d1fae5;
+  --sl-color-accent: #059669;
+  --sl-color-accent-high: #065f46;
+}
+
+/* Crisp KaTeX display spacing and horizontal overflow handling */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.5rem 0;
+}
+
+/* Clean interactive lab / widget containers */
+.mvb-widget {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.75rem;
+  background: var(--sl-color-bg-nav);
+  padding: 1.25rem;
+  margin: 1.5rem 0;
+}
+
+.mvb-widget-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--sl-color-gray-5);
+}
+
+.mvb-widget-title {
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: var(--sl-color-white);
+  margin: 0;
+}
+
+.mvb-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.mvb-btn {
+  appearance: none;
+  border: 1px solid var(--sl-color-gray-4);
+  background: var(--sl-color-black);
+  color: var(--sl-color-gray-1);
+  border-radius: 0.45rem;
+  padding: 0.32rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mvb-btn:hover {
+  border-color: var(--sl-color-accent);
+}
+
+.mvb-btn.active {
+  background: var(--sl-color-accent);
+  border-color: var(--sl-color-accent);
+  color: #042f2e;
+}
+
+:root[data-theme='light'] .mvb-btn.active {
+  color: #ffffff;
+}

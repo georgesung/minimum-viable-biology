@@ -1,0 +1,48 @@
+---
+title: "Evolution, MSA Co-Evolution & Why Antibody CDR Loops Break MSAs"
+description: "How natural selection filters protein sequences, Potts models and Direct Coupling Analysis recover 3D contacts from MSAs, and why somatic antibody CDR loops lack evolutionary signal."
+---
+
+import ColabBadge from '../../components/ColabBadge.astro';
+
+<ColabBadge
+  notebook="lab03_msa_coevolution.ipynb"
+  title="Lab 03: MSA Phylogenetic Reweighting, APC Co-Evolution & 3D Contact Precision"
+  gpu="CPU / Free Colab"
+  runtime="~4 min"
+  status="planned"
+/>
+
+:::note[Chapter Status — Structured Technical Blueprint]
+Full prose walkthrough and executed Colab notebook (`lab03_msa_coevolution.ipynb`) are queued. Below is the self-contained engineering reference for this chapter.
+:::
+
+## Core Engineering Mental Model
+
+Billions of years of natural selection act as a massive distributed wet-lab filter: mutations that unfold a protein's hydrophobic core or break its catalytic site kill or disadvantage the host organism and vanish from public sequence repositories (such as UniRef). Aligning thousands of homologous sequences across species into a **Multiple Sequence Alignment (MSA)** matrix $M \in \{1 \dots 21\}^{N_{\text{seq}} \times L}$ exposes which residue pairs $(i, j)$ touch in 3D space.
+
+### 1. Why Sequence Databases Are Not i.i.d. Samples
+
+Tempting as it is to model UniRef as independent and identically distributed (i.i.d.) samples from a Boltzmann distribution $P(x) \propto \exp(-E_{\text{fitness}}(x))$, two evolutionary realities violate independence:
+- **Phylogenetic Tree Correlation & Sequencing Bias:** Humans sequence thousands of nearly identical *Escherichia coli* or SARS-CoV-2 isolates while ignoring uncultured microbes. Without **sequence-identity cluster reweighting** ($w_s = 1 / |\{s' : \text{id}(s, s') \ge 0.8\}|$), clade bursts dominate empirical statistics.
+- **Orthologs vs. Paralogs:** **Orthologs** diverge via speciation and usually retain identical structural roles; **paralogs** arise from gene duplication within a genome and diverge functionally—creating ambiguity when pairing two interacting protein MSAs to predict heterodimer complexes.
+
+### 2. Epistasis & Co-Evolution: Recovering 3D Contacts from 1D Alignments
+
+Suppose residue $i$ (Aspartate, charge $-1$) forms a buried salt bridge in 3D space with residue $j$ (Lysine, charge $+1$) separated by 90 positions along the 1D chain:
+- Mutating $i$ alone ($\text{Asp} \rightarrow \text{Lys}$, $+1$) creates an uncompensated $+1 / +1$ electrostatic clash inside the dry core—lethal.
+- If a compensatory mutation flips $j$ ($\text{Lys} \rightarrow \text{Asp}$, $-1$), the buried salt bridge is restored!
+
+Across columns $i$ and $j$ of an MSA, single-site marginals look variable, while the **joint distribution $P(x_i, x_j)$ is tightly coupled**. Filtering transitive correlation chains ($i \leftrightarrow k \leftrightarrow j$) via **Potts Markov Random Fields / Direct Coupling Analysis (DCA)** or **Average Product Correction (APC)** isolates direct physical contacts ($C_\beta\text{–}C_\beta < 8\text{ Å}$)—the exact inductive bias internalized by AlphaFold 2's Evoformer and masked protein language models like ESM-2.
+
+$$
+P(x_1, \dots, x_L) = \frac{1}{Z} \exp\!\left( \sum_{i=1}^L h_i(x_i) + \sum_{1 \le i < j \le L} J_{ij}(x_i, x_j) \right)
+$$
+
+### 3. Crucial Exception: Antibodies, Nanobodies & Why CDR Loops Break MSAs
+
+A massive slice of commercial Bio × AI targets **monoclonal antibodies** (heavy + light variable chains, $V_H / V_L$) and single-domain **nanobodies** ($V_{HH}$). Each variable domain consists of a conserved $\beta$-sandwich framework supporting three hypervariable **Complementarity-Determining Region (CDR1, CDR2, CDR3)** binding loops.
+
+:::warning[Why Cross-Species MSAs Fail on Antibody-Antigen Interfaces]
+Unlike metabolic enzymes conserved from yeast to humans, your immune system generates novel **CDR-H3** loops on the fly inside a single lifetime via **somatic V(D)J gene recombination** and **somatic hypermutation** against newly encountered pathogens or synthetic targets. Because the antigen and antibody **did not co-evolve together across evolutionary species trees**, paired cross-species MSAs carry **zero co-evolutionary contact signal** across the antibody-antigen interface! Solving flexible CDR-H3 loop conformation and zero-MSA antibody docking remains one of the defining benchmarks for AlphaFold 3, Chai-1, Boltz-2, and generative loop flow-matching models.
+:::

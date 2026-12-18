@@ -1,0 +1,40 @@
+---
+title: "Where to Build Next: Cloud Wet-Labs, Clean Benchmarks & Bio × AI Projects"
+description: "How ML engineers validate designed proteins in physical wet labs via API (Adaptyv Bio, Twist), leakage-clean 2026 Bio × AI benchmarks, and concrete starter projects."
+---
+
+You do not need a university wet lab, pipettes, or a biology PhD to run real experiments in water anymore. Here is how an ML engineer closes the loop from a Google Colab GPU to physical biochemical data—along with the leakage-clean benchmarks and starter builds worth your time.
+
+---
+
+## 1. Testing Your Designs in Real Water via Cloud Wet-Lab APIs
+
+Historically, computational biologists waited months hoping a wet-lab collaborator would express and assay their top 5 designs. Today, automated robotic foundries expose protein synthesis and binding measurement as an API or web checkout:
+
+1. **Automated Protein Expression & Affinity Testing (Adaptyv Bio):** Upload 10–100 designed amino acid sequences (such as *de novo* miniprotein binders or single-domain nanobodies, $V_{HH}$). Robotic cell-free expression synthesizes your proteins directly from custom deoxyribonucleic acid (DNA) templates and measures real-time association/dissociation binding curves ($k_{\text{on}}, k_{\text{off}}, K_d$) against purified target antigens via Biolayer Interferometry (BLI) or nanoDSF thermostability—returning quantitative experimental JSON/CSV results in ~3 weeks.
+2. **Community Wet-Lab Competitions (Adaptyv Bio / Bits to Binders / Align to Innovate):** Periodic open benchmarks against therapeutically relevant targets (such as Epidermal Growth Factor Receptor / EGFR, Programmed Death-Ligand 1 / PD-L1, or emerging viral proteins) regularly express and assay top community submissions **for free**, publishing open leaderboards of true wet-lab hit rates.
+3. **Custom Oligo Pools & Gene Fragments (Twist Bioscience / IDT):** When partnering with a wet-lab co-founder, pooled oligonucleotide libraries ($10^4\text{–}10^5$ sequences) or clonal gene fragments cost roughly \$0.05–\$0.09 per base pair, turning high-throughput multiplexed assays into software-defined batch jobs.
+
+---
+
+## 2. Canonical Leakage-Clean Benchmarks & Datasets
+
+Skip legacy random-split datasets and build directly on rigorously audited benchmarks:
+
+| Problem Domain | Recommended Benchmark / Dataset | Why It Is Trustworthy |
+| :--- | :--- | :--- |
+| **Zero-Shot & Supervised Variant Fitness** | **ProteinGym** | >2.5M experimental Deep Mutational Scanning (DMS) substitutions & indels + curated clinical variants with homology-aware cross-validation folds. |
+| **Protein-Ligand Co-Folding & Affinity** | **Plinder** + **PoseBusters** | Replaces leaky PDBBind splits with joint 3D binding-pocket + ligand similarity clustering, paired with PoseBusters stereochemical and clash checks. |
+| **Antibody & Nanobody Structures** | **SAbDab** + **OAS** (Observed Antibody Space) | Curated experimental antibody-antigen structures paired with billions of natural immune-repertoire sequences. |
+| **Single-Cell & Causal Perturbations** | **Arc Virtual Cell Challenge** · **scPerturb** · **CELLxGENE Census** | Standardized cross-cell-type interventional holdouts and Differentially Expressed Gene (DEG) distribution metrics. |
+| **Small-Molecule ADMET & Potency** | **Polaris** · **Therapeutics Data Commons (TDC)** | Standardized scaffold/cluster splits across absorption, solubility, permeability, clearance, and hERG toxicity. |
+
+---
+
+## 3. Five High-Signal Starter Projects for ML Engineers
+
+1. **GRPO + Multi-Verifier Nanobody CDR-H3 Optimizer:** Fine-tune an autoregressive antibody/protein generator with Group Relative Policy Optimization (GRPO) using Boltz-2 complex `ipTM` + SolubleMPNN surface-hydropathy + OAS evolutionary KL regularization, and submit your top 15 designs to a live wet-lab binder challenge.
+2. **Distilling Co-Folding Affinity into a Fast Two-Tower Pocket × Ligand Retriever:** Use Boltz-2 structures and affinity scores across Plinder training clusters to train a millisecond-latency two-tower contrastive retriever capable of pre-filtering 10M Enamine compounds on a single GPU.
+3. **Honest Perturb-seq Benchmark Harness:** Build an open-source evaluation suite comparing ridge-regression gene-covariance baselines, optimal-transport neural networks, and single-cell foundation models across strict unseen-cell-type and double-knockout epistasis splits.
+4. **PoseBusters-Guided Diffusion Post-Training:** Add explicit RDKit internal conformational strain and steric-clash verifiable rewards to an open-weight ligand docking sampler and measure physical validity gains on PoseBusters without sacrificing RMSD.
+5. **Agentic Target-Dossier & Binder Triage Pipeline:** Build an end-to-end tool-using agent that takes a UniProt disease target ID, fetches experimental structures and disordered-region masks, identifies extracellular accessible surface epitopes, proposes hotspot triads, runs a batch of inverse-folded/co-folded mini-binders on modal/Colab GPUs, and outputs an interactive 3D report.

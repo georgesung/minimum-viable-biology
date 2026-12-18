@@ -1,0 +1,56 @@
+---
+title: "Post-Training Biology: RLVR, GRPO, Oracle Reward Hacking & Bio-Agents"
+description: "Post-training biological sequence and structure generators with DPO, PPO, and GRPO, diagnosing and mitigating folding-oracle reward hacking, Bayesian active learning, and biosecurity."
+---
+
+import ColabBadge from '../../components/ColabBadge.astro';
+
+<ColabBadge
+  notebook="lab10_grpo_protein_steering.ipynb"
+  title="Lab 10: GRPO Post-Training on ProGen2 — Triggering & Fixing Folding-Oracle Reward Hacking"
+  gpu="Colab Pro L4 / A100 (T4 FAST_MODE)"
+  runtime="~8 min"
+  status="planned"
+/>
+
+:::note[Chapter Status — Structured Technical Blueprint]
+Full prose walkthrough and executed GPU Colab notebook (`lab10_grpo_protein_steering.ipynb`) are queued. Below is the self-contained engineering reference for this chapter.
+:::
+
+## 1. Pre-Training vs. Engineering Distribution Mismatch
+
+Pre-trained biological foundation models approximate **evolutionary likelihood** $P_{\text{evol}}(x)$—what helped bacteria, fungi, and mammals survive at physiological conditions. Therapeutic and industrial engineering targets **extreme tail properties** that natural selection never optimized for:
+- Melting temperature $T_m > 85\,^\circ\text{C}$ in industrial solvents.
+- Picomolar binding ($K_d < 10\text{ pM}$) against synthetic tumor neoantigens with pH-triggered endosomal release.
+- Zero human Major Histocompatibility Complex class II (MHC-II) T-cell immunogenicity epitopes alongside $>10\text{ g/L}$ recombinant manufacturing yield.
+
+Just as base large language models require post-training to solve competition math or follow strict formatting invariants, generative bio models (`ProGen2`, `ESM3`, all-atom flow matchers) benefit enormously from **reinforcement learning with verifiable rewards (RLVR)** via **Direct Preference Optimization (DPO)**, **Proximal Policy Optimization (PPO)**, and **Group Relative Policy Optimization (GRPO)**.
+
+---
+
+## 2. GRPO for Biomolecules & The Folding-Oracle Reward Hacking Trap
+
+In GRPO, given a conditioning family prompt or structural motif $c$, we sample a group of $G$ candidate sequences $\{x^{(1)}, \dots, x^{(G)}\} \sim \pi_{\theta_{\text{old}}}(\cdot \mid c)$, score each candidate with a composite *in-silico* biophysical verifier $R(x^{(i)})$, normalize group-relative advantages $\hat{A}_i = \frac{R_i - \text{mean}(R)}{\text{std}(R) + \epsilon}$ without a critic network, and optimize the clipped policy ratio regularized against the pre-trained evolutionary prior $\pi_{\text{ref}}$:
+
+$$
+\mathcal{J}_{\text{GRPO}}(\theta) = \mathbb{E}_{c, \{x^{(i)}\}} \!\left[ \frac{1}{G} \sum_{i=1}^G \min\!\left(\rho_i \hat{A}_i, \;\text{clip}(\rho_i, 1-\varepsilon, 1+\varepsilon)\hat{A}_i\right) - \beta \, D_{\text{KL}}\!\left(\pi_\theta \parallel \pi_{\text{ref}}\right) \right]
+$$
+
+:::danger[Why Neural Bio Oracles Get Reward-Hacked Every Time When $\beta = 0$]
+Unlike a formal Lean proof checker or a `pytest` suite, *in-silico* biological verifiers (ESMFold `pLDDT`, Boltz-2 `ipTM`, learned $\Delta\Delta G$ regressors) are **imperfect neural surrogates trained on finite structural manifolds**.
+
+If you set the Kullback-Leibler (KL) divergence penalty $\beta = 0$ and optimize directly for `pLDDT` or `ipTM`:
+- Within dozens of gradient steps, the policy collapses into **adversarial homopolymer repeats** (e.g., `LLLLLAAAAALLLLL...` hyper-helical rods) or **exposed hydrophobic velcro patches** that hallucinate `pLDDT > 94` and `ipTM > 0.88` while precipitating instantaneously as insoluble aggregates in water!
+:::
+
+### The 3-Layer Mitigation Playbook
+1. **Evolutionary-Prior KL Anchor ($\beta > 0$):** Keeps sequence composition, local $k$-mer entropy, and subtle folding cooperativity anchored near the natural protein manifold $\pi_{\text{ref}}$.
+2. **Multiplicative Hard Gating Across Orthogonal Verifiers:** Never use a pure linear sum of soft rewards where gaming one term compensates for failing another. Multiply soft structural rewards by **hard feasibility gates** (sequence Shannon entropy > threshold, max homopolymer run $\le 4$, exposed surface hydropathy ceiling, net charge window, zero steric clashes).
+3. **Epistemic Ensemble Uncertainty Penalty:** Score candidates with pessimistic lower confidence bounds $R_{\text{eff}}(x) = \hat{\mu}_{\text{ens}}(x) - \lambda \hat{\sigma}_{\text{ens}}(x)$ across independent folding architectures (e.g., cross-checking ESMFold vs. Boltz-2).
+
+---
+
+## 3. Closing the 3-Week Wet-Lab Loop & Biosecurity Guardrails
+
+- **Batched Bayesian Active Learning:** When wet-lab synthesis + Biolayer Interferometry (BLI) assays return $N = 96$ physical $K_d$ measurements every 3 weeks, pair your RLVR policy proposal distribution with calibrated surrogate uncertainty (**q-Expected Improvement / Upper Confidence Bound**) plus **determinantal or sequence-cluster diversity constraints** so all 96 wells explore distinct structural hypotheses rather than single-residue neighbors of one local optimum.
+- **Bio-Agents & Mandatory Dual-Use Safety:** Agentic tool loops connecting literature retrieval, UniProt, MMseqs2, PDB, RDKit, and GPU co-folding workers accelerate target triage—and carry strict biosecurity responsibilities. All physical gene synthesis providers enforce **International Gene Synthesis Consortium (IGSC)** customer and sequence screening against regulated Select Agents, viral pathogens, and biological toxins; responsible Bio × AI workflows never train on or optimize regulated pathogen virulence or toxin enhancers.

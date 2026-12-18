@@ -1,0 +1,105 @@
+---
+title: "Numbers, Physical Scales & Therapeutic Modalities for Bio × AI"
+description: "Order-of-magnitude length, time, and thermodynamic scales every Bio × AI engineer should know, plus small molecules vs. antibodies vs. nucleic acid modalities."
+---
+
+Before training or running a biological foundation model, you need calibrated physical priors. Just as distributed-systems engineers memorize L1 cache vs. network round-trip latencies, productive Bio × AI engineers keep order-of-magnitude numbers for **length**, **time**, **thermal energy**, and **therapeutic modalities** in working memory.
+
+---
+
+## 1. Length Scales: Ångströms to Micrometers
+
+In structural biology, atomic coordinates are measured in **Ångströms** ($1\text{ Å} = 10^{-10}\text{ m} = 0.1\text{ nm}$), chosen because covalent bond lengths fall right around 1 to 1.5 Å.
+
+| Physical Object | Typical Size | Why It Matters for Bio × AI |
+| :--- | :--- | :--- |
+| **C–C covalent bond** | **1.54 Å** (0.154 nm) | Two non-bonded heavy atoms closer than ~2.2 Å constitute an unphysical **steric clash** (a frequent failure mode of unregularized diffusion dockers). |
+| **Water molecule ($\text{H}_2\text{O}$)** | **~2.8 Å** diameter | Sets the minimum cavity radius where bulk solvent molecules can enter a binding pocket. |
+| **Small-molecule drug** | **~5–15 Å** (~30–50 atoms, ~0.4 kDa) | Fits inside concave enzymatic pockets and passively diffuses across cell membranes. |
+| **Alpha-helix diameter** | **~12 Å** (1.2 nm) | Pitch is 5.4 Å per turn (3.6 amino acid residues per turn). |
+| **Residue-residue contact cutoff** | **< 8.0 Å** ($C_\beta\text{–}C_\beta$) | Standard binary contact threshold used in Multiple Sequence Alignment (MSA) co-evolution and distogram losses. |
+| **Lipid bilayer membrane** | **~30–40 Å** (3–4 nm) hydrophobic core | Requires ~20–24 consecutive hydrophobic amino acids in an alpha-helix to span a cell membrane once. |
+| **Typical globular protein** | **30–80 Å** (3–8 nm, ~250–500 residues) | Median human protein length is ~375 residues (~40 kilodaltons, kDa; average amino acid mass is ~110 Daltons). |
+| **Immunoglobulin G (IgG) antibody** | **~140 Å** (14 nm, ~150 kDa) | Massive Y-shaped four-chain complex—far too large and polar to cross an intact cell membrane passively. |
+| **Viral capsid (e.g., AAV)** | **~25 nm** (250 Å) | Adeno-Associated Virus (AAV) gene-therapy payload limit is strictly ~4.7 kilobases of DNA. |
+| **Bacterium (*Escherichia coli*)** | **~1 × 2 µm** ($10^4\text{ Å}$) | Packed with ~3–4 million total protein molecules at ~200–300 mg/mL macromolecular crowding. |
+| **Human somatic cell** | **~10–20 µm** | Nucleus (~6 µm across) packs **~2 meters** of diploid DNA (6.4 billion base pairs) via 3D chromatin looping. |
+
+---
+
+## 2. Time Scales: Why Molecular Dynamics Can't Brute-Force Drug Discovery
+
+A pervasive question from engineers new to biology is: *"If we know quantum electrodynamics and classical force fields, why can't we just simulate a protein-drug complex from first principles instead of training neural networks?"*
+
+Look at the dynamic range between the fastest atomic vibration and wet-lab phenotypes:
+
+| Physical Process | Characteristic Time | Computational & Experimental Implication |
+| :--- | :--- | :--- |
+| **Covalent bond stretching (C–H)** | **$10^{-14}\text{ s}$ (10 fs)** | Forces classical Molecular Dynamics (MD) integrators to step in **1–2 femtosecond** increments ($5 \times 10^{11}$ sequential force evaluations per millisecond of simulated time!). |
+| **Side-chain rotamer flip** | **$10^{-10}\text{–}10^{-9}\text{ s}$ (0.1–1 ns)** | Local pocket rearrangements accessible to short MD equilibrations. |
+| **Fast miniprotein folding** | **$10^{-6}\text{–}10^{-3}\text{ s}$ (1 µs – 1 ms)** | Requires specialized hardware (Anton supercomputers) or enhanced sampling for brute-force MD; AlphaFold/ESMFold amortize equilibrium structure prediction into milliseconds-to-seconds of GPU inference. |
+| **Multi-domain folding & drug unbinding ($1/k_{\text{off}}$)** | **$10^{0}\text{–}10^{4}\text{ s}$ (seconds to hours)** | Effective therapeutic binders remain bound for minutes to hours—15+ orders of magnitude beyond femtosecond timesteps. |
+| **Transcription & translation** | **~1–3 minutes** per average human protein | Ribosomes elongate polypeptide chains at ~5–20 amino acids/second (~20 amino acids/s in bacteria, ~5–6 amino acids/s in human cells). |
+| **Cell division cycle** | **~20 min** (*E. coli*) · **~24 hr** (human HeLa) | Sets the physical clock speed for protein expression and cellular screening assays. |
+| **Gene synthesis + wet-lab binding assay** | **1–4 weeks** per Design-Build-Test-Learn cycle | Unlike code reinforcement learning where `pytest` returns a reward in 10 ms, physical ground truth arrives in **high-latency plates** ($N = 24$ to $10^4$). |
+
+---
+
+## 3. Energy & Binding Affinity Calibration: The 1.4 kcal/mol Rule
+
+At physiological human body temperature ($T = 37\,^\circ\text{C} = 310.15\text{ K}$), ambient thermal energy is:
+
+$$
+RT = N_A k_B T \approx 0.616\text{ kcal/mol} \approx 2.58\text{ kJ/mol}
+$$
+
+where $R$ is the ideal gas constant, $N_A$ is Avogadro's number, and $k_B$ is Boltzmann's constant. Everything in wetware happens against this relentless thermal background:
+
+- **Covalent C–C bond:** ~83 kcal/mol (~135 $k_B T$) — essentially permanent at 310 K without catalytic enzymes.
+- **Net hydrogen bond or salt bridge in water:** ~0.5 to 3.0 kcal/mol (~1–5 $k_B T$) — continually breaking and reforming because water itself competes for hydrogen bonds!
+- **Net folding stability ($\Delta G_{\text{fold}}$) of a natural globular protein:** typically only **−5 to −15 kcal/mol** (~8–24 $k_B T$). Evolution maintains proteins on a razor-thin stability margin; a single uncompensated steric clash or buried charge (+3 to +6 kcal/mol penalty) can unfold an entire domain.
+
+### Equilibrium Dissociation Constant ($K_d$) to Gibbs Free Energy ($\Delta G^\circ$)
+
+Reversible binding between a protein $P$ and ligand $L$ forming complex $PL$ ($P + L \rightleftharpoons PL$) is quantified by the **equilibrium dissociation constant**:
+
+$$
+K_d = \frac{[P][L]}{[PL]} \quad (\text{units: Molar, M} = \text{mol/L})
+$$
+
+**Smaller $K_d$ means tighter binding** ($K_d$ equals the free ligand concentration at which 50% of protein binding sites are occupied). Standard binding free energy relates logarithmically to $K_d$ (relative to $c^\circ = 1\text{ M}$):
+
+$$
+\Delta G^\circ = RT \ln\!\left(\frac{K_d}{1\text{ M}}\right) = 2.303 \, RT \log_{10}(K_d)
+$$
+
+At $310\text{ K}$, $2.303 \, RT \approx \mathbf{1.42\text{ kcal/mol}}$. Memorize this lookup table:
+
+| Binding Regime | Dissociation Constant ($K_d$) | $\log_{10}(K_d / 1\text{ M})$ | $\Delta G^\circ$ at 310 K | Engineering Context |
+| :--- | :--- | :--- | :--- | :--- |
+| **Weak fragment hit** | **1 mM** ($10^{-3}\text{ M}$) | −3 | −4.3 kcal/mol | Fragment-based screening starting point |
+| **Initial screening hit** | **1 µM** ($10^{-6}\text{ M}$) | −6 | −8.5 kcal/mol | Typical raw virtual-screening or primary *de novo* binder hit |
+| **Lead candidate** | **100 nM** ($10^{-7}\text{ M}$) | −7 | −9.9 kcal/mol | Solid biochemical activity |
+| **Potent drug / biologic** | **10 nM** ($10^{-8}\text{ M}$) | −8 | −11.3 kcal/mol | Clinical-grade small molecule or antibody range |
+| **High-affinity drug** | **1 nM** ($10^{-9}\text{ M}$) | −9 | −12.8 kcal/mol | Tight monoclonal antibody or optimized kinase inhibitor |
+| **Ultra-tight binder** | **10 pM** ($10^{-11}\text{ M}$) | −11 | −15.6 kcal/mol | Affinity-matured antibody or engineered miniprotein |
+
+:::tip[Why Predicting Affinity Within 1 kcal/mol Is Brutal]
+Every **10× improvement in $K_d$** costs only **1.42 kcal/mol**—less than the energy of two water-mediated hydrogen bonds. State-of-the-art physics-based Free Energy Perturbation (FEP) achieves ~1.0 kcal/mol root-mean-square error (RMSE) on congeneric small-molecule series, which still corresponds to roughly a **5× uncertainty band** on $K_d$. Treat any ML paper claiming < 0.5 kcal/mol zero-shot RMSE across diverse targets with immediate suspicion of train/test pocket leakage (covered in [Chapter 5](/05-3d-structures-and-eval-traps/)).
+:::
+
+---
+
+## 4. The Therapeutic Modality Matrix: Matching Models to Targets
+
+A classic ML engineer mistake is trying to design a *de novo* 12 kDa protein binder against an intracellular transcription factor without asking how that protein will cross the patient's lipid cell membrane. Different biological targets dictate fundamentally different molecular modalities—and different AI model families:
+
+| Modality | Mass & Representation | Cell Membrane Permeability | Primary Target Space | Core Bio × AI Stack |
+| :--- | :--- | :--- | :--- | :--- |
+| **Small Molecules** | ~0.3–0.6 kDa · 2D graphs, `SMILES`, 3D conformers | **Yes** (passive diffusion or transporters; oral pills possible) | Intracellular enzymes, kinases, G-protein-coupled receptors (GPCRs), ion channels with deep hydrophobic pockets | Graph Neural Networks, RDKit, Boltz-2 / AlphaFold 3 co-folding, FEP |
+| **Macrocycles & Peptides** | ~1–5 kDa · Natural + non-canonical amino acids / `SMILES` | **Limited / Engineered** (cyclic backbone shielding hydrogen bonds) | Shallow intracellular or extracellular protein-protein interfaces | All-atom co-folding, cyclic RFdiffusion, custom MD |
+| **Monoclonal Antibodies (mAbs) & Nanobodies ($V_{HH}$)** | ~15 kDa ($V_{HH}$) to ~150 kDa (IgG) · Amino acid sequences | **No** (injected intravenously/subcutaneously) | **Extracellular** secreted proteins & **cell-surface** receptors (~30–40% of druggable proteome); flat interfaces | Antibody pLMs, CDR loop flow matching, Boltz-2 / Chai-1, SolubleMPNN |
+| ***De Novo* Miniproteins & Enzymes** | ~5–40 kDa · Amino acid sequences & 3D backbones | **No** (unless fused to active delivery shuttles) | Cell-surface receptors, viral neutralization, diagnostics, industrial biocatalysis | RFdiffusion, ProteinMPNN / LigandMPNN, ESMFold, ESM3, ProGen2 + GRPO |
+| **Nucleic Acids & Gene Editing** | mRNA, antisense oligos (ASO), short interfering RNA (siRNA), CRISPR-Cas9 | **Requires Delivery Vehicle** (lipid nanoparticles / LNPs, GalNAc liver targeting, AAV viral capsids) | Knocking down "undruggable" intracellular transcripts, vaccine antigens, permanent genomic edits | Evo 2, Borzoi / Enformer, UTR/codon sequence optimizers, capsid protein design |
+
+With these scales and target constraints calibrated, let's drop down to the molecular physics of liquid water in **[Chapter 1: Molecular Physics in Water](/01-wetware-physics/)**.

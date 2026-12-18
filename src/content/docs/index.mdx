@@ -1,0 +1,69 @@
+---
+title: "Minimum Viable Biology — Biology & Bio × AI for ML Engineers"
+description: "A code-first Bio × AI speedrun for machine learning engineers: molecular physics, central dogma, wet-lab assays, leakage traps, AlphaFold 3, Boltz-2, generative protein design, and RLVR."
+template: splash
+hero:
+  title: Minimum Viable Biology
+  tagline: "A Code-First Bio × AI Speedrun for Machine Learning Engineers — skip pre-med rote memorization and build physical intuition for protein folding, wet-lab assays, evaluation traps, all-atom co-folding, and verifiable-reward post-training."
+  actions:
+    - text: Start Chapter 0 — Scales & Modalities
+      link: /00-scales-and-modalities/
+      icon: right-arrow
+      variant: primary
+    - text: Jump to Ch 1 — Molecular Physics
+      link: /01-wetware-physics/
+      icon: open-book
+      variant: secondary
+    - text: GitHub & Colab Labs
+      link: https://github.com/georgesung/minimum-viable-biology
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+## Built for Experienced AI & ML Engineers
+
+Most computational biology courses assume you spent four years memorizing metabolic pathway names and now need an introduction to Python loops. **Minimum Viable Biology** flips that assumption:
+
+- **Zero ML Hand-Holding:** We assume you already think fluently in PyTorch tensors, Transformers, diffusion and flow matching, two-tower retrieval and multi-stage ranking, supervised fine-tuning (SFT), and reinforcement learning post-training — Proximal Policy Optimization (PPO), Direct Preference Optimization (DPO), Group Relative Policy Optimization (GRPO), reinforcement learning with verifiable rewards (RLVR), Kullback-Leibler (KL) divergence penalties, and reward hacking.
+- **Systems & Physics First:** Instead of cataloging enzyme Latin names, we focus on thermal energy floors ($k_B T$), aqueous entropy, destructive assay noise, sequence homology leakage, 3D structural geometry, and physical drug constraints.
+- **Interactive WebGL + 1-Click Google Colab GPUs:** Every chapter runs standalone in your browser with interactive 3D molecular viewers and simulations, paired with self-contained `.ipynb` notebooks ready to execute on Google Colab GPUs (L4, A100, or free-tier T4 via `FAST_MODE = True`).
+
+---
+
+## The Curriculum Architecture
+
+<CardGrid>
+  <Card title="Ch 0 · Physical Scales & Modalities" icon="rocket">
+    Order-of-magnitude numbers every Bio × AI engineer should know: Ångströms to micrometers, femtoseconds to multi-week wet-lab turnarounds, the **1.4 kcal/mol per 10× affinity** rule, and when to use small molecules vs. antibodies vs. nucleic acids.
+  </Card>
+  <Card title="Part I · Molecular & Physical Foundations (Ch 1–3)" icon="puzzle">
+    Thermal collisions in water, the entropic hydrophobic effect, pH-dependent protonation, deoxyribonucleic acid (DNA) transcription and alternative splicing, long-range chromatin enhancers, Multiple Sequence Alignment (MSA) co-evolution, and **why antibody binding loops break MSAs**.
+  </Card>
+  <Card title="Part II · Wet-Lab I/O & Evaluation Traps (Ch 4–5)" icon="warning">
+    How sequencing, single-cell transcriptomics, and CRISPR Perturb-seq screens physically measure biology; small-molecule stereochemistry; 3D protein geometry; and the **two fatal ML evaluation bugs** — batch confounders and sequence/pocket/scaffold data leakage.
+  </Card>
+  <Card title="Part III · The Bio × AI Stack & RLVR (Ch 6–10)" icon="laptop">
+    ESM-2, ESM3, ProGen2, and Evo 2; AlphaFold 2, AlphaFold 3, and **Boltz-2** all-atom co-folding; RFdiffusion + ProteinMPNN + ESMFold binder pipelines; single-cell linear baselines; and **GRPO post-training + folding-oracle reward hacking**.
+  </Card>
+</CardGrid>
+
+---
+
+## Chapter & Colab Lab Index
+
+| Chapter | Core Engineering Question | Interactive / Colab Lab |
+| :--- | :--- | :--- |
+| **[0. Physical Scales & Modalities](/00-scales-and-modalities/)** | What physical regimes and therapeutic form factors constrain Bio × AI models? | Reference Cheat Sheet |
+| **[1. Molecular Physics in Water](/01-wetware-physics/)** | Why do amino acid chains fold in 310 K water, and how does pH switch binding? | 3D Ubiquitin Core + `lab01_peptide_physics.ipynb` |
+| **[2. DNA, RNA & Gene Regulation](/02-central-dogma/)** | How does one genome compile into tissue-specific protein isoforms? | `lab02_gene_splicing_translation.ipynb` |
+| **[3. Evolution, MSAs & Antibodies](/03-evolution-and-msas/)** | Why do pairwise MSA statistics encode 3D contacts—and fail on antibody loops? | `lab03_msa_coevolution.ipynb` |
+| **[4. Wet-Lab Assays & Data Formats](/04-wetlab-io-and-formats/)** | What instrument noise and stereochemical traps hide inside bio tensors? | `lab04_bio_formats_tour.ipynb` |
+| **[5. 3D Structure & ML Eval Traps](/05-3d-structures-and-eval-traps/)** | Why do random splits inflate bio benchmarks by 15+ AUROC points? | `lab05_pdb_geometry_and_leakage.ipynb` |
+| **[6. Protein & Genomic LMs](/06-bio-language-models/)** | How well do zero-shot log-likelihood ratios predict experimental mutation fitness? | `lab06_esm2_zeroshot_dms.ipynb` |
+| **[7. Structure & All-Atom Co-Folding](/07-cofolding-and-affinity/)** | How did field architectures shift from $SE(3)$ frames to all-atom diffusion? | `lab07_cofolding_diagnostics.ipynb` |
+| **[8. Generative Biodesign & Screening](/08-generative-biodesign/)** | How do multi-stage binder generation and virtual screening funnels filter decoys? | `lab08_inverse_folding_filter.ipynb` |
+| **[9. Single-Cell Models & Baselines](/09-virtual-cells/)** | Why do ridge-regression baselines routinely beat single-cell Transformers? | `lab09_perturbseq_baseline.ipynb` |
+| **[10. RLVR, Reward Hacking & Agents](/10-rlvr-and-bio-agents/)** | How do you post-train bio generators with GRPO without hacking folding oracles? | `lab10_grpo_protein_steering.ipynb` |
+| **[11. Cloud Wet-Labs & Starter Builds](/11-where-to-build-next/)** | How do you order physical binding curves via API without owning pipettes? | Datasets & Project Guide |
