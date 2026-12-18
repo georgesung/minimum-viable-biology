@@ -1,0 +1,392 @@
+---
+---
+
+<div class="mvb-widget not-content" data-splicing-widget>
+  <div class="mvb-widget-header">
+    <p class="mvb-widget-title">Interactive Compiler: Eukaryotic Splicing, Reading Frames & Mutation Classes</p>
+    <div class="mvb-btn-group">
+      <button type="button" class="mvb-btn active" data-isoform="full">Isoform A (Exons 1 + 2 + 3)</button>
+      <button type="button" class="mvb-btn" data-isoform="skip">Isoform B (Skip Exon 2)</button>
+    </div>
+  </div>
+
+  <div class="mvb-sp-controls">
+    <span class="mvb-sp-label">Inject Genomic Variant:</span>
+    <div class="mvb-btn-group">
+      <button type="button" class="mvb-btn active" data-mut="wt">Wild-Type</button>
+      <button type="button" class="mvb-btn" data-mut="syn">Synonymous (Silent)</button>
+      <button type="button" class="mvb-btn" data-mut="mis">Missense (Glu→Val)</button>
+      <button type="button" class="mvb-btn" data-mut="non">Nonsense (Premature Stop)</button>
+      <button type="button" class="mvb-btn" data-mut="fs">+1 Frameshift Indel</button>
+      <button type="button" class="mvb-btn" data-mut="splice">5' Splice-Donor (GT→AT)</button>
+    </div>
+  </div>
+
+  <div class="mvb-sp-banner" data-mut-desc></div>
+
+  <div class="mvb-sp-track">
+    <div class="mvb-sp-track-title">1. Genomic DNA Locus (Coding Strand 5' → 3' vs. Antiparallel Template Strand 3' ← 5')</div>
+    <div class="mvb-sp-dna-blocks" data-dna-blocks></div>
+    <div class="mvb-sp-revcomp" data-revcomp></div>
+  </div>
+
+  <div class="mvb-sp-track">
+    <div class="mvb-sp-track-title">2. Mature Spliced mRNA (5' Cap + Ligated Exons + 3' Poly-A, Triplet Codon Grid)</div>
+    <div class="mvb-sp-codons" data-codon-grid></div>
+  </div>
+
+  <div class="mvb-sp-track">
+    <div class="mvb-sp-track-title">3. Translated Polypeptide Chain (N-Terminus → C-Terminus)</div>
+    <div class="mvb-sp-protein" data-protein-out></div>
+  </div>
+</div>
+
+<script>
+  const CODON_TABLE: Record<string, [string, string, string]> = {
+    AUG: ['M', 'Met', 'hydrophobic'],
+    UGG: ['W', 'Trp', 'hydrophobic'],
+    UUU: ['F', 'Phe', 'hydrophobic'], UUC: ['F', 'Phe', 'hydrophobic'],
+    UUA: ['L', 'Leu', 'hydrophobic'], UUG: ['L', 'Leu', 'hydrophobic'],
+    CUU: ['L', 'Leu', 'hydrophobic'], CUC: ['L', 'Leu', 'hydrophobic'], CUA: ['L', 'Leu', 'hydrophobic'], CUG: ['L', 'Leu', 'hydrophobic'],
+    AUU: ['I', 'Ile', 'hydrophobic'], AUC: ['I', 'Ile', 'hydrophobic'], AUA: ['I', 'Ile', 'hydrophobic'],
+    GUU: ['V', 'Val', 'hydrophobic'], GUC: ['V', 'Val', 'hydrophobic'], GUA: ['V', 'Val', 'hydrophobic'], GUG: ['V', 'Val', 'hydrophobic'],
+    GCU: ['A', 'Ala', 'hydrophobic'], GCC: ['A', 'Ala', 'hydrophobic'], GCA: ['A', 'Ala', 'hydrophobic'], GCG: ['A', 'Ala', 'hydrophobic'],
+    CCU: ['P', 'Pro', 'hydrophobic'], CCC: ['P', 'Pro', 'hydrophobic'], CCA: ['P', 'Pro', 'hydrophobic'], CCG: ['P', 'Pro', 'hydrophobic'],
+    GGU: ['G', 'Gly', 'polar'], GGC: ['G', 'Gly', 'polar'], GGA: ['G', 'Gly', 'polar'], GGG: ['G', 'Gly', 'polar'],
+    UCU: ['S', 'Ser', 'polar'], UCC: ['S', 'Ser', 'polar'], UCA: ['S', 'Ser', 'polar'], UCG: ['S', 'Ser', 'polar'], AGU: ['S', 'Ser', 'polar'], AGC: ['S', 'Ser', 'polar'],
+    ACU: ['T', 'Thr', 'polar'], ACC: ['T', 'Thr', 'polar'], ACA: ['T', 'Thr', 'polar'], ACG: ['T', 'Thr', 'polar'],
+    UGU: ['C', 'Cys', 'polar'], UGC: ['C', 'Cys', 'polar'],
+    UAU: ['Y', 'Tyr', 'polar'], UAC: ['Y', 'Tyr', 'polar'],
+    CAA: ['Q', 'Gln', 'polar'], CAG: ['Q', 'Gln', 'polar'],
+    AAU: ['N', 'Asn', 'polar'], AAC: ['N', 'Asn', 'polar'],
+    AAA: ['K', 'Lys', 'pos'], AAG: ['K', 'Lys', 'pos'],
+    CGU: ['R', 'Arg', 'pos'], CGC: ['R', 'Arg', 'pos'], CGA: ['R', 'Arg', 'pos'], CGG: ['R', 'Arg', 'pos'], AGA: ['R', 'Arg', 'pos'], AGG: ['R', 'Arg', 'pos'],
+    CAU: ['H', 'His', 'pos'], CAC: ['H', 'His', 'pos'],
+    GAU: ['D', 'Asp', 'neg'], GAC: ['D', 'Asp', 'neg'],
+    GAA: ['E', 'Glu', 'neg'], GAG: ['E', 'Glu', 'neg'],
+    UAA: ['*', 'STOP', 'stop'], UAG: ['*', 'STOP', 'stop'], UGA: ['*', 'STOP', 'stop'],
+  };
+
+  const COMP: Record<string, string> = { A: 'T', T: 'A', G: 'C', C: 'G' };
+
+  function revComp(dna: string): string {
+    return dna.split('').reverse().map((b) => COMP[b] || b).join('');
+  }
+
+  function initSplicer(root: HTMLElement) {
+    let isoform: 'full' | 'skip' = 'full';
+    let mut: string = 'wt';
+
+    const descEl = root.querySelector('[data-mut-desc]') as HTMLElement;
+    const dnaBlocksEl = root.querySelector('[data-dna-blocks]') as HTMLElement;
+    const revcompEl = root.querySelector('[data-revcomp]') as HTMLElement;
+    const codonGridEl = root.querySelector('[data-codon-grid]') as HTMLElement;
+    const proteinEl = root.querySelector('[data-protein-out]') as HTMLElement;
+
+    const render = () => {
+      // Base segments: Exon 1 (15 nt = 5 codons), Intron 1 (12 nt, GT..AG), Exon 2 (12 nt = 4 codons), Intron 2 (10 nt, GT..AG), Exon 3 (15 nt = 4 codons + TAA)
+      let exon1 = 'ATGGCTGAGCAGAAG'; // M A E Q K
+      let intron1 = 'GTAAGTCTAAAG';   // GT ... TAA (in-frame stop if retained!) ... AG
+      let exon2 = 'GTTCACCTGATC';     // V H L I (cassette exon, 12 nt = multiple of 3!)
+      let intron2 = 'GTGAGTGCAG';
+      let exon3 = 'GACTTCCGCTAA';     // D F R *
+
+      let explanation = '';
+      if (mut === 'wt') {
+        explanation = 'Wild-Type: Canonical GT...AG splice junctions excise both introns cleanly. Exon 2 (12 bp, divisible by 3) toggles in or out without shifting Exon 3\'s reading frame.';
+      } else if (mut === 'syn') {
+        exon1 = 'ATGGCTGAACAGAAG'; // GAG -> GAA at codon 3
+        explanation = 'Synonymous (Silent) Variant (c.9G>A, GAG → GAA): Both codons encode Glutamate (E). Amino acid sequence is unchanged, though codon optimality and local mRNA secondary structure can still shift.';
+      } else if (mut === 'mis') {
+        exon1 = 'ATGGCTGTGCAGAAG'; // GAG -> GTG at codon 3
+        explanation = 'Missense Variant (c.8A>T, GAG → GUG, Glu3Val): Swaps negatively charged polar Glutamate (E) for hydrophobic Valine (V) — the exact chemical substitution behind Sickle-Cell Hemoglobin polymerization.';
+      } else if (mut === 'non') {
+        exon1 = 'ATGGCTGAGTAGAAG'; // CAG -> TAG at codon 4
+        explanation = 'Nonsense Variant (c.10C>T, CAG → UAG, Gln4*): Converts Glutamine into a premature UAG stop codon inside Exon 1, truncating translation to 3 residues and triggering Nonsense-Mediated mRNA Decay (NMD).';
+      } else if (mut === 'fs') {
+        exon1 = 'ATGGCTGAAGCAGAAG'; // +1 'A' inserted after position 8
+        explanation = '+1 Frameshift Insertion (c.8_9insA): Inserting 1 nucleotide (not divisible by 3) shifts every downstream codon register, scrambling all subsequent amino acids and abolishing the original stop codon.';
+      } else if (mut === 'splice') {
+        intron1 = 'ATAAGTCTAAAG'; // GT -> AT at 5' donor!
+        explanation = '5\' Splice-Donor Mutation (Intron 1 +1 G>A, GT → AT): Breaks spliceosome recognition of Intron 1, causing Intron Retention — leaking intronic nucleotides (containing an in-frame UAA stop) into mature mRNA.';
+      }
+
+      descEl.textContent = explanation;
+
+      const intron1Retained = mut === 'splice';
+      const segs = [
+        { label: 'Exon 1', seq: exon1, kind: 'exon', active: true },
+        { label: intron1Retained ? 'Intron 1 (RETAINED!)' : 'Intron 1 (GT..AG)', seq: intron1, kind: intron1Retained ? 'error' : 'intron', active: intron1Retained },
+        { label: isoform === 'full' ? 'Exon 2 (Included)' : 'Exon 2 (Skipped)', seq: exon2, kind: 'exon2', active: isoform === 'full' },
+        { label: 'Intron 2 (GT..AG)', seq: intron2, kind: 'intron', active: false },
+        { label: 'Exon 3', seq: exon3, kind: 'exon', active: true },
+      ];
+
+      dnaBlocksEl.innerHTML = segs
+        .map(
+          (s) => `
+          <div class="sp-seg ${s.kind} ${s.active ? 'is-active' : 'is-excised'}">
+            <span class="sp-seg-name">${s.label}</span>
+            <code>${s.seq}</code>
+          </div>
+        `
+        )
+        .join('');
+
+      const fullCodingDna = segs.map((s) => s.seq).join('');
+      const rc = revComp(fullCodingDna);
+      revcompEl.innerHTML = `<span class="sp-rc-label">Reverse-Complement Strand (5' → 3'):</span> <code>5'-${rc.slice(0, 36)}…-3'</code> <span class="sp-rc-note">(${fullCodingDna.length} bp total)</span>`;
+
+      const matureDna = segs.filter((s) => s.active).map((s) => s.seq).join('');
+      const mrna = matureDna.replace(/T/g, 'U');
+
+      const codons: string[] = [];
+      for (let i = 0; i < mrna.length; i += 3) {
+        codons.push(mrna.slice(i, i + 3));
+      }
+
+      let stopped = false;
+      const codonHtml: string[] = [];
+      const aaTokens: Array<{ aa: string; three: string; cls: string }> = [];
+
+      codons.forEach((c, idx) => {
+        if (c.length < 3) {
+          codonHtml.push(`<div class="sp-codon trailing"><span class="c-bases">${c}</span><span class="c-aa">incomplete</span></div>`);
+          return;
+        }
+        const [one, three, cls] = CODON_TABLE[c] || ['?', '???', 'polar'];
+        const afterStop = stopped;
+        if (one === '*' && !stopped) {
+          stopped = true;
+          aaTokens.push({ aa: '*', three: 'STOP', cls: 'stop' });
+        } else if (!stopped) {
+          aaTokens.push({ aa: one, three, cls });
+        }
+        codonHtml.push(`
+          <div class="sp-codon ${afterStop ? 'untranslated' : cls}">
+            <span class="c-idx">#${idx + 1}</span>
+            <span class="c-bases">${c}</span>
+            <span class="c-aa">${afterStop ? '3\' UTR' : three}</span>
+          </div>
+        `);
+      });
+
+      codonGridEl.innerHTML = `<span class="sp-cap">5' m7G-Cap</span>` + codonHtml.join('') + `<span class="sp-cap">AAAA… 3'</span>`;
+
+      const codingAAs = aaTokens.filter((t) => t.aa !== '*');
+      const oneLetter = codingAAs.map((t) => t.aa).join('');
+      proteinEl.innerHTML = `
+        <div class="sp-aa-chain">
+          <span class="sp-term">NH₃⁺–</span>
+          ${aaTokens
+            .map((t) =>
+              t.aa === '*'
+                ? `<span class="sp-aa-badge stop">STOP</span>`
+                : `<span class="sp-aa-badge ${t.cls}" title="${t.three}">${t.aa}</span>`
+            )
+            .join('')}
+          <span class="sp-term">–COO⁻</span>
+        </div>
+        <div class="sp-summary">
+          Length: <strong>${codingAAs.length} amino acids</strong> &nbsp;·&nbsp; 1-Letter Tensor String: <code>${oneLetter || '(empty)'}</code>
+          ${!stopped ? ' &nbsp;·&nbsp; <span class="sp-warn">⚠ No in-frame STOP codon reached (nonstop decay)!</span>' : ''}
+        </div>
+      `;
+    };
+
+    root.querySelectorAll('[data-isoform]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        isoform = (btn as HTMLElement).dataset.isoform as 'full' | 'skip';
+        root.querySelectorAll('[data-isoform]').forEach((b) => b.classList.toggle('active', b === btn));
+        render();
+      });
+    });
+
+    root.querySelectorAll('[data-mut]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mut = (btn as HTMLElement).dataset.mut!;
+        root.querySelectorAll('[data-mut]').forEach((b) => b.classList.toggle('active', b === btn));
+        render();
+      });
+    });
+
+    render();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-splicing-widget]').forEach(initSplicer);
+</script>
+
+<style>
+  .mvb-sp-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.8rem;
+  }
+  .mvb-sp-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-sp-banner {
+    font-size: 0.82rem;
+    line-height: 1.5;
+    padding: 0.65rem 0.85rem;
+    border-radius: 0.45rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+    color: var(--sl-color-gray-2);
+    margin-bottom: 1rem;
+  }
+  .mvb-sp-track {
+    margin-top: 0.9rem;
+  }
+  .mvb-sp-track-title {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--sl-color-gray-3);
+    margin-bottom: 0.45rem;
+  }
+  .mvb-sp-dna-blocks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .mvb-sp-dna-blocks :global(.sp-seg) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 0.4rem;
+    border: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-black);
+    font-size: 0.76rem;
+  }
+  .mvb-sp-dna-blocks :global(.sp-seg.is-excised) {
+    opacity: 0.42;
+    border-style: dashed;
+  }
+  .mvb-sp-dna-blocks :global(.sp-seg.error) {
+    border-color: #ef4444;
+  }
+  .mvb-sp-dna-blocks :global(.sp-seg-name) {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-sp-dna-blocks :global(code) {
+    font-size: 0.78rem;
+    color: var(--sl-color-white);
+    background: transparent;
+    padding: 0;
+  }
+  .mvb-sp-revcomp {
+    margin-top: 0.45rem;
+    font-size: 0.75rem;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-sp-revcomp :global(code) {
+    font-size: 0.75rem;
+    color: var(--sl-color-gray-2);
+  }
+  .mvb-sp-codons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .mvb-sp-codons :global(.sp-cap) {
+    font-size: 0.72rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--sl-color-gray-3);
+    padding: 0.2rem 0.45rem;
+    border: 1px dashed var(--sl-color-gray-5);
+    border-radius: 0.35rem;
+  }
+  .mvb-sp-codons :global(.sp-codon) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.28rem 0.45rem;
+    border-radius: 0.38rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+    min-width: 3rem;
+  }
+  .mvb-sp-codons :global(.sp-codon.stop) {
+    border-color: #ef4444;
+  }
+  .mvb-sp-codons :global(.sp-codon.untranslated),
+  .mvb-sp-codons :global(.sp-codon.trailing) {
+    opacity: 0.4;
+  }
+  .mvb-sp-codons :global(.c-idx) {
+    font-size: 0.62rem;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-sp-codons :global(.c-bases) {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--sl-color-white);
+  }
+  .mvb-sp-codons :global(.c-aa) {
+    font-size: 0.68rem;
+    color: var(--sl-color-gray-2);
+  }
+  .mvb-sp-protein :global(.sp-aa-chain) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+    margin-bottom: 0.5rem;
+  }
+  .mvb-sp-protein :global(.sp-term) {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.76rem;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-sp-protein :global(.sp-aa-badge) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    padding: 0 0.35rem;
+    border-radius: 0.38rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.82rem;
+    font-weight: 700;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-4);
+    color: var(--sl-color-white);
+  }
+  .mvb-sp-protein :global(.sp-aa-badge.hydrophobic) {
+    border-bottom: 3px solid #f59e0b;
+  }
+  .mvb-sp-protein :global(.sp-aa-badge.polar) {
+    border-bottom: 3px solid #38bdf8;
+  }
+  .mvb-sp-protein :global(.sp-aa-badge.pos) {
+    border-bottom: 3px solid #60a5fa;
+  }
+  .mvb-sp-protein :global(.sp-aa-badge.neg) {
+    border-bottom: 3px solid #f87171;
+  }
+  .mvb-sp-protein :global(.sp-aa-badge.stop) {
+    border-color: #ef4444;
+    color: #ef4444;
+    font-size: 0.7rem;
+  }
+  .mvb-sp-protein :global(.sp-summary) {
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-2);
+  }
+  .mvb-sp-protein :global(.sp-warn) {
+    color: #f59e0b;
+    font-weight: 600;
+  }
+</style>

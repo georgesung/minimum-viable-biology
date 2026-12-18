@@ -1,48 +1,194 @@
 ---
 title: "Evolution, MSA Co-Evolution & Why Antibody CDR Loops Break MSAs"
-description: "How natural selection filters protein sequences, Potts models and Direct Coupling Analysis recover 3D contacts from MSAs, and why somatic antibody CDR loops lack evolutionary signal."
+description: "Phylogenetic sequence reweighting, BLOSUM62, Potts models and Direct Coupling Analysis for 3D protein contacts, and why somatic antibody CDR-H3 loops break MSAs."
 ---
 
 import ColabBadge from '../../components/ColabBadge.astro';
+import MsaContactExplorer from '../../components/MsaContactExplorer.astro';
 
 <ColabBadge
   notebook="lab03_msa_coevolution.ipynb"
-  title="Lab 03: MSA Phylogenetic Reweighting, APC Co-Evolution & 3D Contact Precision"
+  title="Lab 03: Kunitz Domain MSA Reweighting, APC / Potts Co-Evolution & 3D PDB Contact Precision"
   gpu="CPU / Free Colab"
-  runtime="~4 min"
-  status="planned"
+  runtime="~3 min"
+  status="ready"
 />
 
-:::note[Chapter Status — Structured Technical Blueprint]
-Full prose walkthrough and executed Colab notebook (`lab03_msa_coevolution.ipynb`) are queued. Below is the self-contained engineering reference for this chapter.
-:::
+Why was **AlphaFold 2** able to predict atomic-accuracy 3D protein structures before anyone trained an all-atom physical force field inside a neural network? And why do **ESM-2** attention heads recover 3D contact maps purely from masked 1D token prediction?
 
-## Core Engineering Mental Model
+The answer is **evolutionary epistasis**. Over 3.8 billion years, nature executed a planet-scale parallel wet-lab experiment: random mutations continuously perturbed DNA, and organisms carrying mutations that unfolded essential proteins died or failed to reproduce. Public sequence databases (such as UniRef and MGnify) therefore contain hundreds of millions of **survivors**. When you align homologous protein sequences across thousands of species into a **Multiple Sequence Alignment (MSA)**, pairwise statistical correlations across sequence columns directly reveal which residues physically touch in 3D space.
 
-Billions of years of natural selection act as a massive distributed wet-lab filter: mutations that unfold a protein's hydrophobic core or break its catalytic site kill or disadvantage the host organism and vanish from public sequence repositories (such as UniRef). Aligning thousands of homologous sequences across species into a **Multiple Sequence Alignment (MSA)** matrix $M \in \{1 \dots 21\}^{N_{\text{seq}} \times L}$ exposes which residue pairs $(i, j)$ touch in 3D space.
+Equally important for modern Bio × AI engineers is understanding **where this evolutionary shortcut fails completely**—most notably in **human antibodies and nanobodies**.
 
-### 1. Why Sequence Databases Are Not i.i.d. Samples
+---
 
-Tempting as it is to model UniRef as independent and identically distributed (i.i.d.) samples from a Boltzmann distribution $P(x) \propto \exp(-E_{\text{fitness}}(x))$, two evolutionary realities violate independence:
-- **Phylogenetic Tree Correlation & Sequencing Bias:** Humans sequence thousands of nearly identical *Escherichia coli* or SARS-CoV-2 isolates while ignoring uncultured microbes. Without **sequence-identity cluster reweighting** ($w_s = 1 / |\{s' : \text{id}(s, s') \ge 0.8\}|$), clade bursts dominate empirical statistics.
-- **Orthologs vs. Paralogs:** **Orthologs** diverge via speciation and usually retain identical structural roles; **paralogs** arise from gene duplication within a genome and diverge functionally—creating ambiguity when pairing two interacting protein MSAs to predict heterodimer complexes.
+## 1. Natural Selection Is Not an i.i.d. Sampler
 
-### 2. Epistasis & Co-Evolution: Recovering 3D Contacts from 1D Alignments
+An intuitive machine learning mental model is to treat a protein family sequence database $\mathcal{D} = \{x^{(1)}, \dots, x^{(N)}\}$ as independent and identically distributed (i.i.d.) samples drawn from an equilibrium Boltzmann distribution over folding and functional fitness:
 
-Suppose residue $i$ (Aspartate, charge $-1$) forms a buried salt bridge in 3D space with residue $j$ (Lysine, charge $+1$) separated by 90 positions along the 1D chain:
-- Mutating $i$ alone ($\text{Asp} \rightarrow \text{Lys}$, $+1$) creates an uncompensated $+1 / +1$ electrostatic clash inside the dry core—lethal.
-- If a compensatory mutation flips $j$ ($\text{Lys} \rightarrow \text{Asp}$, $-1$), the buried salt bridge is restored!
+$$
+P_{\text{evol}}(x) \approx \frac{1}{Z} \exp\!\left(-\beta_{\text{sel}} E_{\text{fold+func}}(x)\right)
+$$
 
-Across columns $i$ and $j$ of an MSA, single-site marginals look variable, while the **joint distribution $P(x_i, x_j)$ is tightly coupled**. Filtering transitive correlation chains ($i \leftrightarrow k \leftrightarrow j$) via **Potts Markov Random Fields / Direct Coupling Analysis (DCA)** or **Average Product Correction (APC)** isolates direct physical contacts ($C_\beta\text{–}C_\beta < 8\text{ Å}$)—the exact inductive bias internalized by AlphaFold 2's Evoformer and masked protein language models like ESM-2.
+While useful to first order, treating raw database rows as i.i.d. samples breaks down for two fundamental reasons:
+
+1. **Phylogenetic Tree Correlation & Human Sequencing Bias:** Sequences share ancestry along a branching phylogenetic tree rather than resampling independently from scratch. Worse, human sequencing repositories are massively skewed toward clinical pathogens and model organisms—containing tens of thousands of nearly identical *Escherichia coli*, *Mycobacterium tuberculosis*, or SARS-CoV-2 sequences alongside sparse singletons from uncultured soil archaea.
+2. **Neutral Genetic Drift:** Surface residues far from active sites accumulate neutral mutations along clade lineages purely by historical chance, creating spurious block correlations across every position that happened to mutate in that lineage.
+
+### Sequence-Identity Reweighting ($N_{\text{eff}}$)
+
+Before computing any MSA summary statistic—or assessing whether an MSA is "deep enough" for confident folding—computational biologists down-weight redundant clades via **sequence-identity cluster reweighting**. For each sequence $x^{(s)}$ in an alignment of $N$ rows and $L$ columns, count how many sequences $m_s$ share at least threshold $\tau$ fractional identity (typically $\tau = 0.80$, i.e., 80% identity):
+
+$$
+m_s = \sum_{t=1}^N \mathbb{I}\!\left[\frac{1}{L}\sum_{i=1}^L \mathbb{I}\!\left(x_i^{(s)} = x_i^{(t)}\right) \ge 0.80\right], \qquad w_s = \frac{1}{m_s}
+$$
+
+The sum of weights $N_{\text{eff}} = \sum_{s=1}^N w_s$ is the **effective sequence depth**. An alignment of $N = 5,000$ clinical *E. coli* isolates might have $N_{\text{eff}} = 4.2$ (nearly useless for co-evolution!), whereas $N = 400$ diverse metagenomic sequences might have $N_{\text{eff}} = 310$ (more than enough to lock in a 3D fold; structure prediction accuracy typically saturates once $N_{\text{eff}} \gtrsim 64\text{–}100$).
+
+---
+
+## 2. Homology: Orthologs, Paralogs, and BLOSUM62 Alignment
+
+Two proteins that descended from a common ancestral gene are **homologs**. Evolutionary biology splits homologs into two operationally distinct subclasses that matter whenever you build multi-chain complex alignments:
+
+- **Orthologs (Speciation):** The "same" gene across different species (e.g., human Alpha-Globin vs. mouse Alpha-Globin). Orthologs almost always conserve the same 3D fold, active site, and binding partners.
+- **Paralogs (Gene Duplication):** Copies created when a gene duplicated *within* an ancestral genome and subsequently diverged into distinct roles (e.g., human Alpha-Globin vs. human Beta-Globin vs. Myoglobin, or the > 500 human protein kinases!).
+  - **The Paralog Pairing Trap:** Suppose protein $A$ binds protein $B$, and a bacterium carries 8 paralogous two-component histidine kinases ($A_1 \dots A_8$) paired specifically with 8 cognate response regulators ($B_1 \dots B_8$). If you concatenate $A_1$ with $B_5$ in the same paired MSA row, you scramble true inter-chain co-evolution! Co-folding pipelines match interacting rows using **species taxonomy IDs + genomic operon proximity** (genes sitting adjacent on the same bacterial chromosome).
+
+### Pairwise Alignment & Empirical Substitution Matrices (BLOSUM62)
+
+Aligning divergent homologs uses classic dynamic programming (**Needleman-Wunsch** for global end-to-end alignment; **Smith-Waterman** for local domain alignment) with affine gap penalties ($g_{\text{open}} + (k - 1)g_{\text{ext}}$, penalizing opening a new insertion/deletion inside a rigid $\alpha$-helix more heavily than extending a surface loop) and empirical log-odds substitution scores such as **Blocks Substitution Matrix 62 (BLOSUM62)**:
+
+$$
+S_{ab} = \operatorname{round}\!\left( 2 \log_2 \frac{p_{ab}}{q_a q_b} \right)
+$$
+
+where $p_{ab}$ is the observed frequency of amino acids $a$ and $b$ substituting for each other inside conserved ungapped protein blocks clustered at 62% identity, and $q_a q_b$ is the expected random background product. Notice how physics emerges automatically inside BLOSUM62: swapping hydrophobic Isoleucine (`I`) for Valine (`V`) scores $+3$, swapping rare bulky Tryptophan (`W`) with itself scores $+11$, and mutating `W` to charged Aspartate (`D`) scores $-4$.
+
+---
+
+## 3. Epistasis & Co-Evolution: Recovering 3D Contacts from 1D Columns
+
+Why do columns $i$ and $j$ of an MSA covary when residues $i$ and $j$ touch in 3D space?
+
+Consider two buried positions separated by 75 residues along the primary sequence ($|i - j| = 75$) whose side chains pack directly against each other in the folded core:
+
+- **Electrostatic Compensation:** Wild-type carries a buried salt bridge ($\text{Asp}_i^- \cdots \text{Lys}_j^+$). Either single mutation alone ($\text{Asp}_i \rightarrow \text{Lys}_i^+$ or $\text{Lys}_j \rightarrow \text{Asp}_j^-$) buries two like charges in a low-dielectric core ($\Delta\Delta G_{\text{fold}} \approx +6\text{ kcal/mol}$, unfolding the protein). Yet the **double charge-swap mutant** ($\text{Lys}_i^+ \cdots \text{Asp}_j^-$) restores full stability!
+- **Steric Volume Compensation:** Mutating a small Alanine inside a tightly packed core to a bulky Phenylalanine causes a steric clash unless its touching neighbor simultaneously shrinks from Phenylalanine to Alanine.
+
+In evolutionary genetics, when the fitness effect of mutation $i$ depends non-additively on the residue present at position $j$, those sites exhibit **epistasis**.
+
+### Why Raw Mutual Information Fails—and How APC & Potts Models Fix It
+
+Using reweighted single-column frequencies $f_i(a)$ and pairwise frequencies $f_{ij}(a, b)$ over the 21-symbol alphabet (20 amino acids + alignment gap `-`), pairwise **Mutual Information** is:
+
+$$
+MI_{ij} = \sum_{a=1}^{21} \sum_{b=1}^{21} f_{ij}(a, b) \ln \frac{f_{ij}(a, b)}{f_i(a)\,f_j(b)}
+$$
+
+If you plot raw $MI_{ij}$ directly against a reference Protein Data Bank (PDB) crystal contact map ($C_\beta\text{–}C_\beta < 8\text{ Å}$), precision is mediocre for two mathematical reasons:
+
+1. **Entropic Background Bias:** Fast-mutating surface loops have high marginal entropy $H_i$, inflating $MI_{ij}$ between every pair of variable loop columns. **Dunn, Wahl & Gloor's Average Product Correction (APC)** removes rank-1 column background bias cleanly:
+
+$$
+MI_{ij}^{\text{APC}} = MI_{ij} - \frac{\overline{MI}_{i\cdot}\,\overline{MI}_{\cdot j}}{\overline{MI}_{\cdot\cdot}}
+$$
+
+2. **Transitive Chains vs. Direct Couplings:** Correlation is *marginal*; physical contact is *conditional*. If residue $i$ touches $k$ and $k$ touches $j$, marginal correlation lights up $(i, j)$ even when $i$ and $j$ sit 16 Å apart! **Direct Coupling Analysis (DCA)** fits a global **Potts Markov Random Field** over the entire alignment simultaneously:
 
 $$
 P(x_1, \dots, x_L) = \frac{1}{Z} \exp\!\left( \sum_{i=1}^L h_i(x_i) + \sum_{1 \le i < j \le L} J_{ij}(x_i, x_j) \right)
 $$
 
-### 3. Crucial Exception: Antibodies, Nanobodies & Why CDR Loops Break MSAs
+Estimating direct pairwise coupling tensors $J_{ij} \in \mathbb{R}^{21 \times 21}$ (either in milliseconds via $L_2$-regularized empirical covariance matrix inversion $\hat{J}_{ij} \approx -(C + \lambda I)_{ij}^{-1}$ or via $L_2$-regularized pseudolikelihood maximization, `plmDCA`) and taking the Frobenius norm $\|J_{ij}\|_F$ + APC isolates **direct** physical 3D contacts—tripling long-range contact precision!
 
-A massive slice of commercial Bio × AI targets **monoclonal antibodies** (heavy + light variable chains, $V_H / V_L$) and single-domain **nanobodies** ($V_{HH}$). Each variable domain consists of a conserved $\beta$-sandwich framework supporting three hypervariable **Complementarity-Determining Region (CDR1, CDR2, CDR3)** binding loops.
+### Interactive $L \times L$ Co-Evolution Contact Explorer
 
-:::warning[Why Cross-Species MSAs Fail on Antibody-Antigen Interfaces]
-Unlike metabolic enzymes conserved from yeast to humans, your immune system generates novel **CDR-H3** loops on the fly inside a single lifetime via **somatic V(D)J gene recombination** and **somatic hypermutation** against newly encountered pathogens or synthetic targets. Because the antigen and antibody **did not co-evolve together across evolutionary species trees**, paired cross-species MSAs carry **zero co-evolutionary contact signal** across the antibody-antigen interface! Solving flexible CDR-H3 loop conformation and zero-MSA antibody docking remains one of the defining benchmarks for AlphaFold 3, Chai-1, Boltz-2, and generative loop flow-matching models.
+Compare **Raw MI**, **Reweighted + APC / DCA**, and the **Antibody CDR-H3 Interface** below. Hover any cell $(i, j)$ to compare the upper-right evolutionary coupling score against the lower-left ground-truth 3D crystal contacts:
+
+<MsaContactExplorer />
+
+---
+
+## 4. The Crucial Exception: Antibodies, Nanobodies & Why CDR Loops Break MSAs
+
+Biologics discovery relies heavily on **monoclonal antibodies** (Immunoglobulin G, IgG: paired heavy $V_H$ and light $V_L$ variable domains, ~150 kDa) and single-domain **nanobodies** ($V_{HH}$, derived from camelid heavy-chain-only antibodies, ~15 kDa).
+
+Structurally, every $V_H$, $V_L$, or $V_{HH}$ domain shares an immunoglobulin $\beta$-sandwich **Framework Region (FR1–FR4)** supporting three surface-exposed **Complementarity-Determining Region loops (CDR1, CDR2, CDR3)** that form the antigen-binding **paratope** (contacting the target protein's surface **epitope**).
+
+Look at Mode 3 (**Antibody CDR-H3 Interface**) in the widget above: why does evolutionary co-evolution go completely blind across the dashed red CDR–Antigen block?
+
+1. **Somatic V(D)J Recombination (Not Germline Phylogeny):** Your genome does **not** store one fixed gene per antibody. Instead, developing B cells randomly splice one **V** (Variable), one **D** (Diversity), and one **J** (Joining) gene segment together on the fly, while the enzyme Terminal Deoxynucleotidyl Transferase (TdT) inserts **random non-templated nucleotides** right into the **CDR-H3** junction!
+2. **Somatic Hypermutation in Days, Not Millennia:** When an infection or vaccine introduces a brand-new antigen (or when you immunize an alpaca against a synthetic cancer receptor), activated B cells enter lymph-node germinal centers and unleash Activation-Induced Cytidine Deaminase (AID) to mutate their variable regions ~1,000,000× faster than baseline genomic mutation rates—evolving picomolar affinity **inside a single animal over 2–3 weeks**.
+3. **Zero Cross-Species Co-Evolution:** Because the pathogen (or human tumor target) and that specific B-cell clone **never co-evolved together across species lineages**, aligning homologs of the antigen and homologs of immunoglobulin frameworks produces **zero cross-interface co-evolutionary signal**!
+
+:::tip[Why Antibodies Remain the Ultimate Proving Ground for Co-Folding & Generative Bio × AI]
+Without paired MSA co-evolution to pin the interface, models must rely purely on **learned 3D physico-chemical surface complementarity, geometric hydrogen-bond matching, and local loop conformational priors**. This explains why AlphaFold 2 solved 90%+ of monomeric bacterial enzymes on day one while struggling on zero-shot antibody-antigen docking—and why **AlphaFold 3, Chai-1, Boltz-2**, and dedicated antibody loop flow-matching models treat unseen antibody-antigen complexes as their primary north-star benchmark.
 :::
+
+---
+
+## 5. Hands-On Code & Colab Lab 03
+
+In `notebooks/lab03_msa_coevolution.ipynb`, we download the 1.0 Å reference crystal structure of **Bovine Pancreatic Trypsin Inhibitor** (PDB `5PTI`, $L = 58$ residues, Kunitz domain `PF00014`) alongside a live homolog alignment via the ColabFold MMseqs2 metagenomic API (with InterPro Pfam `PF00014` fallback) directly on Google Colab. Across all 1,378 long-range residue pairs ($|i - j| \ge 6$), `5PTI` contains 113 physical 3D contacts ($C_\beta\text{–}C_\beta < 8.0\text{ Å}$, an 8.2% random-pair baseline).
+
+Applying 80% sequence-identity cluster reweighting to the $N = 5,000$ aligned homologs yields an effective non-redundant depth of $N_{\text{eff}} = 4,494.4$ (89.9% of raw $N$ after MMseqs2 diversity filtering). We then implement $L_2$-regularized mean-field Direct Coupling Analysis (`mfDCA` via shrunk $20L \times 20L$ covariance inversion, 20-amino-acid zero-sum gauge projection, Frobenius norm, and Average Product Correction) in vectorized NumPy:
+
+```python
+import numpy as np
+
+def mfdca_apc_contacts(msa_onehot: np.ndarray, weights: np.ndarray, l2_reg: float = 0.50) -> np.ndarray:
+    """
+    msa_onehot: (N, L, 20) float64 array (excluding gap state 21 as reference gauge)
+    weights:    (N,) sequence reweighting vector, N_eff = weights.sum()
+    """
+    N, L, K = msa_onehot.shape
+    w = weights / weights.sum()
+    flat = msa_onehot.reshape(N, L * K)                       # (N, 20*L)
+    mean = w @ flat                                           # (20*L,)
+    centered = flat - mean[None, :]
+    cov = (centered * w[:, None]).T @ centered                # Empirical pairwise covariance
+    # L2 shrinkage -> invert -> 20-state zero-sum gauge -> Frobenius norm per (i, j) block
+    inv_cov = np.linalg.inv(cov + l2_reg * np.eye(L * K))
+    J = -inv_cov.reshape(L, K, L, K).transpose(0, 2, 1, 3)    # (L, L, 20, 20)
+    J_zs = (
+        J
+        - J.mean(axis=2, keepdims=True)
+        - J.mean(axis=3, keepdims=True)
+        + J.mean(axis=(2, 3), keepdims=True)
+    )
+    frob = np.linalg.norm(J_zs, axis=(2, 3))
+    np.fill_diagonal(frob, 0.0)
+    # Average Product Correction (APC)
+    row_mean = frob.sum(axis=1, keepdims=True) / (L - 1)
+    total_mean = frob.sum() / (L * (L - 1))
+    apc = frob - (row_mean @ row_mean.T) / max(total_mean, 1e-12)
+    np.fill_diagonal(apc, 0.0)
+    return apc
+```
+
+Evaluating top-$K$ long-range ($|i - j| \ge 6$) contact precision—denoted $P@L/5$ ($K = 11$), $P@L/2$ ($K = 29$), and $P@L$ ($K = 58$)—against `5PTI` crystal coordinates on Google Colab demonstrates each successive statistical correction:
+
+| Co-Evolution Contact Estimator | $P@L/5$ (11 pairs) | $P@L/2$ (29 pairs) | $P@L$ (58 pairs) |
+| :--- | :---: | :---: | :---: |
+| 1. Unweighted Raw Mutual Information (MI) | 100.0% | 75.9% | 46.6% |
+| 2. Reweighted MI + Average Product Correction (APC) | 100.0% | 82.8% | 56.9% |
+| **3. Reweighted Potts `mfDCA` ($L_2 = 0.50$) + APC** | **100.0%** | **86.2%** | **60.3%** |
+
+Removing phylogenetic clade redundancy and entropic column background bias via Reweighted MI + APC lifts top-$L$ precision by +10.3 percentage points over Unweighted Raw MI, while global covariance inversion in `mfDCA` + APC strips away indirect transitive chains to reach **86.2%** at $P@L/2$ (25/29 true contacts) and **60.3%** at $P@L$ (35/58 true contacts, **7.4×** random expectation) purely from 1D evolutionary sequence statistics.
+
+<ColabBadge
+  notebook="lab03_msa_coevolution.ipynb"
+  title="Run Lab 03 on Google Colab: 5PTI MSA Reweighting, mfDCA Contact Recovery & PDB Benchmark"
+  gpu="CPU / Free Colab"
+  runtime="~1 min"
+  status="ready"
+/>
+
+### Key Takeaways for ML Engineers
+
+1. **Always check $N_{\text{eff}}$, not raw MSA row count $N$:** Cluster sequences at 80% identity first; thousands of duplicate pathogen isolates carry almost zero independent evolutionary information.
+2. **Marginal correlation $\neq$ physical contact:** Filtering entropic bias via **APC** and inverting global covariance via **Potts / DCA** strips away transitive correlation chains to expose true 3D $< 8\text{ Å}$ contacts.
+3. **Antibody CDR loops are somatically recombined, not phylogenetically co-evolved:** Cross-species MSAs cannot dock antibodies or nanobodies onto arbitrary antigens—motivating physics-aware all-atom co-folding ([Chapter 7](/07-cofolding-and-affinity/)) and generative binder pipelines ([Chapter 8](/08-generative-biodesign/)).
+
+That completes **Part I: Molecular & Physical Foundations**! In **Part II**, we examine the physical instruments that generate biological datasets, their measurement noise and file formats, and the evaluation traps that derail naive Bio × AI benchmarks—starting with **[Chapter 4: Wet-Lab Assays, Small-Molecule Chemistry, and Biological Data Formats](/04-wetlab-io-and-formats/)**.

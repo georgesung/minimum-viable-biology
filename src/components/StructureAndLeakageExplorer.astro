@@ -1,0 +1,348 @@
+---
+---
+
+<div class="mvb-widget not-content" data-struct-leak-widget>
+  <div class="mvb-widget-header">
+    <p class="mvb-widget-title">Interactive Explorer: Ramachandran (φ, ψ) Steric Basins & Train/Test Leakage Inflation</p>
+    <div class="mvb-btn-group">
+      <button type="button" class="mvb-btn active" data-sl-tab="rama">1. Ramachandran Dihedral Basins</button>
+      <button type="button" class="mvb-btn" data-sl-tab="leak">2. Split Leakage Generalization Gap</button>
+    </div>
+  </div>
+
+  <div data-sl-pane="rama">
+    <div class="mvb-sl-presets">
+      <span>Inspect Conformation:</span>
+      <div class="mvb-btn-group">
+        <button type="button" class="mvb-btn active" data-rama-preset="alpha">Right α-Helix (−57°, −47°)</button>
+        <button type="button" class="mvb-btn" data-rama-preset="beta">β-Sheet (−139°, +135°)</button>
+        <button type="button" class="mvb-btn" data-rama-preset="gly">Left αL Glycine (+57°, +47°)</button>
+        <button type="button" class="mvb-btn" data-rama-preset="clash">Steric Clash (0°, 0°)</button>
+      </div>
+    </div>
+
+    <div class="mvb-sl-rama-grid">
+      <div class="mvb-sl-box">
+        <svg viewBox="0 0 280 280" class="mvb-sl-svg" data-rama-svg></svg>
+      </div>
+      <div class="mvb-sl-info" data-rama-info></div>
+    </div>
+  </div>
+
+  <div data-sl-pane="leak" style="display: none;">
+    <div class="mvb-sl-presets">
+      <span>Benchmark Regime:</span>
+      <div class="mvb-btn-group">
+        <button type="button" class="mvb-btn active" data-leak-case="bace">Small Molecules (BACE-1 Inhibitors)</button>
+        <button type="button" class="mvb-btn" data-leak-case="prot">Protein Stability / Function</button>
+        <button type="button" class="mvb-btn" data-leak-case="dock">Protein-Ligand Docking (PDBBind → Plinder)</button>
+      </div>
+    </div>
+
+    <div class="mvb-sl-box">
+      <svg viewBox="0 0 460 175" class="mvb-sl-svg" data-leak-svg></svg>
+    </div>
+    <div class="mvb-sl-leak-note" data-leak-note></div>
+  </div>
+</div>
+
+<script>
+  const RAMA_PRESETS: Record<string, { phi: number; psi: number; title: string; body: string; status: string }> = {
+    alpha: {
+      phi: -57,
+      psi: -47,
+      title: 'Right-Handed α-Helix (φ = −57°, ψ = −47°)',
+      status: 'Sterically Favored Basin',
+      body: '3.6 residues per turn (5.4 Å pitch). Every backbone C=O at residue i forms a straight internal hydrogen bond with N–H at residue i + 4, cleanly satisfying all polar backbone donors/acceptors inside hydrophobic cores or membranes.',
+    },
+    beta: {
+      phi: -139,
+      psi: 135,
+      title: 'Antiparallel β-Sheet Strand (φ = −139°, ψ = +135°)',
+      status: 'Sterically Favored Basin',
+      body: 'Extended pleated conformation where side chains alternate above and below the sheet plane, and backbone amides hydrogen-bond laterally across neighboring β-strands.',
+    },
+    gly: {
+      phi: 57,
+      psi: 47,
+      title: 'Left-Handed Turn / Glycine-Allowed Quadrant (φ = +57°, ψ = +47°)',
+      status: 'Glycine-Permissive (Cβ Clash for L-Amino Acids)',
+      body: 'Standard L-amino acids suffer Cβ···O steric collisions across most of φ > 0°. Because Glycine replaces the Cβ carbon with a tiny hydrogen atom, Glycine uniquely populates tight reverse turns in positive-φ space!',
+    },
+    clash: {
+      phi: 0,
+      psi: 0,
+      title: 'Forbidden Steric-Clash Zone (φ = 0°, ψ = 0°)',
+      status: 'SEVERE STERIC OVERLAP (< 2.1 Å)',
+      body: 'At (0°, 0°), adjacent carbonyl oxygens (O_{i-1}···O_i) and amide hydrogens slam well inside their 3.0 Å van der Waals contact sum, incurring > +25 kcal/mol Pauli repulsion. Any ML backbone generator emitting points here violates basic atomic exclusion.',
+    },
+  };
+
+  const LEAK_CASES: Record<
+    string,
+    { metric: string; bars: Array<{ label: string; val: number; color: string }>; note: string }
+  > = {
+    bace: {
+      metric: 'Test ROC-AUC (0.50 = Random Coin Flip)',
+      bars: [
+        { label: '1. Random 80/20 Split (Leaks Analog Series)', val: 0.90, color: '#64748b' },
+        { label: '2. Bemis-Murcko Ring-Scaffold Split', val: 0.80, color: '#38bdf8' },
+        { label: '3. Strict Tanimoto <= 0.40 Cluster Split', val: 0.69, color: '#f59e0b' },
+      ],
+      note: 'In medicinal chemistry datasets like BACE-1 (N = 1,513), chemists synthesize 30+ analogs around one core scaffold differing by a single halide or methyl. Under a random split, 24 go to train and 6 go to test—turning test evaluation into nearest-neighbor lookup! Clustering on Tanimoto <= 0.40 drops ROC-AUC by ~20 points.',
+    },
+    prot: {
+      metric: 'Held-Out Spearman Rank Correlation (ρ)',
+      bars: [
+        { label: '1. Random Sequence Split (Leaks Paralogs/Orthologs)', val: 0.84, color: '#64748b' },
+        { label: '2. 50% Sequence Identity Split', val: 0.68, color: '#38bdf8' },
+        { label: '3. MMseqs2 <= 30% ID + Foldseek Structure Split', val: 0.49, color: '#f59e0b' },
+      ],
+      note: 'Two proteins with only 28% sequence identity ("twilight zone") frequently share the exact same 3D fold (TM-score > 0.6). Splitting above 30% sequence identity—or without Foldseek structural clustering—leaks homologous folds across train and test.',
+    },
+    dock: {
+      metric: '% Docked Poses < 2.0 Å RMSD & PoseBusters-Valid',
+      bars: [
+        { label: '1. PDBBind Time Split (Raw RMSD < 2 Å Only)', val: 0.76, color: '#64748b' },
+        { label: '2. PDBBind Time Split + PoseBusters Clash/Stereo Gate', val: 0.52, color: '#38bdf8' },
+        { label: '3. Unseen Pockets (Plinder Split) + PoseBusters Valid', val: 0.36, color: '#f59e0b' },
+      ],
+      note: 'Early ML diffusion dockers claimed ~76% success on PDBBind CASF/time splits—until PoseBusters showed ~1/3 of predicted ligands had steric clashes or inverted stereocenters, and Plinder showed heavy pocket memorization from homologous receptors in the training set.',
+    },
+  };
+
+  function initStructLeak(root: HTMLElement) {
+    const paneRama = root.querySelector('[data-sl-pane="rama"]') as HTMLElement;
+    const paneLeak = root.querySelector('[data-sl-pane="leak"]') as HTMLElement;
+    const ramaSvg = root.querySelector('[data-rama-svg]') as SVGSVGElement;
+    const ramaInfo = root.querySelector('[data-rama-info]') as HTMLElement;
+    const leakSvg = root.querySelector('[data-leak-svg]') as SVGSVGElement;
+    const leakNote = root.querySelector('[data-leak-note]') as HTMLElement;
+
+    let curRama = RAMA_PRESETS.alpha;
+    let curLeakKey = 'bace';
+
+    const toCoord = (deg: number) => 28 + ((deg + 180) / 360) * 236;
+    const toYCoord = (deg: number) => 16 + ((180 - deg) / 360) * 236;
+
+    const renderRama = (phi: number, psi: number, title: string, status: string, body: string) => {
+      const x0 = toCoord(0);
+      const y0 = toYCoord(0);
+      const cx = toCoord(phi);
+      const cy = toYCoord(psi);
+
+      // Allowed basin polygons in SVG pixels
+      const betaX = toCoord(-165), betaW = toCoord(-60) - toCoord(-165);
+      const betaY = toYCoord(175), betaH = toYCoord(95) - toYCoord(175);
+
+      const alphaX = toCoord(-110), alphaW = toCoord(-40) - toCoord(-110);
+      const alphaY = toYCoord(-15), alphaH = toYCoord(-70) - toYCoord(-15);
+
+      const glyX = toCoord(40), glyW = toCoord(80) - toCoord(40);
+      const glyY = toYCoord(70), glyH = toYCoord(20) - toYCoord(70);
+
+      const isClash = Math.abs(phi) < 35 && Math.abs(psi) < 75;
+
+      ramaSvg.innerHTML = `
+        <rect x="28" y="16" width="236" height="236" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+        <line x1="${x0}" y1="16" x2="${x0}" y2="252" stroke="#334155" stroke-dasharray="3 3"/>
+        <line x1="28" y1="${y0}" x2="264" y2="${y0}" stroke="#334155" stroke-dasharray="3 3"/>
+
+        <!-- Beta-sheet basin -->
+        <rect x="${betaX}" y="${betaY}" width="${betaW}" height="${betaH}" rx="12" fill="rgba(56, 189, 248, 0.22)" stroke="#38bdf8" stroke-width="1.2"/>
+        <text x="${betaX + betaW / 2}" y="${betaY + betaH / 2 + 3}" fill="#7dd3fc" font-size="9" text-anchor="middle">β-Sheet</text>
+
+        <!-- Right-handed alpha-helix basin -->
+        <rect x="${alphaX}" y="${alphaY}" width="${alphaW}" height="${alphaH}" rx="10" fill="rgba(16, 185, 129, 0.22)" stroke="#10b981" stroke-width="1.2"/>
+        <text x="${alphaX + alphaW / 2}" y="${alphaY + alphaH / 2 + 3}" fill="#6ee7b7" font-size="9" text-anchor="middle">α-Helix</text>
+
+        <!-- Left-handed alpha_L / Glycine basin -->
+        <rect x="${glyX}" y="${glyY}" width="${glyW}" height="${glyH}" rx="8" fill="rgba(245, 158, 11, 0.18)" stroke="#f59e0b" stroke-dasharray="3 2" stroke-width="1.1"/>
+        <text x="${glyX + glyW / 2}" y="${glyY - 4}" fill="#fcd34d" font-size="8.5" text-anchor="middle">αL (Gly)</text>
+
+        <!-- Selected crosshair -->
+        <circle cx="${cx}" cy="${cy}" r="6" fill="${isClash ? '#ef4444' : '#fafafa'}" stroke="#09090b" stroke-width="1.8"/>
+
+        <text x="28" y="266" fill="#94a3b8" font-size="9">−180°</text>
+        <text x="${x0}" y="266" fill="#94a3b8" font-size="9" text-anchor="middle">φ = 0°</text>
+        <text x="264" y="266" fill="#94a3b8" font-size="9" text-anchor="end">+180°</text>
+        <text x="24" y="24" fill="#94a3b8" font-size="8.5" text-anchor="end">+180°</text>
+        <text x="24" y="${y0 + 3}" fill="#94a3b8" font-size="8.5" text-anchor="end">ψ</text>
+        <text x="24" y="252" fill="#94a3b8" font-size="8.5" text-anchor="end">−180°</text>
+      `;
+
+      ramaInfo.innerHTML = `
+        <div class="sl-badge ${isClash ? 'bad' : 'ok'}">${status}</div>
+        <p class="sl-head">${title}</p>
+        <p class="sl-body">${body}</p>
+        <p class="sl-hint">Click anywhere inside the plot to probe custom (φ, ψ) coordinates.</p>
+      `;
+    };
+
+    ramaSvg.addEventListener('click', (ev) => {
+      const rect = ramaSvg.getBoundingClientRect();
+      const sx = ((ev.clientX - rect.left) / rect.width) * 280;
+      const sy = ((ev.clientY - rect.top) / rect.height) * 280;
+      if (sx < 28 || sx > 264 || sy < 16 || sy > 252) return;
+      const phi = Math.round(((sx - 28) / 236) * 360 - 180);
+      const psi = Math.round(180 - ((sy - 16) / 236) * 360);
+      root.querySelectorAll('[data-rama-preset]').forEach((b) => b.classList.remove('active'));
+
+      let status = 'Sterically Disfavored / High Strain';
+      let desc = 'Outside primary hydrogen-bonded secondary structure basins; non-Glycine L-residues experience backbone/Cβ torsional strain.';
+      if (phi >= -165 && phi <= -60 && psi >= 95 && psi <= 175) {
+        status = 'Favored β-Sheet Basin';
+        desc = 'Extended β-strand geometry compatible with inter-strand hydrogen bonding.';
+      } else if (phi >= -110 && phi <= -40 && psi >= -70 && psi <= -15) {
+        status = 'Favored Right-Handed α-Helix Basin';
+        desc = 'Compact helical geometry forming local i → i+4 backbone hydrogen bonds.';
+      } else if (phi >= 40 && phi <= 80 && psi >= 20 && psi <= 70) {
+        status = 'Left-Handed αL Basin (Glycine-Permissive)';
+        desc = 'Accessible primarily to achiral Glycine (lacking a Cβ atom) inside tight β-turns.';
+      } else if (Math.abs(phi) < 35 && Math.abs(psi) < 75) {
+        status = 'SEVERE STERIC CLASH';
+        desc = 'Adjacent backbone carbonyl oxygens and amides overlap below van der Waals radii.';
+      }
+      renderRama(phi, psi, `Custom Dihedral Probe (φ = ${phi}°, ψ = ${psi}°)`, status, desc);
+    });
+
+    const renderLeak = () => {
+      const cfg = LEAK_CASES[curLeakKey];
+      const rows = cfg.bars
+        .map((b, idx) => {
+          const y = 34 + idx * 46;
+          const maxW = 225;
+          const barW = Math.max(8, b.val * maxW);
+          return `
+            <text x="12" y="${y + 13}" fill="#e2e8f0" font-size="10.2" font-weight="600">${b.label}</text>
+            <rect x="205" y="${y}" width="${maxW}" height="20" rx="4" fill="#1e293b"/>
+            <rect x="205" y="${y}" width="${barW.toFixed(1)}" height="20" rx="4" fill="${b.color}"/>
+            <text x="${212 + barW}" y="${y + 14}" fill="#f8fafc" font-size="10.5" font-weight="bold">${b.val.toFixed(2)}</text>
+          `;
+        })
+        .join('');
+
+      leakSvg.innerHTML = `
+        <text x="12" y="18" fill="#94a3b8" font-size="9.5" font-weight="bold">${cfg.metric}</text>
+        ${rows}
+      `;
+      leakNote.textContent = cfg.note;
+    };
+
+    root.querySelectorAll('[data-sl-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = (btn as HTMLElement).dataset.slTab!;
+        root.querySelectorAll('[data-sl-tab]').forEach((b) => b.classList.toggle('active', b === btn));
+        paneRama.style.display = tab === 'rama' ? '' : 'none';
+        paneLeak.style.display = tab === 'leak' ? '' : 'none';
+      });
+    });
+
+    root.querySelectorAll('[data-rama-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = (btn as HTMLElement).dataset.ramaPreset!;
+        curRama = RAMA_PRESETS[key];
+        root.querySelectorAll('[data-rama-preset]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderRama(curRama.phi, curRama.psi, curRama.title, curRama.status, curRama.body);
+      });
+    });
+
+    root.querySelectorAll('[data-leak-case]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        curLeakKey = (btn as HTMLElement).dataset.leakCase!;
+        root.querySelectorAll('[data-leak-case]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderLeak();
+      });
+    });
+
+    renderRama(curRama.phi, curRama.psi, curRama.title, curRama.status, curRama.body);
+    renderLeak();
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-struct-leak-widget]').forEach(initStructLeak);
+</script>
+
+<style>
+  .mvb-sl-presets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.85rem;
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-sl-rama-grid {
+    display: grid;
+    grid-template-columns: minmax(230px, 280px) 1fr;
+    gap: 1.1rem;
+    align-items: start;
+  }
+  @media (max-width: 680px) {
+    .mvb-sl-rama-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .mvb-sl-box {
+    background: #0b1120;
+    border: 1px solid #1e293b;
+    border-radius: 0.5rem;
+    padding: 0.5rem;
+  }
+  .mvb-sl-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    cursor: pointer;
+  }
+  .mvb-sl-info {
+    padding: 0.85rem 0.95rem;
+    border-radius: 0.45rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+  }
+  .mvb-sl-info :global(.sl-badge) {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    margin-bottom: 0.5rem;
+  }
+  .mvb-sl-info :global(.sl-badge.ok) {
+    background: var(--sl-color-gray-5);
+    color: var(--sl-color-white);
+  }
+  .mvb-sl-info :global(.sl-badge.bad) {
+    background: rgba(239, 68, 68, 0.2);
+    color: #f87171;
+    border: 1px solid #ef4444;
+  }
+  .mvb-sl-info :global(.sl-head) {
+    margin: 0 0 0.45rem;
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--sl-color-white);
+  }
+  .mvb-sl-info :global(.sl-body) {
+    margin: 0 0 0.6rem;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: var(--sl-color-gray-2);
+  }
+  .mvb-sl-info :global(.sl-hint) {
+    margin: 0;
+    font-size: 0.74rem;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-sl-leak-note {
+    margin-top: 0.75rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 0.45rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+    font-size: 0.81rem;
+    line-height: 1.55;
+    color: var(--sl-color-gray-2);
+  }
+</style>
