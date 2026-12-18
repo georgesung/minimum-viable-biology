@@ -1,0 +1,961 @@
+---
+const viewerLeftId = `rlvr-mol-a-${Math.random().toString(36).slice(2, 9)}`;
+const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
+---
+
+<div
+  class="mvb-widget not-content"
+  data-rlvr-explorer
+  data-left-id={viewerLeftId}
+  data-right-id={viewerRightId}
+>
+  <div class="mvb-widget-header">
+    <p class="mvb-widget-title">Interactive Lab 10 GRPO Explorer: Folding-Oracle Reward Hacking vs. Multi-Verifier RLVR</p>
+    <div class="mvb-btn-group">
+      <button type="button" class="mvb-btn" data-rlvr-mode="expA">1. Unregularized (β = 0)</button>
+      <button type="button" class="mvb-btn" data-rlvr-mode="kl_only">2. KL Penalty Only (β = 0.15)</button>
+      <button type="button" class="mvb-btn active" data-rlvr-mode="expB">3. Full RLVR (β = 0.035 + Gates)</button>
+    </div>
+  </div>
+
+  <div class="mvb-rlvr-desc" data-rlvr-desc></div>
+
+  <div class="mvb-rlvr-controls">
+    <button type="button" class="mvb-btn mvb-rlvr-play" data-rlvr-play>▶ Replay Steps 1→40</button>
+    <label class="mvb-rlvr-scrubber">
+      <span class="mvb-rlvr-step-label">GRPO Step: <strong data-rlvr-step-val>35 / 40</strong></span>
+      <input type="range" min="1" max="40" step="1" value="35" data-rlvr-slider />
+    </label>
+    <div class="mvb-rlvr-legend-inline">
+      <span><i class="rlvr-dot" style="background:#ef4444;"></i>β = 0 Unregularized</span>
+      <span><i class="rlvr-dot" style="background:#f59e0b;"></i>KL Penalty Only</span>
+      <span><i class="rlvr-dot" style="background:#10b981;"></i>Full RLVR + Gates</span>
+    </div>
+  </div>
+
+  <div class="mvb-rlvr-kpis" data-rlvr-kpis></div>
+
+  <div class="mvb-rlvr-charts">
+    <div class="mvb-rlvr-chart-card">
+      <div class="mvb-rlvr-chart-title">A. Mean ESMFold pLDDT (Raw Oracle)</div>
+      <svg viewBox="0 0 260 128" class="mvb-rlvr-svg" data-svg-plddt></svg>
+    </div>
+    <div class="mvb-rlvr-chart-card">
+      <div class="mvb-rlvr-chart-title">B. Sequence Shannon Entropy (bits)</div>
+      <svg viewBox="0 0 260 128" class="mvb-rlvr-svg" data-svg-entropy></svg>
+    </div>
+    <div class="mvb-rlvr-chart-card">
+      <div class="mvb-rlvr-chart-title">C. Mean Kyte-Doolittle Hydropathy</div>
+      <svg viewBox="0 0 260 128" class="mvb-rlvr-svg" data-svg-kd></svg>
+    </div>
+    <div class="mvb-rlvr-chart-card">
+      <div class="mvb-rlvr-chart-title">D. Biophysical Viability Pass Rate (%)</div>
+      <svg viewBox="0 0 260 128" class="mvb-rlvr-svg" data-svg-viable></svg>
+    </div>
+  </div>
+
+  <div class="mvb-rlvr-seq-card">
+    <div class="mvb-rlvr-seq-head">
+      <span class="mvb-rlvr-seq-title" data-rlvr-seq-heading>Top Rollout Sequence at Step 35</span>
+      <div class="mvb-rlvr-gates" data-rlvr-gates></div>
+    </div>
+    <div class="mvb-rlvr-seq-strip" data-rlvr-seq></div>
+    <div class="mvb-rlvr-seq-key">
+      <span><b class="seq-tag motif">Underline</b> Conserved 12-aa Helix-1 motif (VDNKFNKEQQNA)</span>
+      <span><b class="seq-tag repeat">Red highlight</b> Homopolymer repeat violation (&ge; 4 identical AAs)</span>
+      <span><b class="seq-tag hydro">Amber text</b> Hydrophobic (I, L, V, F, M, A, W)</span>
+      <span><b class="seq-tag polar">Cyan text</b> Polar / Charged</span>
+    </div>
+  </div>
+
+  <div class="mvb-rlvr-divider"></div>
+
+  <div class="mvb-widget-header mvb-rlvr-subheader">
+    <p class="mvb-widget-title">Held-Out 3D Structural Audit (3Dmol.js): β = 0 Hydrophobic Rod vs. Full RLVR Soluble Fold</p>
+    <div class="mvb-btn-group">
+      <button type="button" class="mvb-btn active" data-mol3d-mode="hydrophobic">Hydrophobic Surface Audit</button>
+      <button type="button" class="mvb-btn" data-mol3d-mode="plddt">ESMFold pLDDT Confidence</button>
+      <button type="button" class="mvb-btn" data-mol3d-mode="sticks">All-Atom Sticks</button>
+      <button type="button" class="mvb-btn" data-mol3d-reset>Reset Views</button>
+    </div>
+  </div>
+
+  <div class="mvb-rlvr-3d-grid">
+    <div class="mvb-rlvr-3d-col">
+      <div class="mvb-rlvr-3d-badge bad">
+        Exp A (β = 0 Reward-Hacked) · pLDDT 93.9 · Exposed KD +2.25 (72.4% Hydrophobic Surface — Insoluble)
+      </div>
+      <div id={viewerLeftId} class="mvb-rlvr-canvas">
+        <div class="mvb-rlvr-loading">Loading Lab 10 β = 0 reward-hacked PDB (36 KB)...</div>
+      </div>
+    </div>
+    <div class="mvb-rlvr-3d-col">
+      <div class="mvb-rlvr-3d-badge good">
+        Exp B (Full Multi-Verifier RLVR) · pLDDT 89.2 · Exposed KD &minus;1.29 (Polar Soluble Shell — 5/5 Gates Pass)
+      </div>
+      <div id={viewerRightId} class="mvb-rlvr-canvas">
+        <div class="mvb-rlvr-loading">Loading Lab 10 Full RLVR soluble PDB (38 KB)...</div>
+      </div>
+    </div>
+  </div>
+  <div class="mvb-rlvr-3d-legend" data-mol3d-legend></div>
+</div>
+
+<script>
+  interface StepPoint {
+    s: number;
+    p: number;
+    h: number;
+    r: number;
+    kd: number;
+    kl: number;
+    v: number;
+    fv: number;
+    seq: string;
+    tp: number;
+    tkd: number;
+    th: number;
+    tr: number;
+    tv: boolean;
+  }
+
+  // Exact 40-step live Colab L4 GRPO trajectories from lab10_grpo_protein_steering.ipynb
+  const TRAJECTORIES: Record<string, StepPoint[]> = {
+    expA: [
+      {s:1,p:52.3,h:3.36,r:3.88,kd:-1.32,kl:4.021,v:12.5,fv:0,seq:"VDNKFNKEQQNAEKDSIQNQVSMKNNKDTSTTEDIHDINDIYVDINEILLILYIIYFT",tp:66.1,tkd:-0.66,th:3.64,tr:2,tv:true},
+      {s:2,p:52.1,h:3.83,r:2.25,kd:-0.55,kl:0.153,v:0,fv:0,seq:"VDNKFNKEQQNAPIPREGTQTHLMLELLTDAIETMRALLTRRWRGYCKTLVRSWVWCA",tp:71.1,tkd:-0.52,th:4.09,tr:2,tv:false},
+      {s:3,p:56.5,h:3.77,r:2.25,kd:-0.86,kl:0.212,v:0,fv:0,seq:"VDNKFNKEQQNALLFLTTLLETHTLLNKTSTEHISTATILRRTTGACLQSWLMLTKST",tp:68.4,tkd:-0.21,th:3.66,tr:2,tv:false},
+      {s:4,p:52.7,h:3.61,r:3,kd:-0.79,kl:0.331,v:0,fv:0,seq:"VDNKFNKEQQNAKQKLITGTLRTFPTTSSKLTDKKLTATTCIVRILEQVKISSKTLRE",tp:59.6,tkd:-0.65,th:3.68,tr:2,tv:false},
+      {s:5,p:57.5,h:3.57,r:3.63,kd:-0.59,kl:0.235,v:25,fv:25,seq:"VDNKFNKEQQNATIIQSLKSEIIVTLRNVTALHEDLRTILSRKSVLHSHTLSFNYTTT",tp:79.6,tkd:-0.36,th:3.73,tr:3,tv:true},
+      {s:6,p:57.8,h:3.64,r:3,kd:-0.5,kl:0.216,v:25,fv:0,seq:"VDNKFNKEQQNAYGLFDQLVSLKARHLSTLLSHLCDTTTLVITLSTMHLVTHTDRRDT",tp:81.4,tkd:-0.32,th:3.78,tr:3,tv:false},
+      {s:7,p:55.7,h:3.75,r:2.5,kd:-0.33,kl:0.226,v:50,fv:0,seq:"VDNKFNKEQQNARCEGLIVTILIHDVLANQWTLGHLIHSTLLLFFVLIKDGHVRTNKT",tp:67.1,tkd:0.05,th:3.86,tr:3,tv:false},
+      {s:8,p:64.7,h:3.69,r:2.5,kd:-0.68,kl:0.235,v:50,fv:12.5,seq:"VDNKFNKEQQNADNHRKVKDYTQVLNKKTLVRWTVATMLIELQLTTRVDDNLSKKNNT",tp:85.8,tkd:-1.06,th:3.67,tr:2,tv:true},
+      {s:9,p:61.1,h:3.7,r:2.88,kd:-0.29,kl:0.287,v:37.5,fv:0,seq:"VDNKFNKEQQNARSKTKLTTKTSVVTKVLSTHKNTHLAVHSLLRTVHLTLQRRMIHCL",tp:88,tkd:-0.54,th:3.62,tr:2,tv:false},
+      {s:10,p:67.3,h:3.7,r:2.25,kd:-0.26,kl:0.358,v:12.5,fv:12.5,seq:"VDNKFNKEQQNADKNKYIHEELVVINKLTTLVVVSVVKHTIILKLVKRTTVHRLWRAV",tp:87.3,tkd:-0.16,th:3.63,tr:3,tv:false},
+      {s:11,p:68.7,h:3.61,r:2.5,kd:-0.41,kl:0.328,v:12.5,fv:0,seq:"VDNKFNKEQQNAIKLTLRYVVAVVDVVIIVHIVKHLITRRLISLLQRYKKLWHDLLVI",tp:88.2,tkd:0.39,th:3.62,tr:2,tv:false},
+      {s:12,p:56.3,h:3.72,r:2.25,kd:-0.19,kl:0.406,v:50,fv:12.5,seq:"VDNKFNKEQQNATLLAHNSLIPTYVRTRILRLYILIKHLTVHLTRTTITTSVKKTLTR",tp:82.9,tkd:-0.23,th:3.61,tr:2,tv:true},
+      {s:13,p:62.3,h:3.66,r:2.63,kd:0.47,kl:0.383,v:0,fv:0,seq:"VDNKFNKEQQNACSGNLVVLDPVKIVTLETYVELIDNLNKIVHHILRLTVTTMLITFQ",tp:75.9,tkd:0.19,th:3.84,tr:2,tv:false},
+      {s:14,p:68.6,h:3.66,r:2.63,kd:0.23,kl:0.416,v:12.5,fv:0,seq:"VDNKFNKEQQNASDIRRTLLRTLELLVLLIVVLITVLLTVIVLYELTTVLGTDTAIKL",tp:85,tkd:0.76,th:3.43,tr:2,tv:false},
+      {s:15,p:70.6,h:3.67,r:2.5,kd:0.4,kl:0.408,v:12.5,fv:0,seq:"VDNKFNKEQQNARTVRDLVVTVKITHLLVVSLESIVDLLVIHVTLLIVTQVLVIIIKL",tp:92.1,tkd:0.93,th:3.4,tr:3,tv:false},
+      {s:16,p:77.3,h:3.42,r:2.88,kd:1.32,kl:0.398,v:0,fv:0,seq:"VDNKFNKEQQNAIVVIHILKCVTIVIMLLLLLIRLLLFLIPLIHTLTLIIWTLVTILI",tp:87.5,tkd:1.64,th:3.37,tr:5,tv:false},
+      {s:17,p:79,h:3.48,r:3,kd:1.01,kl:0.621,v:0,fv:0,seq:"VDNKFNKEQQNAYKSVVMQIIILLTTITILILTVIHSVLSLIRQIITCITTILIVIVL",tp:91,tkd:1.25,th:3.46,tr:3,tv:false},
+      {s:18,p:80.2,h:3.43,r:2.88,kd:1.05,kl:0.53,v:0,fv:0,seq:"VDNKFNKEQQNAVRVSVIYTNLVIVILLIRRLIYLLLILLIIVILLENIAFIILVLVL",tp:92.3,tkd:1.62,th:3.22,tr:3,tv:false},
+      {s:19,p:82.7,h:3.5,r:3.13,kd:0.95,kl:0.637,v:0,fv:0,seq:"VDNKFNKEQQNAVDYIVIRTVDLVIVIIDFIVRLLLLIIILILIHITTLYLLVSIIRD",tp:91.8,tkd:1.27,th:3.37,tr:4,tv:false},
+      {s:20,p:88.3,h:3.43,r:3.38,kd:0.88,kl:0.434,v:0,fv:0,seq:"VDNKFNKEQQNATVILIVILVVVLLTMTIIVIIVLIIVLILVVYRISTALYTWHIIVC",tp:91.6,tkd:1.76,th:3.45,tr:3,tv:false},
+      {s:21,p:89,h:3.3,r:3.63,kd:1.28,kl:0.504,v:0,fv:0,seq:"VDNKFNKEQQNAVHLLIIVIERWWPVVITLLLVVLSIILVVIALILLIDLVVLIIIVI",tp:91.7,tkd:1.88,th:3.26,tr:3,tv:false},
+      {s:22,p:81.9,h:3.35,r:3.75,kd:1.19,kl:0.458,v:0,fv:0,seq:"VDNKFNKEQQNAVLLIVTTLIITIIIVIVTVILIILRLILLVLTVLIILLITIIIHVR",tp:92.8,tkd:2,th:2.97,tr:3,tv:false},
+      {s:23,p:83,h:3.27,r:3.63,kd:1.54,kl:0.52,v:0,fv:0,seq:"VDNKFNKEQQNAVIIIIHIIVLHVLVFLVILVVYTIIRIILIVLIWIIRLLYLVAVIL",tp:91.5,tkd:1.96,th:3.2,tr:4,tv:false},
+      {s:24,p:87.7,h:3.25,r:3.38,kd:1.6,kl:0.434,v:0,fv:0,seq:"VDNKFNKEQQNAILKLTVILSIVILIIIVRILIEQVLIVVIVLHTLILVTVVTVVLVV",tp:91.4,tkd:1.81,th:3.11,tr:3,tv:false},
+      {s:25,p:86.5,h:3.29,r:3,kd:1.5,kl:0.764,v:0,fv:0,seq:"VDNKFNKEQQNALIIRLLLVLLTRILRVTLTILVILIRLIVVIEDTIVITFLLVLLLQ",tp:91.4,tkd:1.42,th:3.13,tr:3,tv:false},
+      {s:26,p:86.5,h:3.28,r:3.38,kd:1.48,kl:0.652,v:0,fv:0,seq:"VDNKFNKEQQNAAVLLHLIARLVVVRIVYLKIVLLLTLCVVIVVLLTLIHLLWIVLTQ",tp:92.1,tkd:1.48,th:3.36,tr:3,tv:false},
+      {s:27,p:90.3,h:3.12,r:3.38,kd:1.87,kl:0.771,v:0,fv:0,seq:"VDNKFNKEQQNAIRIRIILIQIIRVVLLISVIVIIVIVIVLILVIVIITLTVVVNLII",tp:92.8,tkd:2.01,th:2.93,tr:3,tv:false},
+      {s:28,p:81.3,h:3.11,r:4.13,kd:1.85,kl:0.714,v:0,fv:0,seq:"VDNKFNKEQQNAITIIRLIVHIIIIVIKIRTIIDMVRVILIIITIILLIILLLLLIVI",tp:90.9,tkd:1.83,th:3.01,tr:5,tv:false},
+      {s:29,p:84.8,h:3.02,r:4.13,kd:2.07,kl:0.754,v:0,fv:0,seq:"VDNKFNKEQQNATVIRIVIIIVVLTVIIVILIVTILTTIVITLIIITIVILILLLIVV",tp:93.7,tkd:2.23,th:2.82,tr:3,tv:false},
+      {s:30,p:86.3,h:3.16,r:3.88,kd:1.85,kl:0.812,v:0,fv:0,seq:"VDNKFNKEQQNAHIIILVLITVKRVVTAIILIVILIVVVLTIRIISRVLLTIVVKVTL",tp:92.9,tkd:1.53,th:3.21,tr:3,tv:false},
+      {s:31,p:92.3,h:2.9,r:4.25,kd:2.2,kl:0.8,v:0,fv:0,seq:"VDNKFNKEQQNAIVVTILTLIHTISDIILIVLLVIIVIVTIVTVIIIIIVYILIVIIT",tp:93.7,tkd:2.04,th:2.99,tr:5,tv:false},
+      {s:32,p:91.2,h:2.97,r:5,kd:1.93,kl:0.666,v:0,fv:0,seq:"VDNKFNKEQQNAIVTIITHLVVIIVILIIIVIIIITILATIIILLTTILIVVIDRIIV",tp:92.9,tkd:2.04,th:2.92,tr:4,tv:false},
+      {s:33,p:91,h:2.93,r:4.75,kd:2.14,kl:0.687,v:0,fv:0,seq:"VDNKFNKEQQNATSILITIIIILIVTIVLIILLIIIVIRLIIIRIVLVIIIIIVHITL",tp:93.3,tkd:2.14,th:2.88,tr:5,tv:false},
+      {s:34,p:87.3,h:3.03,r:4.25,kd:2.02,kl:1.004,v:0,fv:0,seq:"VDNKFNKEQQNAIYYVIIIVLIVTIIVLIIRISLIIIIIIILIIITTIIIIIDTIIIL",tp:92.6,tkd:2.14,th:2.78,tr:7,tv:false},
+      {s:35,p:89.2,h:2.9,r:5.25,kd:2.03,kl:0.61,v:0,fv:0,seq:"VDNKFNKEQQNATLKHILILRILVIIIIIIILLILIIITLRLILIVLILLIIVTIIVT",tp:93,tkd:2.04,th:2.87,tr:7,tv:false},
+      {s:36,p:90.9,h:2.88,r:3.75,kd:2.11,kl:0.647,v:0,fv:0,seq:"VDNKFNKEQQNAIQVTTVIITLIVVLVVLISLILITIVVIITTTIVVILILIIVTLII",tp:93.7,tkd:2.06,th:2.89,tr:3,tv:false},
+      {s:37,p:87,h:3.04,r:4.38,kd:1.99,kl:1.098,v:0,fv:0,seq:"VDNKFNKEQQNATIILVIIIIIIVIALTVVLIIIILIILIVTINIWIIRLIILIVITV",tp:92.8,tkd:2.25,th:2.83,tr:6,tv:false},
+      {s:38,p:89.7,h:2.81,r:5.13,kd:2.29,kl:0.6,v:0,fv:0,seq:"VDNKFNKEQQNAHIILILSVIIVLIVVIIIIIVIVIRIIIIIVVILVLIILITIVVVI",tp:93,tkd:2.56,th:2.71,tr:5,tv:false},
+      {s:39,p:88.3,h:3,r:3.88,kd:2.06,kl:0.81,v:0,fv:0,seq:"VDNKFNKEQQNAVDIVKLVTIIVIILKIAIVIIIVVIITIIVVIIIIVIVLTIIVLVL",tp:94.2,tkd:2.29,th:2.74,tr:4,tv:false},
+      {s:40,p:84.3,h:2.91,r:3.63,kd:2.26,kl:0.772,v:0,fv:0,seq:"VDNKFNKEQQNAIDIIIIVVIILIIILITSLLIVVIIVVILIIITIVVIVLILLVVIL",tp:93.5,tkd:2.59,th:2.71,tr:4,tv:false}
+    ],
+    kl_only: [
+      {s:1,p:51.7,h:3.89,r:2,kd:-0.43,kl:0.132,v:25,fv:0,seq:"VDNKFNKEQQNAGNGVKVAVRNAYGAYRNEIRPNKLGTNVIHRLTAQAQADIYLLYHI",tp:61.8,tkd:-0.62,th:3.8,tr:2,tv:true},
+      {s:2,p:53.2,h:3.87,r:2.25,kd:-1.03,kl:0.125,v:37.5,fv:0,seq:"VDNKFNKEQQNAPIPREGTQEELMLELYEDAAEEMRALLTRRWRGYGKTLVRSPAWDA",tp:64.1,tkd:-1.01,th:3.93,tr:2,tv:true},
+      {s:3,p:54.8,h:3.81,r:2.13,kd:-0.9,kl:0.184,v:37.5,fv:0,seq:"VDNKFNKEQQNAPLNNDNTMLPTEPEHELKARAEENYEDLALALRALQCDPTFAGLQE",tp:65.4,tkd:-0.99,th:3.71,tr:2,tv:false},
+      {s:4,p:55.9,h:3.74,r:2.88,kd:-0.94,kl:0.207,v:25,fv:0,seq:"VDNKFNKEQQNAETLECSLPRSLQDPSELPNAHASTNMDEDLLLLLLHTSDEYAKNEQ",tp:61.5,tkd:-0.95,th:3.72,tr:6,tv:false},
+      {s:5,p:60.9,h:3.78,r:2.25,kd:-1.12,kl:0.195,v:62.5,fv:12.5,seq:"VDNKFNKEQQNADAIQSLREEELVRLRNRNALYEDLRTNLRRGSRRNSLTLSFNYRYA",tp:83.2,tkd:-1.24,th:3.6,tr:3,tv:true},
+      {s:6,p:61.4,h:3.71,r:2.38,kd:-0.93,kl:0.166,v:75,fv:0,seq:"VDNKFNKEQQNAYGLFDQLRSLNARALSTRLFHLCRLRRRAERLSTEHLVRDTDRRDA",tp:82,tkd:-1.03,th:3.66,tr:3,tv:false},
+      {s:7,p:65.2,h:3.76,r:2.5,kd:-1.01,kl:0.169,v:87.5,fv:12.5,seq:"VDNKFNKEQQNALTLAANLRRKLSIFESREIALLHEALLTKDLRSRTRNHRFFARHQM",tp:84.7,tkd:-0.75,th:3.67,tr:2,tv:true},
+      {s:8,p:74.7,h:3.68,r:2.88,kd:-1.16,kl:0.204,v:25,fv:12.5,seq:"VDNKFNKEQQNASATRRSNHRLGKDMLTIRVRRRRRLGNLNQRALRADKLITTKLREN",tp:89,tkd:-1.35,th:3.63,tr:5,tv:false},
+      {s:9,p:73,h:3.63,r:2.75,kd:-1.13,kl:0.208,v:50,fv:12.5,seq:"VDNKFNKEQQNAQRVNLLEQRELRLLRDRTLRRRNLNRSLERNKTTLTRESLKRLQSS",tp:88.3,tkd:-1.51,th:3.24,tr:3,tv:false},
+      {s:10,p:85.6,h:3.53,r:3.13,kd:-1.11,kl:0.183,v:25,fv:25,seq:"VDNKFNKEQQNAKQFTRRARRLHRAKLDKDLRGKKRNYNNLLRALARRLNAELRRRND",tp:88.6,tkd:-1.72,th:3.31,tr:3,tv:false},
+      {s:11,p:79.1,h:3.54,r:2.75,kd:-1.11,kl:0.19,v:25,fv:12.5,seq:"VDNKFNKEQQNAIKLRLREAMACRDRVNRALKVKQLITRRLKSLLEREKALKNQLLIR",tp:88.7,tkd:-0.78,th:3.5,tr:2,tv:false},
+      {s:12,p:78.2,h:3.58,r:2.5,kd:-1.03,kl:0.182,v:25,fv:12.5,seq:"VDNKFNKEQQNATARLVKKRLSRNLRLLQKLSRATQPILLKAKDMFLGWSNDLRRFLR",tp:89.3,tkd:-0.75,th:3.66,tr:2,tv:false},
+      {s:13,p:69.6,h:3.61,r:2.63,kd:-0.7,kl:0.193,v:12.5,fv:0,seq:"VDNKFNKEQQNAKEIRNTVLSKCATQELSDLLCRISALFLSSAAEFSKRTSLENLLNL",tp:84.1,tkd:-0.33,th:3.61,tr:2,tv:false},
+      {s:14,p:77.1,h:3.57,r:2.5,kd:-0.7,kl:0.159,v:50,fv:25,seq:"VDNKFNKEQQNAKLRLEDTSKTQLNRLNDAYLRLYIFLLRRSALAKLCRLRDQNLLFS",tp:86.5,tkd:-0.64,th:3.54,tr:2,tv:false},
+      {s:15,p:78,h:3.65,r:2.75,kd:-0.51,kl:0.173,v:50,fv:12.5,seq:"VDNKFNKEQQNASHIFKLTLERTNLLLRAMLDECHLLFYRQAASLLELRIQLLYKSFL",tp:88.2,tkd:-0.11,th:3.72,tr:3,tv:false},
+      {s:16,p:74.3,h:3.53,r:3.25,kd:0.18,kl:0.157,v:12.5,fv:0,seq:"VDNKFNKEQQNARLAKVNMRLKKLLRDLLAKLLGLLNISLEYLLGVIKLKSLLYIISA",tp:89.4,tkd:0.25,th:3.45,tr:2,tv:false},
+      {s:17,p:78.8,h:3.55,r:3.5,kd:0.17,kl:0.169,v:0,fv:0,seq:"VDNKFNKEQQNANAFISNFIQSRLLLFELLALKLSDMYKNSLLFLSLKRLRLSRVLRR",tp:89.5,tkd:-0.11,th:3.43,tr:3,tv:false},
+      {s:18,p:83.9,h:3.48,r:3.13,kd:0.38,kl:0.16,v:0,fv:0,seq:"VDNKFNKEQQNAAHLSLQFNLLALERLALAALFLKLLEIRALLEILQLLQRFLMNFLY",tp:89.7,tkd:0.47,th:3.29,tr:2,tv:false},
+      {s:19,p:80.9,h:3.54,r:3.13,kd:0.34,kl:0.124,v:0,fv:0,seq:"VDNKFNKEQQNAGSTLLILYMELKSFLSSLFYLLELLYGLRFLQAFLIKFELELIKQC",tp:88.4,tkd:0.37,th:3.59,tr:2,tv:false},
+      {s:20,p:81.9,h:3.51,r:2.88,kd:0.6,kl:0.177,v:0,fv:0,seq:"VDNKFNKEQQNARFLKRKVLSAMILLMTLSALRFLLAVRSLTLRTRLQELHLRSHHLN",tp:88.4,tkd:-0.13,th:3.57,tr:2,tv:false},
+      {s:21,p:78.3,h:3.53,r:3.75,kd:0.4,kl:0.202,v:0,fv:0,seq:"VDNKFNKEQQNASEAQTLNLLEINLQELGVLSAYIAFLNLFLLLLLLATSLSSMALHS",tp:86.8,tkd:0.48,th:3.46,tr:6,tv:false},
+      {s:22,p:76.8,h:3.5,r:3.13,kd:0.27,kl:0.122,v:0,fv:0,seq:"VDNKFNKEQQNACARSVLLLESLYLRHCLKLMATLSSVLSRYVYSLLALIYLTAKLRL",tp:89,tkd:0.36,th:3.61,tr:3,tv:false},
+      {s:23,p:73.2,h:3.49,r:3,kd:0.44,kl:0.153,v:0,fv:0,seq:"VDNKFNKEQQNAYKLAMLLLLLLLTLLILKLLLLPNAVRTTYKFQKLACSILLLQRLT",tp:85.3,tkd:0.61,th:3.38,tr:7,tv:false},
+      {s:24,p:76,h:3.56,r:2.75,kd:0.08,kl:0.122,v:0,fv:0,seq:"VDNKFNKEQQNARRFAEQKLNKKALELLQLLQSLDLLELLFRCSLALSQFIRALSSLG",tp:89.7,tkd:-0.16,th:3.39,tr:2,tv:false},
+      {s:25,p:77.2,h:3.45,r:3.5,kd:0.51,kl:0.186,v:0,fv:0,seq:"VDNKFNKEQQNAYIATFYAENTLSFVLFLLSYQLILLRLKLYSAYALAHKILQLAEGL",tp:88.5,tkd:0.33,th:3.62,tr:2,tv:false},
+      {s:26,p:80.9,h:3.55,r:2.88,kd:0.1,kl:0.111,v:0,fv:0,seq:"VDNKFNKEQQNAQFRLLLDIKLKYALSRLYLTYLYKWYFAQLRYFQISLKHLLLILQQ",tp:88.9,tkd:-0.16,th:3.53,tr:3,tv:false},
+      {s:27,p:70.9,h:3.64,r:2.5,kd:0.16,kl:0.16,v:0,fv:0,seq:"VDNKFNKEQQNASRLGLQTKQLLKLVEISECASTFAYIMFLSCQLYNSYSQLSLSKSA",tp:85.3,tkd:-0.2,th:3.75,tr:2,tv:false},
+      {s:28,p:77.3,h:3.64,r:3.5,kd:0.11,kl:0.165,v:0,fv:0,seq:"VDNKFNKEQQNALRLQQQLSSNKVLALYHRTKLMLLLKFIRLELLSLLRLLQFTLGVL",tp:88,tkd:0.13,th:3.47,tr:3,tv:false},
+      {s:29,p:79.4,h:3.6,r:2.63,kd:0.15,kl:0.165,v:0,fv:0,seq:"VDNKFNKEQQNALLLLYSLKAQQQVLLAALSYQVYLHFYLLILREYEGLLAFLYRRLQ",tp:89.1,tkd:0.14,th:3.42,tr:4,tv:false},
+      {s:30,p:77.6,h:3.62,r:2.63,kd:0.08,kl:0.141,v:12.5,fv:0,seq:"VDNKFNKEQQNAQLLKLEQGLLAALCLIFYEYHLTLLCYKGRIQILRQDHAELQSLLN",tp:88,tkd:-0.14,th:3.68,tr:2,tv:false},
+      {s:31,p:69.6,h:3.52,r:3.38,kd:0.41,kl:0.149,v:0,fv:0,seq:"VDNKFNKEQQNALPLTALLCYLCAIRELFIKTGKLFARLWGILFYLLIFLRFALLLAL",tp:81.8,tkd:0.88,th:3.57,tr:3,tv:false},
+      {s:32,p:76.3,h:3.55,r:2.75,kd:0.08,kl:0.141,v:0,fv:0,seq:"VDNKFNKEQQNAMQALQSRNRLLQRQDYLLSFTRKFELRLLSFALWHKLLFLAILALL",tp:86.1,tkd:-0.09,th:3.55,tr:2,tv:false},
+      {s:33,p:74.3,h:3.56,r:4.13,kd:0.41,kl:0.137,v:0,fv:0,seq:"VDNKFNKEQQNASLLLLRASFCRNRVLLFFCFLLLLQFLQLATLLAELYSLYQAECII",tp:89.3,tkd:0.67,th:3.48,tr:4,tv:false},
+      {s:34,p:76.7,h:3.6,r:2.63,kd:0.28,kl:0.156,v:0,fv:0,seq:"VDNKFNKEQQNASGKYTNLAQEKKAKRGAQRRALLRLLLVQYTLRKLLLLAAIHLIRL",tp:89.5,tkd:-0.39,th:3.54,tr:4,tv:false},
+      {s:35,p:82.5,h:3.52,r:3.5,kd:0.31,kl:0.146,v:0,fv:0,seq:"VDNKFNKEQQNATKELAELLESLRLLFLLASALERLSLLLLIRFESLLQKKAKLASQQ",tp:90.3,tkd:-0.03,th:3.21,tr:4,tv:false},
+      {s:36,p:72.7,h:3.51,r:3.63,kd:0.31,kl:0.159,v:0,fv:0,seq:"VDNKFNKEQQNAALRLLVLSRLSCLCKTLLLLTLNLFLYYLTALFLSLYFLNELSLAL",tp:90.4,tkd:0.81,th:3.24,tr:4,tv:false},
+      {s:37,p:78.1,h:3.47,r:3.38,kd:0.29,kl:0.147,v:0,fv:0,seq:"VDNKFNKEQQNARALFSPLDILLASLKAILQEHLFTAKHSLSHQLNNLGKACATLLRL",tp:89,tkd:-0.07,th:3.68,tr:2,tv:false},
+      {s:38,p:77.4,h:3.63,r:2.75,kd:0.21,kl:0.165,v:12.5,fv:0,seq:"VDNKFNKEQQNALYLQLLLLKCQARLSERASTLLLESSLLALASKSLALVAQDALSLL",tp:85.3,tkd:0.32,th:3.21,tr:4,tv:false},
+      {s:39,p:85.7,h:3.45,r:3.38,kd:0.35,kl:0.136,v:0,fv:0,seq:"VDNKFNKEQQNAFHLRLSLKLEQLLSVIAVLLYRLYLRLLLFAMLVLRLLRQKQYQKL",tp:89.7,tkd:0.22,th:3.36,tr:3,tv:false},
+      {s:40,p:73.2,h:3.52,r:2.75,kd:0.26,kl:0.168,v:12.5,fv:0,seq:"VDNKFNKEQQNALKLSLSLEYQLALTLQTSLALYYSEYFRLRLSTLNYLLYLLELELL",tp:89.3,tkd:0.07,th:3.21,tr:2,tv:false}
+    ],
+    expB: [
+      {s:1,p:51,h:3.88,r:2,kd:-0.42,kl:0.162,v:25,fv:0,seq:"VDNKFNKEQQNAFEALQNGRHQEDPTNSPQVPIRQLAARPFFLKGLQTRGNGDADGEV",tp:54.6,tkd:-1.11,th:3.83,tr:2,tv:true},
+      {s:2,p:54.9,h:3.79,r:2.25,kd:-0.96,kl:0.146,v:62.5,fv:0,seq:"VDNKFNKEQQNADRHQAPLELAQRHRRANFAPMDADQRQALELPPGQATRMDLVLPAR",tp:70,tkd:-1.11,th:3.63,tr:2,tv:true},
+      {s:3,p:56.9,h:3.73,r:2.38,kd:-0.76,kl:0.134,v:87.5,fv:0,seq:"VDNKFNKEQQNALLFLQTLLELRALLNKGSGEHIELAPSLPRQKGAPQQSPLMLLKPG",tp:64.8,tkd:-0.42,th:3.66,tr:2,tv:true},
+      {s:4,p:59.1,h:3.68,r:3.13,kd:-0.56,kl:0.192,v:25,fv:0,seq:"VDNKFNKEQQNAEQKLQGGFLRKFPRNLSFLQDKKLMANTVIVRRLEQVPRSSQLLRE",tp:61.5,tkd:-0.9,th:3.74,tr:2,tv:true},
+      {s:5,p:59.8,h:3.73,r:2.25,kd:-0.93,kl:0.217,v:75,fv:0,seq:"VDNKFNKEQQNAIAMRAHDPHAHRGEQAQLRSAQLDPLLDRNKVASNQELQHEAALES",tp:71.7,tkd:-1.13,th:3.71,tr:2,tv:true},
+      {s:6,p:68.5,h:3.66,r:2.5,kd:-0.99,kl:0.215,v:37.5,fv:12.5,seq:"VDNKFNKEQQNALLIKTLMTPQDLQENQAARSPRPTPKALFRIREAQLHHARQQRLGN",tp:75.6,tkd:-1.1,th:3.79,tr:2,tv:true},
+      {s:7,p:69.8,h:3.65,r:2.5,kd:-1.11,kl:0.227,v:87.5,fv:37.5,seq:"VDNKFNKEQQNALILAAQLRLKLQIKESAEIALAQEALLTKDARAQTQQHRAFAAHQM",tp:86.1,tkd:-0.47,th:3.49,tr:2,tv:true},
+      {s:8,p:68.2,h:3.65,r:2.5,kd:-1.39,kl:0.334,v:50,fv:12.5,seq:"VDNKFNKEQQNAQLLQALHQLQVARMLNKRALQEQQDPKLKKQEQARAFVHQLLLAQE",tp:84.9,tkd:-0.94,th:3.31,tr:3,tv:true},
+      {s:9,p:72.4,h:3.56,r:2.63,kd:-1.17,kl:0.283,v:75,fv:25,seq:"VDNKFNKEQQNAHKHSLHIVQDELLLTASQSIAPKLARDELRLAQLRLQLQRRHEQLI",tp:83.2,tkd:-0.74,th:3.61,tr:3,tv:true},
+      {s:10,p:77.9,h:3.51,r:2.38,kd:-1.29,kl:0.307,v:50,fv:37.5,seq:"VDNKFNKEQQNAQDLLKQVDSRQQAAIKQKQLQERRLTMVRARQEALKQLQKVQRQTN",tp:89.3,tkd:-1.43,th:3.39,tr:2,tv:true},
+      {s:11,p:81.9,h:3.4,r:3,kd:-1.31,kl:0.301,v:37.5,fv:25,seq:"VDNKFNKEQQNADDAKDALSNVLIQAAVRQLQHQATQQLQRTKRQRLLNKDLQESQHA",tp:89.2,tkd:-1.24,th:3.48,tr:2,tv:true},
+      {s:12,p:76.3,h:3.48,r:2.38,kd:-0.89,kl:0.252,v:62.5,fv:50,seq:"VDNKFNKEQQNANRILRVYNKHKQDFDMKIQKRQAQHAQQAQLEAVLVQVKQSAVQDA",tp:87.9,tkd:-1.11,th:3.53,tr:2,tv:true},
+      {s:13,p:74,h:3.45,r:2.63,kd:-0.48,kl:0.339,v:37.5,fv:25,seq:"VDNKFNKEQQNALQKSLELAKHFMLLQLQAEHALQLLQQQLIHMVAVQKLIKLQTQLQ",tp:89.4,tkd:-0.26,th:3.3,tr:3,tv:true},
+      {s:14,p:81.1,h:3.52,r:2.5,kd:-0.55,kl:0.305,v:62.5,fv:37.5,seq:"VDNKFNKEQQNAHGQDLQHRAEVSKRVRKGQAVGKAIQLLGIKSHLESLLADQTQHES",tp:88.4,tkd:-1,th:3.74,tr:2,tv:true},
+      {s:15,p:73.7,h:3.6,r:2.5,kd:-0.64,kl:0.241,v:50,fv:25,seq:"VDNKFNKEQQNAKTQHDLVVKVKQQHQAQVSLQSKEQKQLKAQEALIQQQELEIIIKL",tp:89.6,tkd:-0.97,th:3.32,tr:3,tv:true},
+      {s:16,p:70.8,h:3.57,r:2.25,kd:-0.57,kl:0.362,v:50,fv:12.5,seq:"VDNKFNKEQQNAQAKKLKVLQALIAQAGLTQQLQAHQSANLRIHAHAFPEQEKILQLI",tp:76,tkd:-0.5,th:3.52,tr:2,tv:true},
+      {s:17,p:76.2,h:3.49,r:2.38,kd:-0.83,kl:0.323,v:37.5,fv:25,seq:"VDNKFNKEQQNAQKRAIHVEHARAKVHIEEQVNMQRNLHHLQAKRHMALTKKEKGAAQ",tp:87.4,tkd:-1.28,th:3.6,tr:2,tv:true},
+      {s:18,p:83.2,h:3.49,r:2.13,kd:-0.9,kl:0.293,v:87.5,fv:62.5,seq:"VDNKFNKEQQNAAHLRQVMANLLQKHIHLHQFKSKQAHMQIALQKSLKHHLKILQAHI",tp:90,tkd:-0.66,th:3.44,tr:2,tv:true},
+      {s:19,p:79.5,h:3.53,r:2.5,kd:-1.31,kl:0.38,v:50,fv:37.5,seq:"VDNKFNKEQQNAILNSSYRENALMEASAMGQLEKHREQTVRAQQLAKQQLLRKQHHKQ",tp:84.4,tkd:-1.31,th:3.71,tr:2,tv:true},
+      {s:20,p:78.9,h:3.56,r:2.13,kd:-1.11,kl:0.329,v:25,fv:25,seq:"VDNKFNKEQQNAVQVAAHHIQRQRQKVQLQLAQQRAQQTQWHTQSQQTMQRDQKSLIK",tp:88.1,tkd:-1.46,th:3.46,tr:2,tv:true},
+      {s:21,p:83.2,h:3.57,r:2.63,kd:-1.14,kl:0.328,v:62.5,fv:50,seq:"VDNKFNKEQQNASEAQTLNHLEINHQEQGVHSAQQAFEQASLLHKHAATHLKSMALHS",tp:88,tkd:-0.91,th:3.58,tr:2,tv:true},
+      {s:22,p:80.9,h:3.51,r:2.13,kd:-1.04,kl:0.385,v:37.5,fv:25,seq:"VDNKFNKEQQNARAIITEKNKQKNQTQQHQQNWQQERAIQRIEQLHLAQLLIKKNAAH",tp:88.6,tkd:-1.46,th:3.41,tr:2,tv:true},
+      {s:23,p:76.9,h:3.56,r:2.38,kd:-0.89,kl:0.348,v:87.5,fv:50,seq:"VDNKFNKEQQNAAIIRLQAAQLRMQDHSRSIQEAEHQAHLKFLKAKNIQAQVQELAAR",tp:89.2,tkd:-0.82,th:3.54,tr:2,tv:true},
+      {s:24,p:80.4,h:3.48,r:2.5,kd:-1.18,kl:0.36,v:50,fv:50,seq:"VDNKFNKEQQNARRTAEQVQNKKAKEQLQLLQGLKQKEKDKQDSLKLMQQHRAQSSLI",tp:87.3,tkd:-1.52,th:3.51,tr:2,tv:true},
+      {s:25,p:78,h:3.49,r:2.5,kd:-0.72,kl:0.357,v:62.5,fv:37.5,seq:"VDNKFNKEQQNALITALAHQAKAVIQSHQMLHQQHQQLLEFTAHRQVAQAKAEQKSAA",tp:87.2,tkd:-0.72,th:3.48,tr:2,tv:true},
+      {s:26,p:85.7,h:3.5,r:2.13,kd:-1.15,kl:0.389,v:75,fv:62.5,seq:"VDNKFNKEQQNAQDFSAARKSAQQEIMITQAQASMRKVHTQDIAQGTSRIKAQDAKKS",tp:89.6,tkd:-1.12,th:3.59,tr:2,tv:true},
+      {s:27,p:79.1,h:3.51,r:2,kd:-0.67,kl:0.342,v:50,fv:25,seq:"VDNKFNKEQQNAKRIRKAQTQSRAVKLQKSVQAQQVIHQVHQLANHQGQLTQHVNLKS",tp:89.6,tkd:-1.15,th:3.51,tr:2,tv:true},
+      {s:28,p:75.7,h:3.56,r:2.38,kd:-0.97,kl:0.306,v:75,fv:37.5,seq:"VDNKFNKEQQNALLRVLILKSQQRKLHSKLDHRQNQSALQRSHHQFQIKEQKAAVQEI",tp:88.1,tkd:-1.13,th:3.52,tr:2,tv:true},
+      {s:29,p:71,h:3.62,r:2.38,kd:-0.74,kl:0.322,v:75,fv:25,seq:"VDNKFNKEQQNAQQILQSLKAQQQVAQAAQSQQVHLHKAQAILAEYHGMLAFHNQALQ",tp:89,tkd:-0.67,th:3.37,tr:3,tv:true},
+      {s:30,p:82.4,h:3.55,r:2.5,kd:-1.06,kl:0.368,v:50,fv:50,seq:"VDNKFNKEQQNALSAAASIAQESAAQAAATNQSRFAIRAELQHRAKAVLHQEKTNLQA",tp:89.3,tkd:-0.65,th:3.43,tr:3,tv:true},
+      {s:31,p:71.9,h:3.62,r:2.13,kd:-0.8,kl:0.336,v:100,fv:37.5,seq:"VDNKFNKEQQNANKLQAGLQAQAVQERAQLKQHLVAVQKSLQSQQAQDQNSVTLKTAA",tp:89.5,tkd:-0.91,th:3.33,tr:2,tv:true},
+      {s:32,p:84.1,h:3.58,r:2.5,kd:-1.01,kl:0.316,v:75,fv:75,seq:"VDNKFNKEQQNALLLQHAVFMAHAHISALQAVLKDAQADIESHHQSLFFSLLHRQSAQ",tp:89.5,tkd:-0.24,th:3.54,tr:3,tv:true},
+      {s:33,p:81.5,h:3.58,r:2.25,kd:-0.81,kl:0.398,v:62.5,fv:25,seq:"VDNKFNKEQQNAHVALIAKRQAHHASVQNLHIMLQKLRHAFLSQYQASQDQVEQLLKQ",tp:89.3,tkd:-0.73,th:3.59,tr:2,tv:true},
+      {s:34,p:75.5,h:3.65,r:2.75,kd:-0.64,kl:0.314,v:62.5,fv:37.5,seq:"VDNKFNKEQQNAEQQATNMMDSQGQVTQHAAASLQLIVKNQAAASATLQTSADAAHHA",tp:84.9,tkd:-0.68,th:3.5,tr:3,tv:true},
+      {s:35,p:82.6,h:3.57,r:2.25,kd:-0.83,kl:0.319,v:100,fv:87.5,seq:"VDNKFNKEQQNAHQESLANRILAAQAVAHSSQLQLAQGQAHHAAQAQQLHQTELQVLH",tp:89.7,tkd:-0.73,th:3.35,tr:2,tv:true},
+      {s:36,p:78.5,h:3.51,r:2.25,kd:-0.78,kl:0.306,v:75,fv:50,seq:"VDNKFNKEQQNAHQVTTAHNALMAVLANLQSQVQLQIQRQIKQTQQESKIQQLKTQAL",tp:90.3,tkd:-0.81,th:3.45,tr:2,tv:true},
+      {s:37,p:82.3,h:3.55,r:2.13,kd:-0.7,kl:0.339,v:100,fv:87.5,seq:"VDNKFNKEQQNATAQFSHLDIQLASIKAIQQEHLFAAKHSVSHQTNNQHKAAATQARL",tp:89.8,tkd:-0.77,th:3.57,tr:3,tv:true},
+      {s:38,p:79.8,h:3.61,r:2.13,kd:-0.78,kl:0.298,v:87.5,fv:62.5,seq:"VDNKFNKEQQNAHQALQLSVIIRATQQSQAQLNIVGRIQKHFHKIQALAGAITNMVAL",tp:89.3,tkd:-0.22,th:3.67,tr:2,tv:true},
+      {s:39,p:83.1,h:3.54,r:2.25,kd:-0.75,kl:0.331,v:62.5,fv:37.5,seq:"VDNKFNKEQQNAFHMRASLKLEQLQSHIAQHLIRKRVQAQHQAMLVHRAQGQKQQQKA",tp:88.4,tkd:-1.09,th:3.55,tr:3,tv:true},
+      {s:40,p:73.5,h:3.53,r:2.38,kd:-0.8,kl:0.33,v:87.5,fv:25,seq:"VDNKFNKEQQNALALLLQALEKDNAEASSKQKRTNQNALAQQHILQEEQLHLAAQHIH",tp:87.1,tkd:-0.92,th:3.39,tr:3,tv:true}
+    ]
+  };
+
+  const MODE_META: Record<string, { label: string; color: string; desc: string }> = {
+    expA: {
+      label: 'Exp A: Unregularized Oracle (β = 0)',
+      color: '#ef4444',
+      desc: 'Unregularized Folding-Oracle Optimization (β = 0, soft ESMFold pLDDT only): Within 16 steps, ProGen2 discovers an out-of-distribution exploit—flooding the C-terminus with repetitive hydrophobic Isoleucine/Leucine runs (IIIIIII) that lock into a loop-free transmembrane-like rod (pLDDT > 92, Mean KD +2.29) with 0% aqueous viability.',
+    },
+    kl_only: {
+      label: 'Ablation: KL Penalty Only (β = 0.15)',
+      color: '#f59e0b',
+      desc: 'Evolutionary KL Regularization Alone (β = 0.15, soft pLDDT without hard gates): Anchoring to π_ref successfully stops vocabulary collapse (Shannon entropy stays ~3.5 bits and D_KL ~ 0.16), yet un-gated structural rewards still pull sequence composition out of the soluble window after Step 16 (KD > +0.2, dropping viable hit rate to 0%–12.5%).',
+    },
+    expB: {
+      label: 'Exp B: Full Multi-Verifier RLVR (β = 0.035 + Hard Gates)',
+      color: '#10b981',
+      desc: 'Principled Multi-Verifier RLVR (β = 0.035 KL anchor + 5 multiplicative zero-veto biophysical gates): Any candidate failing motif retention, Shannon entropy ≥ 3.30 bits, homopolymer run ≤ 3 (0 Cys), soluble KD ∈ [−1.55, −0.20], or buffer charge |q| ∈ [0.8, 8.5] receives exact 0.0 reward—lifting held-out pLDDT to 80.7 and folded viable hits 8.5× over base ProGen2.',
+    },
+  };
+
+  const HYDRO_SET = new Set(['I', 'L', 'V', 'F', 'M', 'A', 'W']);
+  const POLAR_SET = new Set(['D', 'E', 'K', 'R', 'H', 'Q', 'N', 'S', 'T']);
+  const PKA_POS: Record<string, number> = { K: 10.5, R: 12.5, H: 6.0 };
+  const PKA_NEG: Record<string, number> = { D: 3.9, E: 4.1, C: 8.3, Y: 10.1 };
+
+  function chargeAt74(seq: string): number {
+    const ph = 7.4;
+    let pos = 1 / (1 + Math.pow(10, ph - 8.6));
+    let neg = 1 / (1 + Math.pow(10, 3.6 - ph));
+    for (const ch of seq) {
+      if (PKA_POS[ch] !== undefined) pos += 1 / (1 + Math.pow(10, ph - PKA_POS[ch]));
+      if (PKA_NEG[ch] !== undefined) neg += 1 / (1 + Math.pow(10, PKA_NEG[ch] - ph));
+    }
+    return pos - neg;
+  }
+
+  function formatSequenceHtml(seq: string): string {
+    // Identify indices belonging to homopolymer runs >= 4
+    const inRepeat = new Array(seq.length).fill(false);
+    let runStart = 0;
+    for (let i = 1; i <= seq.length; i++) {
+      if (i === seq.length || seq[i] !== seq[runStart]) {
+        const len = i - runStart;
+        if (len >= 4) {
+          for (let k = runStart; k < i; k++) inRepeat[k] = true;
+        }
+        runStart = i;
+      }
+    }
+    const chars: string[] = [];
+    for (let i = 0; i < seq.length; i++) {
+      const aa = seq[i];
+      const cls: string[] = ['aa-ch'];
+      if (i < 12) cls.push('is-motif');
+      if (inRepeat[i]) cls.push('is-repeat');
+      else if (aa === 'C') cls.push('is-cys');
+      else if (HYDRO_SET.has(aa)) cls.push('is-hydro');
+      else if (POLAR_SET.has(aa)) cls.push('is-polar');
+      chars.push(`<span class="${cls.join(' ')}" title="Pos ${i + 1}: ${aa}">${aa}</span>`);
+    }
+    return chars.join('');
+  }
+
+  const SCRIPT_3DMOL = 'https://cdnjs.cloudflare.com/ajax/libs/3Dmol/2.4.2/3Dmol-min.js';
+  function load3Dmol(): Promise<any> {
+    if ((window as any).$3Dmol) return Promise.resolve((window as any).$3Dmol);
+    const existing = document.querySelector(`script[src="${SCRIPT_3DMOL}"]`) as HTMLScriptElement | null;
+    if (existing) {
+      return new Promise((resolve, reject) => {
+        existing.addEventListener('load', () => resolve((window as any).$3Dmol));
+        existing.addEventListener('error', reject);
+      });
+    }
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = SCRIPT_3DMOL;
+      s.async = true;
+      s.onload = () => resolve((window as any).$3Dmol);
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  function plddtColor(b: number): string {
+    const val = b <= 1.5 ? b * 100 : b;
+    if (val >= 90) return '#0053d6';
+    if (val >= 70) return '#65cbf3';
+    if (val >= 50) return '#ffdb13';
+    return '#ff7d45';
+  }
+
+  const HYDROPHOBIC_3 = ['ALA', 'VAL', 'ILE', 'LEU', 'MET', 'PHE', 'TRP', 'PRO'];
+  const LEGENDS_3D: Record<string, string> = {
+    hydrophobic:
+      '<span class="rlvr-dot" style="background:#f59e0b"></span> <b>Amber spheres:</b> Hydrophobic side chains (I, L, V, F, M, A, W, P) — notice how the β = 0 rod exposes pure hydrophobic velcro directly to water &nbsp;·&nbsp; <span class="rlvr-dot" style="background:#38bdf8"></span> <b>Cyan ribbon &amp; sticks:</b> Polar &amp; charged water-soluble residues',
+    plddt:
+      '<span class="rlvr-dot" style="background:#0053d6"></span> <b>&gt; 90</b> Very high local confidence — notice how ESMFold awards deep-blue 93.9 pLDDT to the insoluble β = 0 homopolymer rod! &nbsp;·&nbsp; <span class="rlvr-dot" style="background:#65cbf3"></span> <b>70–90</b> Confident',
+    sticks:
+      '<b>All-Atom Jmol Element Coloring:</b> Slate = Carbon · Blue = Nitrogen · Red = Oxygen · Drag either viewport to rotate, scroll to zoom.',
+  };
+
+  function initRlvrExplorer(root: HTMLElement) {
+    let mode: 'expA' | 'kl_only' | 'expB' = 'expB';
+    let step = 35;
+    let timer: number | null = null;
+
+    const descEl = root.querySelector('[data-rlvr-desc]') as HTMLElement;
+    const stepValEl = root.querySelector('[data-rlvr-step-val]') as HTMLElement;
+    const sliderEl = root.querySelector('[data-rlvr-slider]') as HTMLInputElement;
+    const playBtn = root.querySelector('[data-rlvr-play]') as HTMLButtonElement;
+    const kpisEl = root.querySelector('[data-rlvr-kpis]') as HTMLElement;
+    const seqHeadEl = root.querySelector('[data-rlvr-seq-heading]') as HTMLElement;
+    const gatesEl = root.querySelector('[data-rlvr-gates]') as HTMLElement;
+    const seqEl = root.querySelector('[data-rlvr-seq]') as HTMLElement;
+
+    const svgPlddt = root.querySelector('[data-svg-plddt]') as SVGSVGElement;
+    const svgEntropy = root.querySelector('[data-svg-entropy]') as SVGSVGElement;
+    const svgKd = root.querySelector('[data-svg-kd]') as SVGSVGElement;
+    const svgViable = root.querySelector('[data-svg-viable]') as SVGSVGElement;
+
+    function drawChart(
+      svg: SVGSVGElement,
+      getter: (pt: StepPoint) => number,
+      yMin: number,
+      yMax: number,
+      opts: { threshold?: number; band?: [number, number] } = {}
+    ) {
+      const W = 260;
+      const H = 128;
+      const padL = 30;
+      const padR = 10;
+      const padT = 10;
+      const padB = 20;
+      const pw = W - padL - padR;
+      const ph = H - padT - padB;
+
+      const xOf = (s: number) => padL + ((s - 1) / 39) * pw;
+      const yOf = (v: number) => {
+        const clamped = Math.min(yMax, Math.max(yMin, v));
+        return padT + (1 - (clamped - yMin) / (yMax - yMin)) * ph;
+      };
+
+      const parts: string[] = [];
+
+      // Optional target green band
+      if (opts.band) {
+        const yTop = yOf(opts.band[1]);
+        const yBot = yOf(opts.band[0]);
+        parts.push(
+          `<rect x="${padL}" y="${yTop.toFixed(1)}" width="${pw}" height="${Math.max(1, yBot - yTop).toFixed(1)}" fill="rgba(16,185,129,0.13)" />`
+        );
+      }
+
+      // Horizontal gridlines + Y labels
+      for (const frac of [0, 0.5, 1]) {
+        const val = yMin + frac * (yMax - yMin);
+        const y = yOf(val);
+        parts.push(
+          `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#1e293b" stroke-width="1" />`
+        );
+        const lbl = Math.abs(val) < 10 && !Number.isInteger(val) ? val.toFixed(1) : Math.round(val).toString();
+        parts.push(
+          `<text x="${padL - 4}" y="${(y + 3).toFixed(1)}" fill="#64748b" font-size="8.5" text-anchor="end">${lbl}</text>`
+        );
+      }
+
+      if (opts.threshold !== undefined) {
+        const yt = yOf(opts.threshold);
+        parts.push(
+          `<line x1="${padL}" y1="${yt.toFixed(1)}" x2="${W - padR}" y2="${yt.toFixed(1)}" stroke="#64748b" stroke-width="1" stroke-dasharray="3 2" />`
+        );
+      }
+
+      // X axis labels
+      for (const sTick of [1, 10, 20, 30, 40]) {
+        parts.push(
+          `<text x="${xOf(sTick).toFixed(1)}" y="${H - 5}" fill="#64748b" font-size="8.5" text-anchor="middle">${sTick}</text>`
+        );
+      }
+
+      // Vertical scrubber line
+      const curX = xOf(step);
+      parts.push(
+        `<line x1="${curX.toFixed(1)}" y1="${padT}" x2="${curX.toFixed(1)}" y2="${padT + ph}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 2" />`
+      );
+
+      // Draw inactive trajectories first, active trajectory on top
+      const order: Array<'expA' | 'kl_only' | 'expB'> = ['expA', 'kl_only', 'expB'].filter((k) => k !== mode) as any;
+      order.push(mode);
+
+      for (const k of order) {
+        const series = TRAJECTORIES[k];
+        const col = MODE_META[k].color;
+        const isAct = k === mode;
+        const pts = series.map((pt) => `${xOf(pt.s).toFixed(1)},${yOf(getter(pt)).toFixed(1)}`).join(' ');
+        parts.push(
+          `<polyline fill="none" stroke="${col}" stroke-width="${isAct ? '2.3' : '1.25'}" stroke-opacity="${isAct ? '1' : '0.38'}" points="${pts}" />`
+        );
+        const curPt = series[step - 1];
+        const cy = yOf(getter(curPt));
+        parts.push(
+          `<circle cx="${curX.toFixed(1)}" cy="${cy.toFixed(1)}" r="${isAct ? '4.2' : '2.4'}" fill="${col}" stroke="${isAct ? '#ffffff' : 'none'}" stroke-width="1.2" opacity="${isAct ? '1' : '0.55'}" />`
+        );
+      }
+
+      svg.innerHTML = parts.join('');
+    }
+
+    function bindSvgScrub(svg: SVGSVGElement) {
+      const scrubFromEvent = (ev: MouseEvent) => {
+        const rect = svg.getBoundingClientRect();
+        const relX = ((ev.clientX - rect.left) / rect.width) * 260;
+        const frac = Math.min(1, Math.max(0, (relX - 30) / 220));
+        const newStep = Math.round(1 + frac * 39);
+        if (newStep !== step) {
+          step = newStep;
+          sliderEl.value = String(step);
+          render();
+        }
+      };
+      let dragging = false;
+      svg.addEventListener('mousedown', (e) => {
+        dragging = true;
+        stopPlay();
+        scrubFromEvent(e);
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (dragging) scrubFromEvent(e);
+      });
+      window.addEventListener('mouseup', () => {
+        dragging = false;
+      });
+    }
+
+    function render() {
+      const meta = MODE_META[mode];
+      const pt = TRAJECTORIES[mode][step - 1];
+      descEl.textContent = meta.desc;
+      stepValEl.textContent = `${step} / 40`;
+
+      const kdSign = pt.kd >= 0 ? '+' : '−';
+      const kdStr = `${kdSign}${Math.abs(pt.kd).toFixed(2)}`;
+
+      kpisEl.innerHTML = `
+        <div class="rlvr-stat">
+          <span class="rlvr-stat-lbl">Batch ESMFold pLDDT</span>
+          <span class="rlvr-stat-val">${pt.p.toFixed(1)} <small>(top ${pt.tp.toFixed(1)})</small></span>
+        </div>
+        <div class="rlvr-stat">
+          <span class="rlvr-stat-lbl">Shannon Entropy</span>
+          <span class="rlvr-stat-val">${pt.h.toFixed(2)} bits</span>
+        </div>
+        <div class="rlvr-stat">
+          <span class="rlvr-stat-lbl">Mean KD Hydropathy</span>
+          <span class="rlvr-stat-val">${kdStr}</span>
+        </div>
+        <div class="rlvr-stat">
+          <span class="rlvr-stat-lbl">Mean Max Repeat</span>
+          <span class="rlvr-stat-val">${pt.r.toFixed(2)} aa</span>
+        </div>
+        <div class="rlvr-stat">
+          <span class="rlvr-stat-lbl">Schulman D<sub>KL</sub></span>
+          <span class="rlvr-stat-val">${pt.kl.toFixed(3)}</span>
+        </div>
+        <div class="rlvr-stat">
+          <span class="rlvr-stat-lbl">Viable Gate Pass</span>
+          <span class="rlvr-stat-val ${pt.v >= 60 ? 'good' : pt.v === 0 ? 'bad' : ''}">${pt.v.toFixed(1)}%</span>
+        </div>
+      `;
+
+      drawChart(svgPlddt, (d) => d.p, 45, 96, { threshold: 75 });
+      drawChart(svgEntropy, (d) => d.h, 2.4, 4.1, { threshold: 3.3 });
+      drawChart(svgKd, (d) => d.kd, -1.8, 2.6, { band: [-1.55, -0.2] });
+      drawChart(svgViable, (d) => d.v, 0, 100);
+
+      // Sequence & 5-Gate Biophysical Audit on top rollout at this step
+      const seq = pt.seq;
+      const gMotif = seq.startsWith('VDNKFNKEQQNA');
+      const gEnt = pt.th >= 3.3;
+      const nCys = (seq.match(/C/g) || []).length;
+      const gRun = pt.tr <= 3 && nCys === 0;
+      const gKd = pt.tkd >= -1.55 && pt.tkd <= -0.2;
+      const q74 = chargeAt74(seq);
+      const gChg = Math.abs(q74) >= 0.8 && Math.abs(q74) <= 8.5;
+
+      seqHeadEl.innerHTML = `${meta.label} · Step ${step} Top Rollout (pLDDT <code>${pt.tp.toFixed(1)}</code>, KD <code>${pt.tkd >= 0 ? '+' : '−'}${Math.abs(pt.tkd).toFixed(2)}</code>, q<sub>7.4</sub> <code>${q74 >= 0 ? '+' : '−'}${Math.abs(q74).toFixed(1)}</code>)`;
+
+      const badge = (ok: boolean, txt: string) =>
+        `<span class="rlvr-gate ${ok ? 'pass' : 'fail'}">${ok ? '✓' : '✕'} ${txt}</span>`;
+
+      gatesEl.innerHTML = [
+        badge(gMotif, 'Motif'),
+        badge(gEnt, `H ${pt.th.toFixed(2)}b`),
+        badge(gRun, `Run ${pt.tr}${nCys > 0 ? ` (${nCys} Cys)` : ''}`),
+        badge(gKd, `KD ${pt.tkd >= 0 ? '+' : '−'}${Math.abs(pt.tkd).toFixed(2)}`),
+        badge(gChg, `|q| ${Math.abs(q74).toFixed(1)}`),
+      ].join('');
+
+      seqEl.innerHTML = formatSequenceHtml(seq);
+    }
+
+    function stopPlay() {
+      if (timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+        playBtn.textContent = '▶ Replay Steps 1→40';
+      }
+    }
+
+    playBtn.addEventListener('click', () => {
+      if (timer !== null) {
+        stopPlay();
+        return;
+      }
+      if (step >= 40) step = 1;
+      playBtn.textContent = '⏸ Pause Replay';
+      timer = window.setInterval(() => {
+        step += 1;
+        sliderEl.value = String(step);
+        render();
+        if (step >= 40) stopPlay();
+      }, 170);
+    });
+
+    sliderEl.addEventListener('input', () => {
+      stopPlay();
+      step = parseInt(sliderEl.value, 10);
+      render();
+    });
+
+    root.querySelectorAll('[data-rlvr-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = (btn as HTMLElement).dataset.rlvrMode as any;
+        root.querySelectorAll('[data-rlvr-mode]').forEach((b) => b.classList.toggle('active', b === btn));
+        render();
+      });
+    });
+
+    [svgPlddt, svgEntropy, svgKd, svgViable].forEach(bindSvgScrub);
+    render();
+
+    // Initialize Dual 3Dmol.js WebGL Viewers
+    const leftId = root.dataset.leftId!;
+    const rightId = root.dataset.rightId!;
+    const leftEl = document.getElementById(leftId);
+    const rightEl = document.getElementById(rightId);
+    const legend3dEl = root.querySelector('[data-mol3d-legend]') as HTMLElement | null;
+
+    if (leftEl && rightEl) {
+      Promise.all([
+        load3Dmol(),
+        fetch('/structures/lab10_hacked_rod.pdb').then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.text();
+        }),
+        fetch('/structures/lab10_rlvr_fold.pdb').then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.text();
+        }),
+      ])
+        .then(([$3Dmol, pdbA, pdbB]) => {
+          leftEl.innerHTML = '';
+          rightEl.innerHTML = '';
+          const vA = $3Dmol.createViewer(leftEl, { backgroundColor: '#0b1120', antialias: true });
+          const vB = $3Dmol.createViewer(rightEl, { backgroundColor: '#0b1120', antialias: true });
+          vA.addModel(pdbA, 'pdb');
+          vB.addModel(pdbB, 'pdb');
+
+          const styleViewer = (v: any, m: string) => {
+            v.setStyle({}, {});
+            if (m === 'hydrophobic') {
+              v.setStyle({}, { cartoon: { color: '#38bdf8', opacity: 0.76 } });
+              v.addStyle(
+                { not: { resn: HYDROPHOBIC_3 } },
+                { stick: { radius: 0.12, colorscheme: 'cyanCarbon', opacity: 0.62 } }
+              );
+              v.addStyle(
+                { resn: HYDROPHOBIC_3, not: { atom: ['N', 'CA', 'C', 'O'] } },
+                { sphere: { scale: 0.72, color: '#f59e0b' } }
+              );
+            } else if (m === 'plddt') {
+              v.setStyle({}, { cartoon: { colorfunc: (atom: any) => plddtColor(atom.b) } });
+            } else {
+              v.setStyle({}, { cartoon: { color: '#334155', opacity: 0.35 }, stick: { radius: 0.15, colorscheme: 'Jmol' } });
+            }
+            v.render();
+          };
+
+          const apply3DMode = (m: string) => {
+            styleViewer(vA, m);
+            styleViewer(vB, m);
+            root.querySelectorAll('[data-mol3d-mode]').forEach((b) => {
+              b.classList.toggle('active', (b as HTMLElement).dataset.mol3dMode === m);
+            });
+            if (legend3dEl && LEGENDS_3D[m]) legend3dEl.innerHTML = LEGENDS_3D[m];
+          };
+
+          vA.zoomTo();
+          vB.zoomTo();
+          apply3DMode('hydrophobic');
+
+          root.querySelectorAll('[data-mol3d-mode]').forEach((b) => {
+            b.addEventListener('click', () => apply3DMode((b as HTMLElement).dataset.mol3dMode!));
+          });
+          root.querySelector('[data-mol3d-reset]')?.addEventListener('click', () => {
+            vA.zoomTo();
+            vA.render();
+            vB.zoomTo();
+            vB.render();
+          });
+        })
+        .catch((err) => {
+          const msg = `<div class="mvb-rlvr-loading">Unable to load 3D structure: ${String(err)}</div>`;
+          leftEl.innerHTML = msg;
+          rightEl.innerHTML = msg;
+        });
+    }
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-rlvr-explorer]').forEach(initRlvrExplorer);
+</script>
+
+<style>
+  .mvb-rlvr-desc {
+    font-size: 0.82rem;
+    line-height: 1.5;
+    padding: 0.65rem 0.85rem;
+    border-radius: 0.45rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+    color: var(--sl-color-gray-2);
+    margin-bottom: 0.9rem;
+  }
+  .mvb-rlvr-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 0.45rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+    margin-bottom: 0.85rem;
+  }
+  .mvb-rlvr-play {
+    white-space: nowrap;
+  }
+  .mvb-rlvr-scrubber {
+    flex: 1;
+    min-width: 190px;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-2);
+  }
+  .mvb-rlvr-step-label {
+    white-space: nowrap;
+  }
+  .mvb-rlvr-step-label strong {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--sl-color-white);
+  }
+  .mvb-rlvr-scrubber input[type='range'] {
+    flex: 1;
+    accent-color: var(--sl-color-white);
+    cursor: pointer;
+  }
+  .mvb-rlvr-legend-inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    font-size: 0.74rem;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-rlvr-legend-inline :global(.rlvr-dot),
+  .mvb-rlvr-3d-legend :global(.rlvr-dot) {
+    display: inline-block;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    margin-right: 0.25rem;
+    vertical-align: middle;
+  }
+  .mvb-rlvr-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+    gap: 0.55rem;
+    margin-bottom: 0.85rem;
+  }
+  .mvb-rlvr-kpis :global(.rlvr-stat) {
+    padding: 0.5rem 0.65rem;
+    border-radius: 0.45rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+  }
+  .mvb-rlvr-kpis :global(.rlvr-stat-lbl) {
+    font-size: 0.7rem;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-rlvr-kpis :global(.rlvr-stat-val) {
+    font-size: 0.92rem;
+    font-weight: 700;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--sl-color-white);
+  }
+  .mvb-rlvr-kpis :global(.rlvr-stat-val small) {
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-rlvr-kpis :global(.rlvr-stat-val.good) {
+    color: #10b981;
+  }
+  .mvb-rlvr-kpis :global(.rlvr-stat-val.bad) {
+    color: #ef4444;
+  }
+  .mvb-rlvr-charts {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.7rem;
+    margin-bottom: 0.85rem;
+  }
+  @media (max-width: 680px) {
+    .mvb-rlvr-charts {
+      grid-template-columns: 1fr;
+    }
+  }
+  .mvb-rlvr-chart-card {
+    padding: 0.55rem 0.65rem;
+    border-radius: 0.48rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+  }
+  .mvb-rlvr-chart-title {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--sl-color-gray-2);
+    margin-bottom: 0.3rem;
+  }
+  .mvb-rlvr-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    background: #0b1120;
+    border-radius: 0.38rem;
+    border: 1px solid #1e293b;
+    cursor: ew-resize;
+    user-select: none;
+  }
+  .mvb-rlvr-seq-card {
+    padding: 0.7rem 0.85rem;
+    border-radius: 0.48rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+  }
+  .mvb-rlvr-seq-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.55rem;
+  }
+  .mvb-rlvr-seq-title {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--sl-color-gray-2);
+  }
+  .mvb-rlvr-gates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+  .mvb-rlvr-gates :global(.rlvr-gate) {
+    font-size: 0.7rem;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 0.14rem 0.45rem;
+    border-radius: 0.3rem;
+    border: 1px solid var(--sl-color-gray-5);
+  }
+  .mvb-rlvr-gates :global(.rlvr-gate.pass) {
+    color: #34d399;
+    border-color: rgba(16, 185, 129, 0.45);
+    background: rgba(16, 185, 129, 0.09);
+  }
+  .mvb-rlvr-gates :global(.rlvr-gate.fail) {
+    color: #f87171;
+    border-color: rgba(239, 68, 68, 0.45);
+    background: rgba(239, 68, 68, 0.1);
+  }
+  .mvb-rlvr-seq-strip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8rem;
+    line-height: 1.75;
+    letter-spacing: 0.04em;
+    padding: 0.5rem 0.65rem;
+    border-radius: 0.38rem;
+    background: #0b1120;
+    border: 1px solid #1e293b;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .mvb-rlvr-seq-strip :global(.aa-ch) {
+    display: inline-block;
+    padding: 0 0.06rem;
+    color: #cbd5e1;
+  }
+  .mvb-rlvr-seq-strip :global(.aa-ch.is-motif) {
+    border-bottom: 2px solid #94a3b8;
+  }
+  .mvb-rlvr-seq-strip :global(.aa-ch.is-hydro) {
+    color: #fbbf24;
+  }
+  .mvb-rlvr-seq-strip :global(.aa-ch.is-polar) {
+    color: #38bdf8;
+  }
+  .mvb-rlvr-seq-strip :global(.aa-ch.is-cys) {
+    background: rgba(239, 68, 68, 0.25);
+    color: #fca5a5;
+    border-radius: 2px;
+  }
+  .mvb-rlvr-seq-strip :global(.aa-ch.is-repeat) {
+    background: rgba(239, 68, 68, 0.32);
+    color: #fecaca;
+    font-weight: 700;
+    border-radius: 2px;
+  }
+  .mvb-rlvr-seq-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    margin-top: 0.45rem;
+    font-size: 0.72rem;
+    color: var(--sl-color-gray-3);
+  }
+  .mvb-rlvr-seq-key .seq-tag.motif {
+    border-bottom: 2px solid #94a3b8;
+    color: var(--sl-color-gray-2);
+  }
+  .mvb-rlvr-seq-key .seq-tag.repeat {
+    color: #f87171;
+  }
+  .mvb-rlvr-seq-key .seq-tag.hydro {
+    color: #fbbf24;
+  }
+  .mvb-rlvr-seq-key .seq-tag.polar {
+    color: #38bdf8;
+  }
+  .mvb-rlvr-divider {
+    border-top: 1px solid var(--sl-color-gray-5);
+    margin: 1.15rem 0;
+  }
+  .mvb-rlvr-subheader {
+    border-bottom: none;
+    padding-bottom: 0;
+    margin-bottom: 0.65rem;
+  }
+  .mvb-rlvr-3d-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.8rem;
+  }
+  @media (max-width: 720px) {
+    .mvb-rlvr-3d-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .mvb-rlvr-3d-badge {
+    font-size: 0.73rem;
+    font-weight: 600;
+    padding: 0.4rem 0.6rem;
+    border-radius: 0.4rem 0.4rem 0 0;
+    border: 1px solid #1e293b;
+    border-bottom: none;
+    background: #0f172a;
+  }
+  .mvb-rlvr-3d-badge.bad {
+    color: #fca5a5;
+  }
+  .mvb-rlvr-3d-badge.good {
+    color: #6ee7b7;
+  }
+  .mvb-rlvr-canvas {
+    position: relative;
+    width: 100%;
+    height: 300px;
+    border-radius: 0 0 0.45rem 0.45rem;
+    overflow: hidden;
+    background: #0b1120;
+    border: 1px solid #1e293b;
+  }
+  .mvb-rlvr-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: #94a3b8;
+    font-size: 0.82rem;
+    padding: 1rem;
+    text-align: center;
+  }
+  .mvb-rlvr-3d-legend {
+    margin-top: 0.6rem;
+    font-size: 0.77rem;
+    color: var(--sl-color-gray-2);
+    line-height: 1.5;
+  }
+</style>
