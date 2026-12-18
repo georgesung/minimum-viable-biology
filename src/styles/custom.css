@@ -1,14 +1,106 @@
-:root {
-  --sl-color-accent-low: #064e3b;
-  --sl-color-accent: #10b981;
-  --sl-color-accent-high: #a7f3d0;
-  --sl-content-width: 50rem;
+/* Pure neutral monochrome palette (georgesung.com aesthetic: black / zinc-gray / white) */
+:root,
+::backdrop {
+  --sl-color-white: #fafafa;
+  --sl-color-gray-1: #ebebeb;
+  --sl-color-gray-2: #d4d4d4;
+  --sl-color-gray-3: #8a8a8a;
+  --sl-color-gray-4: #525252;
+  --sl-color-gray-5: #262626;
+  --sl-color-gray-6: #141414;
+  --sl-color-black: #0a0a0a;
+
+  --sl-color-accent-low: #262626;
+  --sl-color-accent: #a3a3a3;
+  --sl-color-accent-high: #fafafa;
+  --sl-color-text-accent: #fafafa;
+
+  --sl-content-width: 52rem;
 }
 
-:root[data-theme='light'] {
-  --sl-color-accent-low: #d1fae5;
-  --sl-color-accent: #059669;
-  --sl-color-accent-high: #065f46;
+:root[data-theme='light'],
+[data-theme='light'] ::backdrop {
+  --sl-color-white: #09090b;
+  --sl-color-gray-1: #18181b;
+  --sl-color-gray-2: #27272a;
+  --sl-color-gray-3: #52525b;
+  --sl-color-gray-4: #a1a1aa;
+  --sl-color-gray-5: #e4e4e7;
+  --sl-color-gray-6: #f4f4f5;
+  --sl-color-gray-7: #fafafa;
+  --sl-color-black: #ffffff;
+
+  --sl-color-accent-low: #f4f4f5;
+  --sl-color-accent: #52525b;
+  --sl-color-accent-high: #09090b;
+  --sl-color-text-accent: #09090b;
+}
+
+/* Monochrome active states for left sidebar and right table of contents */
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover,
+.sidebar-content a[aria-current='page']:focus {
+  background-color: var(--sl-color-gray-5);
+  color: var(--sl-color-white);
+  font-weight: 600;
+}
+
+:root[data-theme='light'] .sidebar-content a[aria-current='page'],
+:root[data-theme='light'] .sidebar-content a[aria-current='page']:hover,
+:root[data-theme='light'] .sidebar-content a[aria-current='page']:focus {
+  background-color: var(--sl-color-gray-6);
+  color: var(--sl-color-white);
+}
+
+starlight-toc a[aria-current='true'],
+starlight-toc a[aria-current='true']:hover {
+  background-color: var(--sl-color-gray-5);
+  color: var(--sl-color-white);
+}
+
+:root[data-theme='light'] starlight-toc a[aria-current='true'],
+:root[data-theme='light'] starlight-toc a[aria-current='true']:hover {
+  background-color: var(--sl-color-gray-6);
+  color: var(--sl-color-white);
+}
+
+/* Prose links: crisp monochrome underline matching georgesung.com */
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: var(--sl-color-white);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--sl-color-gray-4);
+}
+
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+  text-decoration-color: var(--sl-color-white);
+}
+
+/* Keep short inline code spans intact across line wraps */
+.sl-markdown-content :is(p, li, td) code {
+  white-space: nowrap;
+}
+
+/* Keep tables and inline Colab SVG badges tidy */
+.sl-markdown-content table {
+  width: 100%;
+  font-size: 0.9rem;
+}
+
+.sl-markdown-content table td,
+.sl-markdown-content table th {
+  vertical-align: top;
+}
+
+.sl-markdown-content table td:last-child {
+  white-space: nowrap;
+}
+
+.sl-markdown-content table td img {
+  display: inline-block;
+  vertical-align: middle;
+  min-width: 112px;
+  margin: 0;
 }
 
 /* Crisp KaTeX display spacing and horizontal overflow handling */
@@ -21,7 +113,7 @@
 /* Clean interactive lab / widget containers */
 .mvb-widget {
   border: 1px solid var(--sl-color-gray-5);
-  border-radius: 0.75rem;
+  border-radius: 0.65rem;
   background: var(--sl-color-bg-nav);
   padding: 1.25rem;
   margin: 1.5rem 0;
@@ -40,7 +132,7 @@
 
 .mvb-widget-title {
   font-weight: 700;
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   color: var(--sl-color-white);
   margin: 0;
 }
@@ -53,27 +145,24 @@
 
 .mvb-btn {
   appearance: none;
-  border: 1px solid var(--sl-color-gray-4);
+  border: 1px solid var(--sl-color-gray-5);
   background: var(--sl-color-black);
-  color: var(--sl-color-gray-1);
-  border-radius: 0.45rem;
+  color: var(--sl-color-gray-2);
+  border-radius: 0.4rem;
   padding: 0.32rem 0.7rem;
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
 .mvb-btn:hover {
-  border-color: var(--sl-color-accent);
+  border-color: var(--sl-color-gray-3);
+  color: var(--sl-color-white);
 }
 
 .mvb-btn.active {
-  background: var(--sl-color-accent);
-  border-color: var(--sl-color-accent);
-  color: #042f2e;
-}
-
-:root[data-theme='light'] .mvb-btn.active {
-  color: #ffffff;
+  background: var(--sl-color-white);
+  border-color: var(--sl-color-white);
+  color: var(--sl-color-black);
 }

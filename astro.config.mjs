@@ -10,9 +10,10 @@ const courseJsonLd = {
   description:
     'A code-first technical guide teaching molecular biology, biophysics, wet-lab assays, structural evaluation traps, co-folding, generative protein design, and RLVR post-training to AI/ML engineers.',
   url: 'https://bioai.georgesung.com',
+  isAccessibleForFree: true,
   author: {
     '@type': 'Person',
-    name: 'George Sung',
+    name: 'Jou-ching (George) Sung',
     url: 'https://georgesung.com',
   },
   educationalLevel: 'Advanced',
@@ -28,7 +29,10 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Minimum Viable Biology',
-      tagline: 'A Code-First Bio × AI Speedrun for Machine Learning Engineers',
+      tagline: 'Bio × AI Speedrun for Machine Learning Engineers',
+      logo: {
+        src: './src/assets/logo.svg',
+      },
       description:
         'Biology and Bio × AI for ML engineers: molecular physics, central dogma, MSAs, wet-lab assays, leakage traps, ESM-2, AlphaFold 3, Boltz-2, RFdiffusion, single-cell baselines, and GRPO/RLVR.',
       favicon: '/favicon.svg',
@@ -60,7 +64,7 @@ export default defineConfig({
           tag: 'meta',
           attrs: {
             name: 'author',
-            content: 'George Sung',
+            content: 'Jou-ching (George) Sung',
           },
         },
         {
@@ -72,42 +76,37 @@ export default defineConfig({
         },
       ],
       sidebar: [
+        { label: 'Overview', slug: 'index' },
         {
-          label: 'Start Here',
+          label: 'Part I — Molecular Foundations',
           items: [
-            { label: 'Overview & Roadmap', slug: 'index' },
-            { label: '0. Physical Scales & Modalities', slug: '00-scales-and-modalities' },
+            { label: 'Ch 0. Physical Scales & Modalities', slug: '00-scales-and-modalities' },
+            { label: 'Ch 1. Molecular Physics in Water', slug: '01-wetware-physics' },
+            { label: 'Ch 2. DNA, RNA & Gene Regulation', slug: '02-central-dogma' },
+            { label: 'Ch 3. Evolution, MSAs & Antibodies', slug: '03-evolution-and-msas' },
           ],
         },
         {
-          label: 'Part I: Molecular & Physical Foundations',
+          label: 'Part II — Wet-Lab & Eval Traps',
           items: [
-            { label: '1. Molecular Physics in Water', slug: '01-wetware-physics' },
-            { label: '2. DNA, RNA & Gene Regulation', slug: '02-central-dogma' },
-            { label: '3. Evolution, MSAs & Antibodies', slug: '03-evolution-and-msas' },
+            { label: 'Ch 4. Wet-Lab Assays & Data Formats', slug: '04-wetlab-io-and-formats' },
+            { label: 'Ch 5. 3D Structure & ML Eval Traps', slug: '05-3d-structures-and-eval-traps' },
           ],
         },
         {
-          label: 'Part II: Wet-Lab I/O & Eval Pitfalls',
+          label: 'Part III — Bio × AI Stack',
           items: [
-            { label: '4. Wet-Lab Assays & Data Formats', slug: '04-wetlab-io-and-formats' },
-            { label: '5. 3D Structure & ML Eval Traps', slug: '05-3d-structures-and-eval-traps' },
+            { label: 'Ch 6. Protein & Genomic LMs', slug: '06-bio-language-models' },
+            { label: 'Ch 7. Structure & All-Atom Co-Folding', slug: '07-cofolding-and-affinity' },
+            { label: 'Ch 8. Generative Biodesign & Screening', slug: '08-generative-biodesign' },
+            { label: 'Ch 9. Single-Cell Models & Baselines', slug: '09-virtual-cells' },
+            { label: 'Ch 10. RLVR, Reward Hacking & Agents', slug: '10-rlvr-and-bio-agents' },
           ],
         },
         {
-          label: 'Part III: The Bio × AI Architecture Stack',
+          label: 'Epilogue — Going Physical',
           items: [
-            { label: '6. Protein & Genomic LMs', slug: '06-bio-language-models' },
-            { label: '7. Structure & All-Atom Co-Folding', slug: '07-cofolding-and-affinity' },
-            { label: '8. Generative Biodesign & Screening', slug: '08-generative-biodesign' },
-            { label: '9. Single-Cell Models & Baselines', slug: '09-virtual-cells' },
-            { label: '10. RLVR, Reward Hacking & Agents', slug: '10-rlvr-and-bio-agents' },
-          ],
-        },
-        {
-          label: 'Build Next',
-          items: [
-            { label: '11. Cloud Wet-Labs & Starter Builds', slug: '11-where-to-build-next' },
+            { label: 'Ch 11. Cloud Wet-Labs & Starter Builds', slug: '11-where-to-build-next' },
           ],
         },
       ],

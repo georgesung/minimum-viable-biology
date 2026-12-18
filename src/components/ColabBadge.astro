@@ -59,7 +59,7 @@ const githubUrl = `https://github.com/${repoSlug}/blob/main/notebooks/${notebook
           </a>
         </>
       ) : (
-        <span class="mvb-colab-planned">Notebook Target: <code>notebooks/{notebook}</code></span>
+        <span class="mvb-colab-planned">Planned: <code>notebooks/{notebook}</code></span>
       )
     }
   </div>
@@ -72,15 +72,11 @@ const githubUrl = `https://github.com/${repoSlug}/blob/main/notebooks/${notebook
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    padding: 1rem 1.25rem;
+    padding: 0.95rem 1.2rem;
     margin: 1.25rem 0 1.75rem;
-    border-radius: 0.75rem;
+    border-radius: 0.65rem;
     border: 1px solid var(--sl-color-gray-5);
-    background: linear-gradient(
-      135deg,
-      rgba(16, 185, 129, 0.08) 0%,
-      rgba(56, 189, 248, 0.05) 100%
-    );
+    background: var(--sl-color-bg-nav);
   }
   .mvb-colab-info {
     display: flex;
@@ -93,18 +89,22 @@ const githubUrl = `https://github.com/${repoSlug}/blob/main/notebooks/${notebook
     align-items: center;
     gap: 0.6rem;
     font-size: 0.76rem;
-    color: var(--sl-color-gray-2);
+    color: var(--sl-color-gray-3);
   }
   .mvb-colab-pill {
-    background: var(--sl-color-accent-low);
-    color: var(--sl-color-accent-high);
-    font-weight: 700;
-    padding: 0.15rem 0.55rem;
+    background: var(--sl-color-gray-5);
+    color: var(--sl-color-gray-1);
+    font-weight: 600;
+    padding: 0.14rem 0.55rem;
     border-radius: 999px;
+  }
+  :root[data-theme='light'] .mvb-colab-pill {
+    background: var(--sl-color-gray-6);
+    border: 1px solid var(--sl-color-gray-5);
   }
   .mvb-colab-title {
     margin: 0;
-    font-size: 0.96rem;
+    font-size: 0.94rem;
     font-weight: 700;
     color: var(--sl-color-white);
   }
@@ -117,36 +117,36 @@ const githubUrl = `https://github.com/${repoSlug}/blob/main/notebooks/${notebook
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    padding: 0.48rem 0.9rem;
-    border-radius: 0.5rem;
-    background: #1e293b;
-    border: 1px solid #475569;
-    color: #f8fafc;
-    font-size: 0.84rem;
-    font-weight: 700;
+    padding: 0.45rem 0.85rem;
+    border-radius: 0.45rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-4);
+    color: var(--sl-color-white);
+    font-size: 0.83rem;
+    font-weight: 600;
     text-decoration: none;
-    transition: border-color 0.15s ease, transform 0.1s ease;
+    transition: border-color 0.15s ease;
   }
   .mvb-colab-primary:hover {
-    border-color: #f9ab00;
-    transform: translateY(-1px);
+    border-color: var(--sl-color-white);
   }
   .mvb-colab-secondary {
     display: inline-flex;
     align-items: center;
-    padding: 0.48rem 0.75rem;
-    border-radius: 0.5rem;
-    border: 1px solid var(--sl-color-gray-4);
-    color: var(--sl-color-gray-1);
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.45rem;
+    border: 1px solid var(--sl-color-gray-5);
+    color: var(--sl-color-gray-2);
     font-size: 0.82rem;
     font-weight: 600;
     text-decoration: none;
   }
   .mvb-colab-secondary:hover {
-    border-color: var(--sl-color-accent);
+    border-color: var(--sl-color-gray-3);
+    color: var(--sl-color-white);
   }
   .mvb-colab-planned {
     font-size: 0.8rem;
-    color: var(--sl-color-gray-2);
+    color: var(--sl-color-gray-3);
   }
 </style>
