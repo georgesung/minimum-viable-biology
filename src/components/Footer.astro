@@ -5,12 +5,22 @@ import Default from '@astrojs/starlight/components/Footer.astro';
 <Default {...Astro.props} />
 
 <div class="mvb-site-footer">
-  <span>
+  <div class="mvb-ai-exports">
+    AI-friendly exports:{' '}
+    <a href="/minimum-viable-biology.md" target="_blank" rel="noopener noreferrer">
+      Single Markdown
+    </a>
+    {' · '}
+    <a href="/minimum-viable-biology.zip" download>
+      Folder Tree (.zip)
+    </a>
+  </div>
+  <div>
     &copy; 2026{' '}
     <a href="https://georgesung.com" target="_blank" rel="noopener noreferrer">
       Jou-ching (George) Sung
     </a>
-  </span>
+  </div>
 </div>
 
 <style>
@@ -21,6 +31,9 @@ import Default from '@astrojs/starlight/components/Footer.astro';
     font-size: 0.82rem;
     color: var(--sl-color-gray-3);
     text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
   }
 
   .mvb-site-footer a {

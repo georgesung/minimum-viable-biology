@@ -1,0 +1,36 @@
+# Minimum Viable Biology
+
+> A code-first Bio × AI speedrun for machine learning engineers — 12 chapters and 10 Google Colab–executed Jupyter notebooks covering molecular physics, central dogma, MSAs, wet-lab assays, data-leakage traps, ESM-2, Boltz-2, generative protein design, single-cell baselines, and GRPO/RLVR post-training.
+
+Author: Jou-ching (George) Sung (https://georgesung.com)
+Site: https://bioai.georgesung.com/
+Source: https://github.com/georgesung/minimum-viable-biology
+
+## Complete AI-Friendly Exports
+
+- [Full Single-File Markdown Dump (minimum-viable-biology.md)](https://bioai.georgesung.com/minimum-viable-biology.md): Overview, Chapters 0–11, and all 10 executed Colab notebooks (code + cleaned captured outputs) in one flat Markdown file.
+- [Organized Markdown Folder ZIP (minimum-viable-biology.zip)](https://bioai.georgesung.com/minimum-viable-biology.zip): All chapters and labs organized into Part folders (`part-1-molecular-foundations/`, `part-2-wetlab-and-eval-traps/`, `part-3-bio-ai-stack/`, `epilogue-going-physical/`) with relative `.md` links.
+
+## Part I — Molecular & Physical Foundations
+
+- [Ch 0. Physical Scales & Modalities](https://bioai.georgesung.com/00-scales-and-modalities/)
+- [Ch 1. Molecular Physics in Water](https://bioai.georgesung.com/01-wetware-physics/) · [Lab 01](https://github.com/georgesung/minimum-viable-biology/blob/main/notebooks/lab01_peptide_physics.ipynb)
+- [Ch 2. DNA, RNA & Gene Regulation](https://bioai.georgesung.com/02-central-dogma/) · [Lab 02](https://github.com/georgesung/minimum-viable-biology/blob/main/notebooks/lab02_gene_splicing_translation.ipynb)
+- [Ch 3. Evolution, MSAs & Antibodies](https://bioai.georgesung.com/03-evolution-and-msas/) · [Lab 03](https://github.com/georgesung/minimum-viable-biology/blob/main/notebooks/lab03_msa_coevolution.ipynb)
+
+## Part II — Wet-Lab I/O & Evaluation Pitfalls
+
+- [Ch 4. Wet-Lab Assays & Data Formats](https://bioai.georgesung.com/04-wetlab-io-and-formats/) · [Lab 04](https://github.com/georgesung/minimum-viable-biology/blob/main/notebooks/lab04_bio_formats_tour.ipynb)
+- [Ch 5. 3D Structure & ML Eval Traps](https://bioai.georgesung.com/05-3d-structures-and-eval-traps/) · [Lab 05](https://github.com/georgesung/minimum-viable-biology/blob/main/notebooks/lab05_pdb_geometry_and_leakage.ipynb)
+
+## Part III — The Bio × AI Architecture Stack
+
+- [Ch 6. Protein & Genomic LMs](https://bioai.georgesung.com/06-bio-language-models/) · [Lab 06](https://github.com/georgesung/minimum-viable-biology/blob/main/notebooks/lab06_esm2_zeroshot_dms.ipynb)
+- [Ch 7. Structure & All-Atom Co-Folding](https://bioai.georgesung.com/07-cofolding-and-affinity/) · [Lab 07](https://github.com/georgesung/minimum-viable-biology/blob/main/notebooks/lab07_cofolding_diagnostics.ipynb)
+- [Ch 8. Generative Biodesign & Screening](https://bioai.georgesung.com/08-generative-biodesign/) · [Lab 08](https://github.com/georgesung/minimum-viable-biology/blob/main/notebooks/lab08_inverse_folding_filter.ipynb)
+- [Ch 9. Single-Cell Models & Baselines](https://bioai.georgesung.com/09-virtual-cells/) · [Lab 09](https://github.com/georgesung/minimum-viable-biology/blob/main/notebooks/lab09_perturbseq_baseline.ipynb)
+- [Ch 10. RLVR, Reward Hacking & Agents](https://bioai.georgesung.com/10-rlvr-and-bio-agents/) · [Lab 10](https://github.com/georgesung/minimum-viable-biology/blob/main/notebooks/lab10_grpo_protein_steering.ipynb)
+
+## Epilogue — Going Physical
+
+- [Ch 11. Cloud Wet-Labs & Starter Builds](https://bioai.georgesung.com/11-where-to-build-next/)
