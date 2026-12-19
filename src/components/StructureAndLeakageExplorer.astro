@@ -16,7 +16,7 @@
       <div class="mvb-btn-group">
         <button type="button" class="mvb-btn active" data-rama-preset="alpha">Right α-Helix (−57°, −47°)</button>
         <button type="button" class="mvb-btn" data-rama-preset="beta">β-Sheet (−139°, +135°)</button>
-        <button type="button" class="mvb-btn" data-rama-preset="gly">Left αL Glycine (+57°, +47°)</button>
+        <button type="button" class="mvb-btn" data-rama-preset="gly">Left α<sub>L</sub> Glycine (+57°, +47°)</button>
         <button type="button" class="mvb-btn" data-rama-preset="clash">Steric Clash (0°, 0°)</button>
       </div>
     </div>
@@ -35,12 +35,12 @@
       <div class="mvb-btn-group">
         <button type="button" class="mvb-btn active" data-leak-case="bace">Small Molecules (BACE-1 Inhibitors)</button>
         <button type="button" class="mvb-btn" data-leak-case="prot">Protein Stability / Function</button>
-        <button type="button" class="mvb-btn" data-leak-case="dock">Protein-Ligand Docking (PDBBind → Plinder)</button>
+        <button type="button" class="mvb-btn" data-leak-case="dock">Protein-Ligand Docking (PDBbind → PLINDER)</button>
       </div>
     </div>
 
     <div class="mvb-sl-box">
-      <svg viewBox="0 0 460 175" class="mvb-sl-svg" data-leak-svg></svg>
+      <svg viewBox="0 0 460 218" class="mvb-sl-svg" data-leak-svg></svg>
     </div>
     <div class="mvb-sl-leak-note" data-leak-note></div>
   </div>
@@ -66,48 +66,49 @@
       phi: 57,
       psi: 47,
       title: 'Left-Handed Turn / Glycine-Allowed Quadrant (φ = +57°, ψ = +47°)',
-      status: 'Glycine-Permissive (Cβ Clash for L-Amino Acids)',
-      body: 'Standard L-amino acids suffer Cβ···O steric collisions across most of φ > 0°. Because Glycine replaces the Cβ carbon with a tiny hydrogen atom, Glycine uniquely populates tight reverse turns in positive-φ space!',
+      status: 'Glycine-Permissive (C<sub>β</sub> Clash for L-Amino Acids)',
+      body: 'Standard L-amino acids suffer C<sub>β</sub>···O steric collisions across most of φ > 0°. Because Glycine replaces the C<sub>β</sub> carbon with a tiny hydrogen atom, Glycine uniquely populates tight reverse turns in positive-φ space!',
     },
     clash: {
       phi: 0,
       psi: 0,
       title: 'Forbidden Steric-Clash Zone (φ = 0°, ψ = 0°)',
       status: 'SEVERE STERIC OVERLAP (< 2.1 Å)',
-      body: 'At (0°, 0°), adjacent carbonyl oxygens (O_{i-1}···O_i) and amide hydrogens slam well inside their 3.0 Å van der Waals contact sum, incurring > +25 kcal/mol Pauli repulsion. Any ML backbone generator emitting points here violates basic atomic exclusion.',
+      body: 'At (0°, 0°), the preceding carbonyl oxygen (O<sub>i−1</sub>) and next amide group (N<sub>i+1</sub>–H<sub>i+1</sub>) slam to ~0.3–1.3 Å—far inside their van der Waals radii—incurring > +25 kcal/mol Pauli repulsion. Any ML backbone generator emitting points here violates basic atomic exclusion.',
     },
   };
 
   const LEAK_CASES: Record<
     string,
-    { metric: string; bars: Array<{ label: string; val: number; color: string }>; note: string }
+    { metric: string; bars: Array<{ label: string; val: number; valText: string; color: string }>; note: string }
   > = {
     bace: {
-      metric: 'Test ROC-AUC (0.50 = Random Coin Flip)',
+      metric: 'Lab 05 Live 5-Fold CV (N = 1,513 · Balanced 45.7% Active) — ROC-AUC (PR-AUC)',
       bars: [
-        { label: '1. Random 80/20 Split (Leaks Analog Series)', val: 0.90, color: '#64748b' },
-        { label: '2. Bemis-Murcko Ring-Scaffold Split', val: 0.80, color: '#38bdf8' },
-        { label: '3. Strict Tanimoto <= 0.40 Cluster Split', val: 0.69, color: '#f59e0b' },
+        { label: '1. Random 5-Fold Stratified CV (Med NN 0.80, Max 1.00)', val: 0.905, valText: '0.905 (PR 0.870)', color: '#64748b' },
+        { label: '2. Bemis-Murcko Scaffold 5-Fold SGKF (Med NN 0.73, Max 1.00)', val: 0.887, valText: '0.887 (PR 0.856)', color: '#38bdf8' },
+        { label: '3. Butina Cluster τ = 0.40 5-Fold SGKF (Med NN 0.50, Max 0.96)', val: 0.698, valText: '0.698 (PR 0.684)', color: '#f59e0b' },
+        { label: '4. Connected-Component τ = 0.60 5-Fold SGKF (Med NN 0.44, Max 0.60)', val: 0.666, valText: '0.666 (PR 0.587)', color: '#ef4444' },
       ],
-      note: 'In medicinal chemistry datasets like BACE-1 (N = 1,513), chemists synthesize 30+ analogs around one core scaffold differing by a single halide or methyl. Under a random split, 24 go to train and 6 go to test—turning test evaluation into nearest-neighbor lookup! Clustering on Tanimoto <= 0.40 drops ROC-AUC by ~20 points.',
+      note: 'Live Lab 05 5-fold cross-validation (CV) on MoleculeNet BACE-1 (N = 1,513, 300-tree Random Forest over 2,048-bit ECFP4 fingerprints, using Stratified Group K-Fold, SGKF, to keep test active prevalence balanced at 45.7% across every regime). Bemis-Murcko scaffolds still leave median nearest-neighbor (NN) Tanimoto at 0.73 (max 1.00). Greedy Butina clustering (τ = 0.40) drops ROC-AUC by −20.7 points (0.905 → 0.698) and PR-AUC by −18.6 points (0.870 → 0.684), while strict single-linkage connected components (τ = 0.60) enforce max NN ≤ 0.60 and drop ROC-AUC by −23.9 points (to 0.666) and PR-AUC by −28.3 points (to 0.587).',
     },
     prot: {
-      metric: 'Held-Out Spearman Rank Correlation (ρ)',
+      metric: 'Held-Out Spearman Rank Correlation (ρ) — Illustrative Literature Pattern',
       bars: [
-        { label: '1. Random Sequence Split (Leaks Paralogs/Orthologs)', val: 0.84, color: '#64748b' },
-        { label: '2. 50% Sequence Identity Split', val: 0.68, color: '#38bdf8' },
-        { label: '3. MMseqs2 <= 30% ID + Foldseek Structure Split', val: 0.49, color: '#f59e0b' },
+        { label: '1. Random Sequence Split (Leaks Paralogs / Orthologs)', val: 0.84, valText: '0.84', color: '#64748b' },
+        { label: '2. 50% Sequence Identity Split', val: 0.68, valText: '0.68', color: '#38bdf8' },
+        { label: '3. MMseqs2 ≤ 30% ID + Foldseek Structure Split', val: 0.49, valText: '0.49', color: '#f59e0b' },
       ],
-      note: 'Two proteins with only 28% sequence identity ("twilight zone") frequently share the exact same 3D fold (TM-score > 0.6). Splitting above 30% sequence identity—or without Foldseek structural clustering—leaks homologous folds across train and test.',
+      note: 'Illustrative literature pattern: two proteins with only 25%–30% sequence identity ("twilight zone") frequently share the exact same 3D fold (TM-score > 0.5). Splitting above 30% sequence identity—or without Foldseek structural clustering—leaks homologous folds across train and test.',
     },
     dock: {
-      metric: '% Docked Poses < 2.0 Å RMSD & PoseBusters-Valid',
+      metric: '% Docked Poses < 2.0 Å RMSD (0–100% Scale) — Illustrative Literature Pattern',
       bars: [
-        { label: '1. PDBBind Time Split (Raw RMSD < 2 Å Only)', val: 0.76, color: '#64748b' },
-        { label: '2. PDBBind Time Split + PoseBusters Clash/Stereo Gate', val: 0.52, color: '#38bdf8' },
-        { label: '3. Unseen Pockets (Plinder Split) + PoseBusters Valid', val: 0.36, color: '#f59e0b' },
+        { label: '1. Early Blind Diffusion Docker — Raw RMSD < 2.0 Å Only', val: 0.38, valText: '38%', color: '#64748b' },
+        { label: '2. Same Poses After PoseBusters Clash/Stereo Gate (> 60% Fail)', val: 0.14, valText: '14%', color: '#38bdf8' },
+        { label: '3. Unseen Pockets (PLINDER Split) + PoseBusters Valid', val: 0.10, valText: '~10%', color: '#f59e0b' },
       ],
-      note: 'Early ML diffusion dockers claimed ~76% success on PDBBind CASF/time splits—until PoseBusters showed ~1/3 of predicted ligands had steric clashes or inverted stereocenters, and Plinder showed heavy pocket memorization from homologous receptors in the training set.',
+      note: 'Illustrative literature pattern (PoseBusters, Buttenschoen et al. 2024; PLINDER, Durairaj et al. 2024): on blind docking benchmarks, early deep diffusion models achieved ~38% raw sub-2 Å RMSD poses—yet over half of those poses failed PoseBusters physical validity checks (dropping valid accuracy to ~14%), and performance falls further (~10% or lower) once homologous PDBbind pockets are strictly held out via PLINDER.',
     },
   };
 
@@ -158,7 +159,7 @@
 
         <!-- Left-handed alpha_L / Glycine basin -->
         <rect x="${glyX}" y="${glyY}" width="${glyW}" height="${glyH}" rx="8" fill="rgba(245, 158, 11, 0.18)" stroke="#f59e0b" stroke-dasharray="3 2" stroke-width="1.1"/>
-        <text x="${glyX + glyW / 2}" y="${glyY - 4}" fill="#fcd34d" font-size="8.5" text-anchor="middle">αL (Gly)</text>
+        <text x="${glyX + glyW / 2}" y="${glyY - 4}" fill="#fcd34d" font-size="8.5" text-anchor="middle">α<tspan dy="2" font-size="6.5">L</tspan><tspan dy="-2"> (Gly)</tspan></text>
 
         <!-- Selected crosshair -->
         <circle cx="${cx}" cy="${cy}" r="6" fill="${isClash ? '#ef4444' : '#fafafa'}" stroke="#09090b" stroke-width="1.8"/>
@@ -189,41 +190,50 @@
       root.querySelectorAll('[data-rama-preset]').forEach((b) => b.classList.remove('active'));
 
       let status = 'Sterically Disfavored / High Strain';
-      let desc = 'Outside primary hydrogen-bonded secondary structure basins; non-Glycine L-residues experience backbone/Cβ torsional strain.';
+      let desc = 'Outside primary hydrogen-bonded secondary structure basins; non-Glycine L-residues experience backbone/C<sub>β</sub> torsional strain.';
       if (phi >= -165 && phi <= -60 && psi >= 95 && psi <= 175) {
         status = 'Favored β-Sheet Basin';
         desc = 'Extended β-strand geometry compatible with inter-strand hydrogen bonding.';
       } else if (phi >= -110 && phi <= -40 && psi >= -70 && psi <= -15) {
         status = 'Favored Right-Handed α-Helix Basin';
-        desc = 'Compact helical geometry forming local i → i+4 backbone hydrogen bonds.';
+        desc = 'Compact helical geometry forming local i → i + 4 backbone hydrogen bonds.';
       } else if (phi >= 40 && phi <= 80 && psi >= 20 && psi <= 70) {
-        status = 'Left-Handed αL Basin (Glycine-Permissive)';
-        desc = 'Accessible primarily to achiral Glycine (lacking a Cβ atom) inside tight β-turns.';
+        status = 'Left-Handed α<sub>L</sub> Basin (Glycine-Permissive)';
+        desc = 'Accessible primarily to achiral Glycine (lacking a C<sub>β</sub> atom) inside tight β-turns.';
       } else if (Math.abs(phi) < 35 && Math.abs(psi) < 75) {
         status = 'SEVERE STERIC CLASH';
-        desc = 'Adjacent backbone carbonyl oxygens and amides overlap below van der Waals radii.';
+        desc = 'Preceding carbonyl oxygen (O<sub>i−1</sub>) and next amide group (N<sub>i+1</sub>–H<sub>i+1</sub>) overlap far inside their van der Waals radii.';
       }
       renderRama(phi, psi, `Custom Dihedral Probe (φ = ${phi}°, ψ = ${psi}°)`, status, desc);
     });
 
     const renderLeak = () => {
       const cfg = LEAK_CASES[curLeakKey];
+      const isFour = cfg.bars.length === 4;
+      const startY = isFour ? 35 : 42;
+      const rowStep = isFour ? 46 : 56;
+      const barOffset = isFour ? 6 : 8;
+      const barH = isFour ? 16 : 18;
+      const maxW = isFour ? 314 : 382;
+      const labelFont = isFour ? 9.5 : 10.0;
+      const valFont = isFour ? 9.6 : 10.4;
+
       const rows = cfg.bars
         .map((b, idx) => {
-          const y = 34 + idx * 46;
-          const maxW = 225;
+          const y = startY + idx * rowStep;
+          const barY = y + barOffset;
           const barW = Math.max(8, b.val * maxW);
           return `
-            <text x="12" y="${y + 13}" fill="#e2e8f0" font-size="10.2" font-weight="600">${b.label}</text>
-            <rect x="205" y="${y}" width="${maxW}" height="20" rx="4" fill="#1e293b"/>
-            <rect x="205" y="${y}" width="${barW.toFixed(1)}" height="20" rx="4" fill="${b.color}"/>
-            <text x="${212 + barW}" y="${y + 14}" fill="#f8fafc" font-size="10.5" font-weight="bold">${b.val.toFixed(2)}</text>
+            <text x="12" y="${y}" fill="#e2e8f0" font-size="${labelFont}" font-weight="600">${b.label}</text>
+            <rect x="12" y="${barY}" width="${maxW}" height="${barH}" rx="4" fill="#1e293b"/>
+            <rect x="12" y="${barY}" width="${barW.toFixed(1)}" height="${barH}" rx="4" fill="${b.color}"/>
+            <text x="${12 + maxW + 8}" y="${barY + barH - 4}" fill="#f8fafc" font-size="${valFont}" font-weight="bold">${b.valText}</text>
           `;
         })
         .join('');
 
       leakSvg.innerHTML = `
-        <text x="12" y="18" fill="#94a3b8" font-size="9.5" font-weight="bold">${cfg.metric}</text>
+        <text x="12" y="15" fill="#94a3b8" font-size="9.2" font-weight="bold">${cfg.metric}</text>
         ${rows}
       `;
       leakNote.textContent = cfg.note;
@@ -293,6 +303,8 @@
     width: 100%;
     height: auto;
     display: block;
+  }
+  .mvb-sl-svg[data-rama-svg] {
     cursor: pointer;
   }
   .mvb-sl-info {
@@ -317,6 +329,11 @@
     background: rgba(239, 68, 68, 0.2);
     color: #f87171;
     border: 1px solid #ef4444;
+  }
+  :root[data-theme='light'] .mvb-sl-info :global(.sl-badge.bad) {
+    background: rgba(239, 68, 68, 0.12);
+    color: #b91c1c;
+    border-color: #dc2626;
   }
   .mvb-sl-info :global(.sl-head) {
     margin: 0 0 0.45rem;

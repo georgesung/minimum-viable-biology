@@ -48,7 +48,7 @@
       <span class="mvb-pe-stat-val" data-pi-val>0.00</span>
     </div>
     <div class="mvb-pe-stat">
-      <span class="mvb-pe-stat-label">Mean Hydropathy (GRAVY)</span>
+      <span class="mvb-pe-stat-label" title="Grand Average of Hydropathy (mean Kyte-Doolittle score across all residues)">Mean Hydropathy (GRAVY)</span>
       <span class="mvb-pe-stat-val" data-gravy-val>0.00</span>
     </div>
     <div class="mvb-pe-stat">
@@ -63,7 +63,7 @@
       <svg viewBox="0 0 360 170" class="mvb-pe-svg" data-charge-svg></svg>
     </div>
     <div class="mvb-pe-chart-box">
-      <p class="mvb-pe-chart-title">Kyte-Doolittle Hydropathy (Window = 9, Dashed = +1.6 TM Threshold)</p>
+      <p class="mvb-pe-chart-title" data-hydro-title>Kyte-Doolittle Hydropathy (Window = 9, Dashed = +1.6 TM Threshold)</p>
       <svg viewBox="0 0 360 170" class="mvb-pe-svg" data-hydro-svg></svg>
     </div>
   </div>
@@ -83,7 +83,7 @@
     H: -3.2, E: -3.5, Q: -3.5, D: -3.5, N: -3.5, K: -3.9, R: -4.5,
   };
 
-  // Standard EMBOSS / Bjellqvist-style pKa constants
+  // EMBOSS pKa constants with canonical His = 6.0
   const PKA_N_TERM = 8.6;
   const PKA_C_TERM = 3.6;
   const POS_PKA: Record<string, number> = { K: 10.8, R: 12.5, H: 6.0 };
@@ -137,6 +137,7 @@
     const lenEl = root.querySelector('[data-len-val]') as HTMLElement;
     const chargeSvg = root.querySelector('[data-charge-svg]') as SVGSVGElement;
     const hydroSvg = root.querySelector('[data-hydro-svg]') as SVGSVGElement;
+    const hydroTitleEl = root.querySelector('[data-hydro-title]') as HTMLElement | null;
 
     const render = () => {
       const clean = seqInput.value.toUpperCase().replace(/[^ACDEFGHIKLMNPQRSTVWY]/g, '');
@@ -144,24 +145,34 @@
       const pH = parseFloat(phSlider.value);
       phReadout.textContent = pH.toFixed(1);
       compReadout.textContent = compartmentLabel(pH);
+      lenEl.textContent = `${clean.length} aa`;
+
+      if (!clean.length) {
+        chargeEl.textContent = '—';
+        piEl.textContent = '—';
+        gravyEl.textContent = '—';
+        renderChargeSvg(chargeSvg, clean, pH, 7.0, 0);
+        renderHydroSvg(hydroSvg, clean);
+        return;
+      }
 
       const qNow = netCharge(clean, pH);
       const pI = computePI(clean);
-      const gravy = clean.length
-        ? clean.split('').reduce((acc, c) => acc + (KD[c] ?? 0), 0) / clean.length
-        : 0;
+      const gravy = clean.split('').reduce((acc, c) => acc + (KD[c] ?? 0), 0) / clean.length;
 
       chargeEl.textContent = (qNow >= 0 ? '+' : '') + qNow.toFixed(2);
-      chargeEl.style.color = qNow > 0.5 ? '#38bdf8' : qNow < -0.5 ? '#f87171' : 'var(--sl-color-white)';
       piEl.textContent = pI.toFixed(2);
       gravyEl.textContent = (gravy >= 0 ? '+' : '') + gravy.toFixed(2);
-      lenEl.textContent = `${clean.length} aa`;
 
       renderChargeSvg(chargeSvg, clean, pH, pI, qNow);
       renderHydroSvg(hydroSvg, clean);
     };
 
     function renderChargeSvg(svg: SVGSVGElement, seq: string, curPH: number, pI: number, curQ: number) {
+      if (!seq.length) {
+        svg.innerHTML = `<text x="180" y="90" fill="#94a3b8" font-size="11" text-anchor="middle">Enter an amino acid sequence</text>`;
+        return;
+      }
       const W = 360, H = 170, padL = 36, padR = 14, padT = 14, padB = 24;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
@@ -202,32 +213,45 @@
       const W = 360, H = 170, padL = 36, padR = 14, padT = 14, padB = 24;
       const plotW = W - padL - padR;
       const plotH = H - padT - padB;
-      const win = Math.min(9, Math.max(1, seq.length));
 
       if (seq.length < 3) {
+        if (hydroTitleEl) {
+          hydroTitleEl.textContent = 'Kyte-Doolittle Hydropathy (Window = 9, Dashed = +1.6 TM Threshold)';
+        }
         svg.innerHTML = `<text x="180" y="90" fill="#94a3b8" font-size="11" text-anchor="middle">Enter at least 3 residues</text>`;
         return;
       }
 
-      const vals: number[] = [];
+      const win = Math.min(9, Math.max(3, seq.length - 2));
+      if (hydroTitleEl) {
+        hydroTitleEl.textContent = `Kyte-Doolittle Hydropathy (Window = ${win}, Dashed = +1.6 TM Threshold)`;
+      }
+
+      const vals: Array<{ pos: number; v: number }> = [];
       for (let i = 0; i <= seq.length - win; i++) {
         let sum = 0;
         for (let j = 0; j < win; j++) sum += KD[seq[i + j]] ?? 0;
-        vals.push(sum / win);
+        const pos = i + 1 + (win - 1) / 2;
+        vals.push({ pos, v: sum / win });
       }
 
       const yOf = (v: number) => padT + ((4.5 - v) / 9.0) * plotH;
-      const xOf = (idx: number) =>
-        padL + (vals.length === 1 ? 0.5 : idx / (vals.length - 1)) * plotW;
+      const xOf = (pos: number) =>
+        padL + ((pos - 1) / Math.max(1, seq.length - 1)) * plotW;
 
-      const poly = vals.map((v, idx) => `${xOf(idx).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
+      const curveSvg =
+        vals.length === 1
+          ? `<circle cx="${xOf(vals[0].pos).toFixed(1)}" cy="${yOf(vals[0].v).toFixed(1)}" r="4.5" fill="#f59e0b" />`
+          : `<polyline fill="none" stroke="#f59e0b" stroke-width="2.3" points="${vals
+              .map(({ pos, v }) => `${xOf(pos).toFixed(1)},${yOf(v).toFixed(1)}`)
+              .join(' ')}" />`;
       const yZero = yOf(0);
       const yTM = yOf(1.6);
 
       svg.innerHTML = `
         <line x1="${padL}" y1="${yZero}" x2="${W - padR}" y2="${yZero}" stroke="#475569" stroke-width="1"/>
         <line x1="${padL}" y1="${yTM}" x2="${W - padR}" y2="${yTM}" stroke="#f59e0b" stroke-dasharray="4 3" stroke-width="1.3"/>
-        <polyline fill="none" stroke="#f59e0b" stroke-width="2.3" points="${poly}" />
+        ${curveSvg}
         <text x="${padL - 5}" y="${padT + 8}" fill="#94a3b8" font-size="10" text-anchor="end">+4.5</text>
         <text x="${padL - 5}" y="${yTM + 3}" fill="#f59e0b" font-size="9.5" text-anchor="end">+1.6</text>
         <text x="${padL - 5}" y="${yZero + 3}" fill="#94a3b8" font-size="10" text-anchor="end">0</text>

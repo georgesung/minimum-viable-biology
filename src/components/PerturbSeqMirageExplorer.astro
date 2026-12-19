@@ -7,7 +7,7 @@
     <div class="mvb-btn-group">
       <button type="button" class="mvb-btn active" data-ps-regime="raw">1. Raw All-Gene (μ<sub>pert</sub>, 5,045g)</button>
       <button type="button" class="mvb-btn" data-ps-regime="delta">2. All-Gene Shift (Δμ = μ<sub>pert</sub> − μ<sub>ctrl</sub>)</button>
-      <button type="button" class="mvb-btn" data-ps-regime="deg50">3. Top-50 True DEGs (Responders)</button>
+      <button type="button" class="mvb-btn" data-ps-regime="deg50">3. Top-50 trans-DEGs (Excl. cis)</button>
     </div>
   </div>
 
@@ -73,19 +73,19 @@
     pts: GenePoint[];
   }
 
-  // Exact executed Lab 09 cohort summaries across all 5,045 genes (25 unseen singles, 34 unseen 2-gene pairs)
+  // Exact executed Lab 09 cohort summaries across all 5,045 genes (25 unseen singles, 34 unseen 2-gene pairs; trans-only DEGs & unbiased Energy Distance)
   const COHORT_SUMMARY = {
     single: {
       title: 'Cohort Mean (25 Strictly Unseen Single-Gene Targets)',
-      ctrl:  { raw: 0.9926, delta: 0.0000, deg50: 0.0000, deg20: 0.0000, r2: -0.0833, edist: 0.8196 },
-      ridge: { raw: 0.9934, delta: 0.4081, deg50: 0.5098, deg20: 0.5132, r2: 0.1632, edist: 0.7658 },
-      nn:    { raw: 0.9916, delta: 0.3772, deg50: 0.5346, deg20: 0.5279, r2: 0.0695, edist: 0.8989 },
+      ctrl:  { raw: 0.9926, delta: 0.0000, deg50: 0.0000, deg20: 0.0000, r2: -0.0872, edist: 0.7174 },
+      ridge: { raw: 0.9934, delta: 0.4081, deg50: 0.4437, deg20: 0.4277, r2: 0.0946, edist: 0.6329 },
+      nn:    { raw: 0.9913, delta: 0.3948, deg50: 0.5256, deg20: 0.5107, r2: 0.0587, edist: 0.7543 },
     },
     combo: {
       title: 'Cohort Mean (34 Held-Out Two-Gene Combinatorial Pairs)',
-      ctrl:  { raw: 0.9757, delta: 0.0000, deg50: 0.0000, deg20: 0.0000, r2: -0.0916, edist: 2.1676 },
-      ridge: { raw: 0.9951, delta: 0.9140, deg50: 0.9673, deg20: 0.9683, r2: 0.8617, edist: 0.8510 },
-      nn:    { raw: 0.9946, delta: 0.8808, deg50: 0.9630, deg20: 0.9635, r2: 0.8685, edist: 0.8652 },
+      ctrl:  { raw: 0.9757, delta: 0.0000, deg50: 0.0000, deg20: 0.0000, r2: -0.0812, edist: 2.0960 },
+      ridge: { raw: 0.9951, delta: 0.9140, deg50: 0.9670, deg20: 0.9686, r2: 0.8495, edist: 0.6905 },
+      nn:    { raw: 0.9946, delta: 0.8808, deg50: 0.9622, deg20: 0.9628, r2: 0.8638, edist: 0.7214 },
     },
   };
 
@@ -93,175 +93,177 @@
   const CASES: PertCase[] = [
     {
       id: 'KLF1', kind: 'single', cells: 1641, l2: 4.04,
-      blurb: 'Master erythroid transcription factor (collapsed from 997 KLF1+ctrl and 644 ctrl+KLF1 cells). Zero-shot L2 Ridge recovers hemoglobin activation (HBZ, HBG2, HBG1, HBA1) and mitochondrial iron import (SLC25A37) purely from unperturbed K562 co-expression SVD.',
-      metrics: { ctrl: [0.9906, 0.0, 0.0], ridge: [0.9900, 0.2680, 0.5333], nn: [0.9893, 0.2031, 0.4839] },
+      blurb: 'Master erythroid transcription factor (collapsed from 997 KLF1+ctrl and 644 ctrl+KLF1 cells). Zero-shot L2 Ridge recovers embryonic/fetal hemoglobin activation (HBZ, HBG2, HBG1, HBA1) and achieves higher all-gene Δr (0.2680 vs 0.2258) and Top-50 trans-DEG Δr (0.5072 vs 0.4892) than the 170K-param PyTorch network purely from unperturbed K562 co-expression SVD.',
+      metrics: { ctrl: [0.9906, 0.0000, 0.0000], ridge: [0.9900, 0.2680, 0.5072], nn: [0.9900, 0.2258, 0.4892] },
       pts: [
-        { g: 'HBZ', deg: true, cis: false, c: 1.793, o: 3.518, do: 1.725, dr: 0.977, dn: 0.510 },
-        { g: 'HBG2', deg: true, cis: false, c: 1.893, o: 3.250, do: 1.357, dr: 0.404, dn: 0.398 },
-        { g: 'TMSB10', deg: true, cis: false, c: 2.418, o: 3.601, do: 1.183, dr: -0.121, dn: -0.157 },
-        { g: 'PNMT', deg: true, cis: false, c: 0.284, o: 1.215, do: 0.932, dr: -0.030, dn: -0.033 },
-        { g: 'HBG1', deg: true, cis: false, c: 0.859, o: 1.785, do: 0.925, dr: 0.300, dn: 0.293 },
-        { g: 'KLF1', deg: true, cis: true, c: 0.479, o: 1.402, do: 0.923, dr: 0.546, dn: 0.622 },
-        { g: 'HBA1', deg: true, cis: false, c: 0.272, o: 0.976, do: 0.704, dr: 0.344, dn: 0.261 },
-        { g: 'BLVRB', deg: true, cis: false, c: 0.669, o: 1.316, do: 0.647, dr: 0.216, dn: 0.213 },
-        { g: 'ANXA2', deg: true, cis: false, c: 0.811, o: 1.417, do: 0.605, dr: -0.019, dn: -0.019 },
-        { g: 'LGALS1', deg: true, cis: false, c: 0.600, o: 1.031, do: 0.431, dr: 0.061, dn: 0.056 },
-        { g: 'IFITM2', deg: true, cis: false, c: 0.764, o: 0.398, do: -0.366, dr: -0.028, dn: 0.012 },
-        { g: 'FCER1G', deg: true, cis: false, c: 0.300, o: 0.658, do: 0.358, dr: 0.119, dn: 0.109 },
-        { g: 'RP11-301G19.1', deg: true, cis: false, c: 1.890, o: 1.552, do: -0.338, dr: -0.023, dn: -0.050 },
-        { g: 'HBA2', deg: true, cis: false, c: 0.053, o: 0.352, do: 0.299, dr: 0.204, dn: 0.149 },
-        { g: 'VIM', deg: true, cis: false, c: 0.984, o: 1.274, do: 0.290, dr: 0.100, dn: -0.022 },
-        { g: 'SLC25A37', deg: true, cis: false, c: 0.858, o: 1.145, do: 0.287, dr: 0.219, dn: 0.181 },
-        { g: 'AIF1', deg: true, cis: false, c: 0.461, o: 0.174, do: -0.287, dr: 0.021, dn: 0.130 },
-        { g: 'MALAT1', deg: false, cis: false, c: 4.908, o: 4.885, do: -0.023, dr: 0.018, dn: 0.031 },
-        { g: 'PTMA', deg: false, cis: false, c: 3.640, o: 3.591, do: -0.049, dr: -0.021, dn: -0.038 },
-        { g: 'TMSB4X', deg: false, cis: false, c: 3.373, o: 3.412, do: 0.039, dr: 0.014, dn: 0.025 },
-        { g: 'PRDX1', deg: false, cis: false, c: 2.503, o: 2.534, do: 0.031, dr: 0.009, dn: -0.018 },
-        { g: 'HSP90AA1', deg: false, cis: false, c: 2.171, o: 2.142, do: -0.029, dr: -0.012, dn: -0.024 },
-        { g: 'PSMB1', deg: false, cis: false, c: 1.649, o: 1.662, do: 0.013, dr: 0.006, dn: 0.015 },
-        { g: 'PPIB', deg: false, cis: false, c: 1.062, o: 1.051, do: -0.011, dr: 0.004, dn: -0.009 },
-        { g: 'TMEM173', deg: false, cis: false, c: 0.048, o: 0.058, do: 0.010, dr: 0.036, dn: 0.007 },
-        { g: 'CSRNP1', deg: false, cis: false, c: 0.037, o: 0.035, do: -0.002, dr: 0.001, dn: -0.010 },
+        { g: 'HBZ', deg: true, cis: false, c: 1.793, o: 3.518, do: 1.725, dr: 0.977, dn: 0.469 },
+        { g: 'HBG2', deg: true, cis: false, c: 1.893, o: 3.250, do: 1.357, dr: 0.404, dn: 0.370 },
+        { g: 'TMSB10', deg: true, cis: false, c: 2.418, o: 3.601, do: 1.183, dr: -0.121, dn: -0.143 },
+        { g: 'PNMT', deg: true, cis: false, c: 0.284, o: 1.215, do: 0.932, dr: -0.030, dn: -0.016 },
+        { g: 'HBG1', deg: true, cis: false, c: 0.859, o: 1.785, do: 0.925, dr: 0.300, dn: 0.261 },
+        { g: 'HBA1', deg: true, cis: false, c: 0.272, o: 0.976, do: 0.704, dr: 0.344, dn: 0.264 },
+        { g: 'BLVRB', deg: true, cis: false, c: 0.669, o: 1.316, do: 0.647, dr: 0.216, dn: 0.201 },
+        { g: 'ANXA2', deg: true, cis: false, c: 0.811, o: 1.417, do: 0.605, dr: -0.019, dn: -0.017 },
+        { g: 'GAL', deg: true, cis: false, c: 1.222, o: 1.795, do: 0.573, dr: -0.275, dn: -0.196 },
+        { g: 'EMP3', deg: true, cis: false, c: 1.034, o: 1.599, do: 0.566, dr: -0.182, dn: -0.174 },
+        { g: 'S100A10', deg: true, cis: false, c: 0.344, o: 0.871, do: 0.527, dr: 0.013, dn: -0.008 },
+        { g: 'LGALS1', deg: true, cis: false, c: 0.600, o: 1.031, do: 0.431, dr: 0.061, dn: 0.035 },
+        { g: 'PRDX2', deg: true, cis: false, c: 1.532, o: 1.927, do: 0.395, dr: -0.074, dn: -0.045 },
+        { g: 'IFITM2', deg: true, cis: false, c: 0.764, o: 0.398, do: -0.366, dr: -0.028, dn: -0.025 },
+        { g: 'FCER1G', deg: true, cis: false, c: 0.300, o: 0.658, do: 0.358, dr: 0.119, dn: 0.050 },
+        { g: 'ACP5', deg: true, cis: false, c: 0.326, o: 0.673, do: 0.347, dr: -0.047, dn: 0.020 },
+        { g: 'KLF1', deg: false, cis: true, c: 0.479, o: 1.402, do: 0.923, dr: 0.546, dn: 0.560 },
+        { g: 'MALAT1', deg: false, cis: false, c: 4.908, o: 4.824, do: -0.085, dr: 0.394, dn: 0.252 },
+        { g: 'PTMA', deg: false, cis: false, c: 3.640, o: 3.630, do: -0.010, dr: -0.270, dn: -0.171 },
+        { g: 'TMSB4X', deg: false, cis: false, c: 3.373, o: 3.298, do: -0.075, dr: -0.021, dn: -0.083 },
+        { g: 'PRDX1', deg: false, cis: false, c: 2.503, o: 2.678, do: 0.174, dr: -0.242, dn: -0.142 },
+        { g: 'HSP90AA1', deg: false, cis: false, c: 2.171, o: 2.247, do: 0.076, dr: -0.195, dn: -0.127 },
+        { g: 'PSMB1', deg: false, cis: false, c: 1.649, o: 1.663, do: 0.014, dr: -0.149, dn: -0.096 },
+        { g: 'PPIB', deg: false, cis: false, c: 1.062, o: 1.172, do: 0.110, dr: -0.040, dn: -0.020 },
+        { g: 'TMEM173', deg: false, cis: false, c: 0.048, o: 0.058, do: 0.010, dr: 0.036, dn: 0.000 },
+        { g: 'CSRNP1', deg: false, cis: false, c: 0.037, o: 0.035, do: -0.002, dr: 0.001, dn: -0.009 },
       ],
     },
     {
       id: 'FOXL2', kind: 'single', cells: 544, l2: 3.28,
-      blurb: 'Unseen Forkhead box transcription factor FOXL2. Predicting zero change scores raw r = 0.9935 across 5,045 genes; under Δμ, L2 Ridge achieves 0.8025 all-gene Δr and 0.8748 Top-50 DEG Δr (beating PyTorch on both!).',
-      metrics: { ctrl: [0.9935, 0.0, 0.0], ridge: [0.9971, 0.8025, 0.8748], nn: [0.9937, 0.6598, 0.8707] },
+      blurb: 'Unseen Forkhead box transcription factor FOXL2. Predicting zero change scores raw r = 0.9935 across 5,045 genes; under Δμ, L2 Ridge beats the 170K-param PyTorch network on all-gene Δr (0.8025 vs 0.6672) while matching on Top-50 trans-DEG Δr (0.8653 vs 0.8673).',
+      metrics: { ctrl: [0.9935, 0.0000, 0.0000], ridge: [0.9971, 0.8025, 0.8653], nn: [0.9931, 0.6672, 0.8673] },
       pts: [
-        { g: 'HBZ', deg: true, cis: false, c: 1.793, o: 1.122, do: -0.671, dr: -0.005, dn: -0.009 },
-        { g: 'GAL', deg: true, cis: false, c: 1.222, o: 0.580, do: -0.642, dr: -0.535, dn: -0.385 },
-        { g: 'FOXL2', deg: true, cis: true, c: 0.231, o: 0.813, do: 0.582, dr: 0.489, dn: 0.700 },
-        { g: 'TSC22D1', deg: true, cis: false, c: 0.305, o: 0.737, do: 0.432, dr: 0.173, dn: 0.115 },
-        { g: 'MALAT1', deg: true, cis: false, c: 4.908, o: 5.333, do: 0.425, dr: 0.657, dn: 0.428 },
-        { g: 'NEAT1', deg: true, cis: false, c: 1.735, o: 2.129, do: 0.394, dr: 0.496, dn: 0.397 },
-        { g: 'RP11-301G19.1', deg: true, cis: false, c: 1.890, o: 2.269, do: 0.379, dr: 0.342, dn: 0.233 },
-        { g: 'NME1', deg: true, cis: false, c: 2.196, o: 1.819, do: -0.377, dr: -0.510, dn: -0.402 },
-        { g: 'MSRB1', deg: true, cis: false, c: 0.388, o: 0.744, do: 0.356, dr: 0.264, dn: 0.308 },
-        { g: 'ALAS2', deg: true, cis: false, c: 0.173, o: 0.512, do: 0.339, dr: 0.283, dn: 0.137 },
-        { g: 'DDX21', deg: true, cis: false, c: 1.709, o: 1.394, do: -0.315, dr: -0.402, dn: -0.338 },
-        { g: 'SRM', deg: true, cis: false, c: 1.921, o: 1.607, do: -0.314, dr: -0.438, dn: -0.395 },
-        { g: 'VIM', deg: true, cis: false, c: 0.984, o: 1.293, do: 0.309, dr: 0.173, dn: 0.214 },
-        { g: 'HIST1H1C', deg: true, cis: false, c: 2.062, o: 1.754, do: -0.307, dr: -0.227, dn: -0.084 },
-        { g: 'RANBP1', deg: true, cis: false, c: 3.557, o: 3.252, do: -0.306, dr: -0.454, dn: -0.394 },
-        { g: 'UBE2S', deg: true, cis: false, c: 2.125, o: 1.823, do: -0.302, dr: -0.433, dn: -0.351 },
-        { g: 'APOE', deg: true, cis: false, c: 1.907, o: 2.205, do: 0.298, dr: 0.235, dn: 0.070 },
-        { g: 'PTMA', deg: false, cis: false, c: 3.640, o: 3.612, do: -0.028, dr: -0.035, dn: -0.044 },
-        { g: 'TMSB4X', deg: false, cis: false, c: 3.373, o: 3.395, do: 0.022, dr: 0.019, dn: 0.038 },
-        { g: 'APOC1', deg: false, cis: false, c: 2.760, o: 2.784, do: 0.024, dr: 0.015, dn: 0.041 },
-        { g: 'UBB', deg: false, cis: false, c: 2.176, o: 2.164, do: -0.012, dr: -0.008, dn: 0.022 },
-        { g: 'LDHA', deg: false, cis: false, c: 1.340, o: 1.318, do: -0.022, dr: -0.029, dn: -0.045 },
-        { g: 'TMEM173', deg: false, cis: false, c: 0.048, o: 0.109, do: 0.061, dr: 0.054, dn: 0.087 },
-        { g: 'CSRNP1', deg: false, cis: false, c: 0.037, o: 0.036, do: -0.001, dr: 0.004, dn: 0.032 },
+        { g: 'HBZ', deg: true, cis: false, c: 1.793, o: 1.122, do: -0.671, dr: -0.005, dn: -0.023 },
+        { g: 'GAL', deg: true, cis: false, c: 1.222, o: 0.580, do: -0.642, dr: -0.535, dn: -0.411 },
+        { g: 'TSC22D1', deg: true, cis: false, c: 0.305, o: 0.737, do: 0.432, dr: 0.173, dn: 0.134 },
+        { g: 'MALAT1', deg: true, cis: false, c: 4.908, o: 5.333, do: 0.425, dr: 0.657, dn: 0.487 },
+        { g: 'NEAT1', deg: true, cis: false, c: 1.735, o: 2.129, do: 0.394, dr: 0.496, dn: 0.437 },
+        { g: 'AP001171.1', deg: true, cis: false, c: 0.578, o: 0.958, do: 0.380, dr: 0.154, dn: 0.170 },
+        { g: 'RP11-301G19.1', deg: true, cis: false, c: 1.890, o: 2.269, do: 0.379, dr: 0.342, dn: 0.264 },
+        { g: 'AC006262.5', deg: true, cis: false, c: 0.224, o: 0.602, do: 0.378, dr: 0.217, dn: 0.229 },
+        { g: 'NME1', deg: true, cis: false, c: 2.196, o: 1.819, do: -0.377, dr: -0.510, dn: -0.420 },
+        { g: 'AC079466.1', deg: true, cis: false, c: 0.830, o: 1.188, do: 0.358, dr: 0.142, dn: 0.042 },
+        { g: 'MSRB1', deg: true, cis: false, c: 0.388, o: 0.744, do: 0.356, dr: 0.264, dn: 0.297 },
+        { g: 'MYL4', deg: true, cis: false, c: 1.033, o: 0.679, do: -0.354, dr: -0.079, dn: -0.067 },
+        { g: 'ALAS2', deg: true, cis: false, c: 0.173, o: 0.512, do: 0.339, dr: 0.283, dn: 0.147 },
+        { g: 'UGP2', deg: true, cis: false, c: 0.383, o: 0.701, do: 0.318, dr: 0.090, dn: 0.132 },
+        { g: 'DDX21', deg: true, cis: false, c: 1.709, o: 1.394, do: -0.315, dr: -0.402, dn: -0.375 },
+        { g: 'TEX30', deg: true, cis: false, c: 1.179, o: 0.865, do: -0.314, dr: -0.248, dn: -0.161 },
+        { g: 'FOXL2', deg: false, cis: true, c: 0.231, o: 0.813, do: 0.582, dr: 0.489, dn: 0.645 },
+        { g: 'TMSB4X', deg: false, cis: false, c: 3.373, o: 3.483, do: 0.110, dr: 0.119, dn: 0.126 },
+        { g: 'APOC1', deg: false, cis: false, c: 2.760, o: 2.593, do: -0.167, dr: -0.212, dn: -0.141 },
+        { g: 'UBB', deg: false, cis: false, c: 2.176, o: 2.162, do: -0.015, dr: -0.103, dn: -0.087 },
+        { g: 'TMEM173', deg: false, cis: false, c: 0.048, o: 0.109, do: 0.061, dr: 0.054, dn: 0.120 },
+        { g: 'CSRNP1', deg: false, cis: false, c: 0.037, o: 0.036, do: -0.001, dr: 0.004, dn: 0.045 },
       ],
     },
     {
       id: 'MAP2K6', kind: 'single', cells: 741, l2: 1.66,
-      blurb: 'Signaling kinase MAP2K6 (subtle shift ‖Δμ‖₂ = 1.66). Extreme raw mirage: zero-effect Control Mean scores r = 0.9984! Closed-form L2 Ridge recovers the stress/proteasome shift (Top-50 Δr = 0.7181), whereas the 169K-param PyTorch network overfits training TFs and flips sign (Δr = −0.3117).',
-      metrics: { ctrl: [0.9984, 0.0, 0.0], ridge: [0.9985, 0.4207, 0.7181], nn: [0.9951, -0.1796, -0.3117] },
+      blurb: 'Signaling kinase MAP2K6 (subtle shift ‖Δμ‖₂ = 1.66). Extreme raw mirage: zero-effect Control Mean scores r = 0.9984! Closed-form L2 Ridge recovers the stress/proteasome shift (Top-50 trans-DEG Δr = 0.7181), whereas the 170K-param PyTorch network overfits dominant training TFs and flips sign (Δr = −0.3420).',
+      metrics: { ctrl: [0.9984, 0.0000, 0.0000], ridge: [0.9985, 0.4207, 0.7181], nn: [0.9948, -0.1759, -0.3420] },
       pts: [
-        { g: 'AC079466.1', deg: true, cis: false, c: 0.830, o: 0.566, do: -0.264, dr: -0.099, dn: -0.055 },
-        { g: 'GAL', deg: true, cis: false, c: 1.222, o: 1.459, do: 0.237, dr: 0.071, dn: -0.203 },
-        { g: 'UFD1L', deg: true, cis: false, c: 1.486, o: 1.713, do: 0.227, dr: 0.084, dn: -0.106 },
-        { g: 'CTSL', deg: true, cis: false, c: 0.707, o: 0.484, do: -0.223, dr: -0.008, dn: -0.158 },
-        { g: 'HBZ', deg: true, cis: false, c: 1.793, o: 1.576, do: -0.217, dr: -0.081, dn: 0.238 },
-        { g: 'PSMA4', deg: true, cis: false, c: 1.497, o: 1.712, do: 0.215, dr: 0.078, dn: -0.078 },
-        { g: 'CLIC1', deg: true, cis: false, c: 1.875, o: 2.090, do: 0.215, dr: 0.104, dn: -0.044 },
-        { g: 'PRDX1', deg: true, cis: false, c: 2.503, o: 2.714, do: 0.211, dr: 0.068, dn: -0.140 },
-        { g: 'PRDX4', deg: true, cis: false, c: 1.166, o: 1.360, do: 0.194, dr: 0.098, dn: -0.118 },
-        { g: 'PSMB1', deg: true, cis: false, c: 1.649, o: 1.834, do: 0.185, dr: 0.066, dn: -0.058 },
-        { g: 'UBB', deg: true, cis: false, c: 2.176, o: 2.362, do: 0.185, dr: 0.033, dn: -0.021 },
-        { g: 'CFD', deg: true, cis: false, c: 0.778, o: 0.594, do: -0.183, dr: -0.130, dn: 0.049 },
-        { g: 'LDHA', deg: true, cis: false, c: 1.340, o: 1.521, do: 0.181, dr: 0.067, dn: -0.144 },
-        { g: 'ARPC3', deg: true, cis: false, c: 1.497, o: 1.675, do: 0.178, dr: 0.087, dn: -0.011 },
-        { g: 'NME1', deg: true, cis: false, c: 2.196, o: 2.368, do: 0.171, dr: 0.077, dn: -0.186 },
-        { g: 'CACYBP', deg: true, cis: false, c: 1.594, o: 1.765, do: 0.170, dr: 0.106, dn: -0.147 },
-        { g: 'HSP90AA1', deg: true, cis: false, c: 2.171, o: 2.333, do: 0.162, dr: 0.060, dn: -0.105 },
-        { g: 'MALAT1', deg: false, cis: false, c: 4.908, o: 4.892, do: -0.016, dr: -0.011, dn: 0.042 },
-        { g: 'PTMA', deg: false, cis: false, c: 3.640, o: 3.655, do: 0.015, dr: 0.012, dn: -0.038 },
-        { g: 'RANBP1', deg: false, cis: false, c: 3.557, o: 3.571, do: 0.014, dr: 0.018, dn: -0.052 },
-        { g: 'HIST1H4C', deg: false, cis: false, c: 3.136, o: 3.149, do: 0.013, dr: 0.008, dn: -0.029 },
-        { g: 'TMEM173', deg: false, cis: false, c: 0.048, o: 0.046, do: -0.002, dr: 0.008, dn: 0.036 },
+        { g: 'AC079466.1', deg: true, cis: false, c: 0.830, o: 0.566, do: -0.264, dr: -0.099, dn: -0.035 },
+        { g: 'GAL', deg: true, cis: false, c: 1.222, o: 1.459, do: 0.237, dr: 0.071, dn: -0.204 },
+        { g: 'UFD1L', deg: true, cis: false, c: 1.486, o: 1.713, do: 0.227, dr: 0.084, dn: -0.105 },
+        { g: 'CTSL', deg: true, cis: false, c: 0.707, o: 0.484, do: -0.223, dr: -0.008, dn: -0.160 },
+        { g: 'TOR3A', deg: true, cis: false, c: 0.364, o: 0.584, do: 0.220, dr: -0.020, dn: 0.006 },
+        { g: 'HIST1H1C', deg: true, cis: false, c: 2.062, o: 2.278, do: 0.217, dr: 0.005, dn: -0.028 },
+        { g: 'HBZ', deg: true, cis: false, c: 1.793, o: 1.576, do: -0.217, dr: -0.081, dn: 0.180 },
+        { g: 'PSMA4', deg: true, cis: false, c: 1.497, o: 1.712, do: 0.215, dr: 0.078, dn: -0.081 },
+        { g: 'CLIC1', deg: true, cis: false, c: 1.875, o: 2.090, do: 0.215, dr: 0.104, dn: -0.041 },
+        { g: 'PRDX1', deg: true, cis: false, c: 2.503, o: 2.714, do: 0.211, dr: 0.068, dn: -0.155 },
+        { g: 'KRT18', deg: true, cis: false, c: 1.203, o: 1.410, do: 0.206, dr: -0.008, dn: -0.011 },
+        { g: 'PRDX4', deg: true, cis: false, c: 1.166, o: 1.360, do: 0.194, dr: 0.098, dn: -0.137 },
+        { g: 'PSMB1', deg: true, cis: false, c: 1.649, o: 1.834, do: 0.185, dr: 0.066, dn: -0.075 },
+        { g: 'UBB', deg: true, cis: false, c: 2.176, o: 2.362, do: 0.185, dr: 0.033, dn: -0.033 },
+        { g: 'CFD', deg: true, cis: false, c: 0.778, o: 0.594, do: -0.183, dr: -0.130, dn: 0.051 },
+        { g: 'LDHA', deg: true, cis: false, c: 1.340, o: 1.521, do: 0.181, dr: 0.067, dn: -0.136 },
+        { g: 'MAP2K6', deg: false, cis: true, c: 0.000, o: 0.065, do: 0.065, dr: 0.435, dn: 0.558 },
+        { g: 'MALAT1', deg: false, cis: false, c: 4.908, o: 4.903, do: -0.006, dr: -0.059, dn: 0.243 },
+        { g: 'PTMA', deg: false, cis: false, c: 3.640, o: 3.720, do: 0.079, dr: 0.068, dn: -0.183 },
+        { g: 'RANBP1', deg: false, cis: false, c: 3.557, o: 3.679, do: 0.122, dr: 0.086, dn: -0.179 },
+        { g: 'HIST1H4C', deg: false, cis: false, c: 3.136, o: 3.137, do: 0.001, dr: 0.068, dn: -0.203 },
+        { g: 'TMEM173', deg: false, cis: false, c: 0.048, o: 0.046, do: -0.002, dr: 0.008, dn: 0.026 },
       ],
     },
     {
       id: 'CLDN6', kind: 'single', cells: 544, l2: 5.21,
-      blurb: 'High-magnitude unseen target CLDN6 (‖Δμ‖₂ = 5.21). Even with massive globin and proliferation remodeling, zero-effect Control Mean still scores raw r = 0.9834. Both L2 Ridge (0.8700) and PyTorch Residual Net (0.9255) accurately predict Top-50 DEG shifts.',
-      metrics: { ctrl: [0.9834, 0.0, 0.0], ridge: [0.9897, 0.7436, 0.8700], nn: [0.9900, 0.6611, 0.9255] },
+      blurb: 'High-magnitude unseen target CLDN6 (‖Δμ‖₂ = 5.21). Even with massive globin and proliferation remodeling, zero-effect Control Mean still scores raw r = 0.9834. Both L2 Ridge (0.8548) and PyTorch Residual Net (0.9419) accurately predict Top-50 trans-DEG shifts.',
+      metrics: { ctrl: [0.9834, 0.0000, 0.0000], ridge: [0.9897, 0.7436, 0.8548], nn: [0.9911, 0.7379, 0.9419] },
       pts: [
-        { g: 'HBZ', deg: true, cis: false, c: 1.793, o: 3.568, do: 1.775, dr: 0.898, dn: 0.515 },
-        { g: 'CLDN6', deg: true, cis: true, c: 0.068, o: 1.505, do: 1.437, dr: 0.451, dn: 0.697 },
-        { g: 'ALAS2', deg: true, cis: false, c: 0.173, o: 1.416, do: 1.243, dr: 0.285, dn: 0.328 },
-        { g: 'HBG2', deg: true, cis: false, c: 1.893, o: 2.999, do: 1.107, dr: 0.201, dn: 0.392 },
-        { g: 'GYPB', deg: true, cis: false, c: 1.418, o: 2.239, do: 0.820, dr: 0.337, dn: 0.263 },
-        { g: 'MALAT1', deg: true, cis: false, c: 4.908, o: 5.551, do: 0.643, dr: 0.182, dn: 0.262 },
-        { g: 'NEAT1', deg: true, cis: false, c: 1.735, o: 2.371, do: 0.635, dr: 0.240, dn: 0.254 },
-        { g: 'APOE', deg: true, cis: false, c: 1.907, o: 2.540, do: 0.634, dr: 0.223, dn: 0.156 },
-        { g: 'HBA1', deg: true, cis: false, c: 0.272, o: 0.894, do: 0.622, dr: 0.170, dn: 0.265 },
-        { g: 'HBG1', deg: true, cis: false, c: 0.859, o: 1.465, do: 0.605, dr: 0.137, dn: 0.294 },
-        { g: 'CMTM6', deg: true, cis: false, c: 1.099, o: 0.575, do: -0.524, dr: -0.088, dn: -0.101 },
-        { g: 'HIST1H4C', deg: true, cis: false, c: 3.136, o: 2.631, do: -0.505, dr: -0.131, dn: -0.242 },
-        { g: 'RANBP1', deg: true, cis: false, c: 3.557, o: 3.072, do: -0.485, dr: -0.089, dn: -0.177 },
-        { g: 'KCNH2', deg: true, cis: false, c: 0.995, o: 0.537, do: -0.458, dr: -0.194, dn: -0.213 },
-        { g: 'UBE2S', deg: true, cis: false, c: 2.125, o: 1.684, do: -0.441, dr: -0.151, dn: -0.225 },
-        { g: 'GYPA', deg: true, cis: false, c: 1.298, o: 1.727, do: 0.429, dr: 0.232, dn: 0.122 },
-        { g: 'PTMA', deg: false, cis: false, c: 3.640, o: 3.608, do: -0.032, dr: -0.015, dn: -0.022 },
-        { g: 'PRDX1', deg: false, cis: false, c: 2.503, o: 2.482, do: -0.021, dr: -0.009, dn: -0.014 },
-        { g: 'HSP90AA1', deg: false, cis: false, c: 2.171, o: 2.155, do: -0.016, dr: -0.005, dn: -0.012 },
-        { g: 'LDHA', deg: false, cis: false, c: 1.340, o: 1.326, do: -0.014, dr: -0.006, dn: -0.010 },
-        { g: 'CSRNP1', deg: false, cis: false, c: 0.037, o: 0.052, do: 0.015, dr: 0.007, dn: -0.002 },
+        { g: 'HBZ', deg: true, cis: false, c: 1.793, o: 3.568, do: 1.775, dr: 0.898, dn: 0.493 },
+        { g: 'ALAS2', deg: true, cis: false, c: 0.173, o: 1.416, do: 1.243, dr: 0.285, dn: 0.321 },
+        { g: 'HBG2', deg: true, cis: false, c: 1.893, o: 2.999, do: 1.107, dr: 0.201, dn: 0.381 },
+        { g: 'GYPB', deg: true, cis: false, c: 1.418, o: 2.239, do: 0.820, dr: 0.337, dn: 0.258 },
+        { g: 'MALAT1', deg: true, cis: false, c: 4.908, o: 5.551, do: 0.643, dr: 0.182, dn: 0.282 },
+        { g: 'GMPPA', deg: true, cis: false, c: 0.616, o: 1.253, do: 0.637, dr: 0.035, dn: 0.064 },
+        { g: 'NEAT1', deg: true, cis: false, c: 1.735, o: 2.371, do: 0.635, dr: 0.240, dn: 0.277 },
+        { g: 'APOE', deg: true, cis: false, c: 1.907, o: 2.540, do: 0.634, dr: 0.223, dn: 0.193 },
+        { g: 'HBA1', deg: true, cis: false, c: 0.272, o: 0.894, do: 0.622, dr: 0.170, dn: 0.273 },
+        { g: 'HBG1', deg: true, cis: false, c: 0.859, o: 1.465, do: 0.605, dr: 0.137, dn: 0.274 },
+        { g: 'ASIC4', deg: true, cis: false, c: 0.234, o: 0.829, do: 0.595, dr: -0.005, dn: 0.042 },
+        { g: 'CMTM6', deg: true, cis: false, c: 1.099, o: 0.575, do: -0.524, dr: -0.088, dn: -0.098 },
+        { g: 'HIST1H4C', deg: true, cis: false, c: 3.136, o: 2.631, do: -0.505, dr: -0.131, dn: -0.233 },
+        { g: 'APOC1', deg: true, cis: false, c: 2.760, o: 3.248, do: 0.488, dr: 0.060, dn: -0.026 },
+        { g: 'RANBP1', deg: true, cis: false, c: 3.557, o: 3.072, do: -0.485, dr: -0.089, dn: -0.223 },
+        { g: 'LY6E', deg: true, cis: false, c: 1.478, o: 1.012, do: -0.466, dr: 0.032, dn: -0.103 },
+        { g: 'CLDN6', deg: false, cis: true, c: 0.068, o: 1.505, do: 1.437, dr: 0.451, dn: 0.557 },
+        { g: 'PRDX1', deg: false, cis: false, c: 2.503, o: 2.182, do: -0.321, dr: -0.052, dn: -0.155 },
+        { g: 'LDHA', deg: false, cis: false, c: 1.340, o: 1.069, do: -0.271, dr: -0.090, dn: -0.180 },
+        { g: 'CSRNP1', deg: false, cis: false, c: 0.037, o: 0.052, do: 0.015, dr: 0.007, dn: 0.006 },
       ],
     },
     {
       id: 'CBFA2T3+FEV', kind: 'combo', cells: 153, l2: 8.98,
-      blurb: 'Headline non-additive synergistic pair in Lab 09 (‖Δμ_obs‖₂ / ‖Δμ₁ + Δμ₂‖₂ = 1.69×). Co-activating CBFA2T3 and FEV triggers super-additive synergy on glycophorins (GYPA +0.95 vs +0.17 sum; GYPB +1.19 vs +0.30 sum) and PIM1 (+1.24 vs +0.52), yet zero-parameter Additive Superposition still achieves Top-50 Δr = 0.8857!',
-      metrics: { ctrl: [0.9529, 0.0, 0.0], ridge: [0.9839, 0.8492, 0.8857], nn: [0.9786, 0.8492, 0.8857] },
+      blurb: 'Headline non-additive synergistic pair in Lab 09 (‖Δμ_obs‖₂ / ‖Δμ₁ + Δμ₂‖₂ = 1.69×). Co-activating CBFA2T3 and FEV triggers super-additive synergy on glycophorins (GYPA +0.95 vs +0.17 sum; GYPB +1.19 vs +0.30 sum) and PIM1 (+1.24 vs +0.52). Zero-parameter Additive Superposition reaches Top-50 trans-DEG Δr = 0.8879, while the 705K-param PyTorch Epistasis Net captures part of the erythroid synergy (Δr = 0.9404).',
+      metrics: { ctrl: [0.9529, 0.0000, 0.0000], ridge: [0.9839, 0.8492, 0.8879], nn: [0.9881, 0.8976, 0.9404] },
       pts: [
-        { g: 'FEV', deg: true, cis: true, c: 0.207, o: 2.002, do: 1.796, dr: 1.658, dn: 1.197 },
-        { g: 'SH3BGRL3', deg: true, cis: false, c: 0.974, o: 2.486, do: 1.512, dr: 1.550, dn: 1.119 },
-        { g: 'APOC1', deg: true, cis: false, c: 2.760, o: 1.377, do: -1.383, dr: -0.483, dn: -0.349 },
-        { g: 'MALAT1', deg: true, cis: false, c: 4.908, o: 6.202, do: 1.294, dr: 0.671, dn: 0.485 },
-        { g: 'PIM1', deg: true, cis: false, c: 0.374, o: 1.612, do: 1.238, dr: 0.517, dn: 0.373 },
-        { g: 'GYPB', deg: true, cis: false, c: 1.418, o: 2.611, do: 1.193, dr: 0.297, dn: 0.215 },
-        { g: 'FCER1G', deg: true, cis: false, c: 0.300, o: 1.483, do: 1.184, dr: 0.627, dn: 0.453 },
-        { g: 'GAL', deg: true, cis: false, c: 1.222, o: 0.162, do: -1.060, dr: -0.909, dn: -0.656 },
-        { g: 'SRM', deg: true, cis: false, c: 1.921, o: 0.875, do: -1.046, dr: -0.336, dn: -0.243 },
-        { g: 'HBG2', deg: true, cis: false, c: 1.893, o: 2.879, do: 0.986, dr: 0.653, dn: 0.471 },
-        { g: 'GYPA', deg: true, cis: false, c: 1.298, o: 2.246, do: 0.948, dr: 0.170, dn: 0.123 },
-        { g: 'MEF2C', deg: true, cis: false, c: 0.870, o: 1.817, do: 0.947, dr: 0.414, dn: 0.299 },
-        { g: 'MARCKSL1', deg: true, cis: false, c: 1.757, o: 0.841, do: -0.916, dr: -0.839, dn: -0.606 },
-        { g: 'HBD', deg: true, cis: false, c: 0.264, o: 1.160, do: 0.897, dr: 0.286, dn: 0.207 },
-        { g: 'ODC1', deg: true, cis: false, c: 1.363, o: 0.541, do: -0.822, dr: -0.389, dn: -0.281 },
-        { g: 'LDHA', deg: true, cis: false, c: 1.340, o: 0.532, do: -0.808, dr: -0.317, dn: -0.229 },
-        { g: 'PTMA', deg: false, cis: false, c: 3.640, o: 3.588, do: -0.052, dr: -0.041, dn: -0.030 },
-        { g: 'PRDX1', deg: false, cis: false, c: 2.503, o: 2.479, do: -0.024, dr: -0.018, dn: -0.013 },
-        { g: 'UBB', deg: false, cis: false, c: 2.176, o: 2.201, do: 0.025, dr: 0.019, dn: 0.014 },
-        { g: 'TMEM173', deg: false, cis: false, c: 0.048, o: 0.130, do: 0.083, dr: 0.057, dn: 0.041 },
+        { g: 'SH3BGRL3', deg: true, cis: false, c: 0.974, o: 2.486, do: 1.512, dr: 1.550, dn: 1.374 },
+        { g: 'APOC1', deg: true, cis: false, c: 2.760, o: 1.377, do: -1.383, dr: -0.483, dn: -0.432 },
+        { g: 'MALAT1', deg: true, cis: false, c: 4.908, o: 6.202, do: 1.294, dr: 0.671, dn: 0.799 },
+        { g: 'PIM1', deg: true, cis: false, c: 0.374, o: 1.612, do: 1.238, dr: 0.517, dn: 0.560 },
+        { g: 'GYPB', deg: true, cis: false, c: 1.418, o: 2.611, do: 1.193, dr: 0.297, dn: 0.538 },
+        { g: 'FCER1G', deg: true, cis: false, c: 0.300, o: 1.483, do: 1.184, dr: 0.627, dn: 0.632 },
+        { g: 'AC006262.5', deg: true, cis: false, c: 0.224, o: 1.335, do: 1.111, dr: 0.227, dn: 0.344 },
+        { g: 'GAL', deg: true, cis: false, c: 1.222, o: 0.162, do: -1.060, dr: -0.909, dn: -0.837 },
+        { g: 'SRM', deg: true, cis: false, c: 1.921, o: 0.875, do: -1.046, dr: -0.336, dn: -0.536 },
+        { g: 'HBG2', deg: true, cis: false, c: 1.893, o: 2.879, do: 0.986, dr: 0.653, dn: 0.999 },
+        { g: 'COL2A1', deg: true, cis: false, c: 0.354, o: 1.308, do: 0.953, dr: 0.492, dn: 0.439 },
+        { g: 'NEAT1', deg: true, cis: false, c: 1.735, o: 2.687, do: 0.952, dr: 0.552, dn: 0.642 },
+        { g: 'ACSM3', deg: true, cis: false, c: 0.227, o: 1.177, do: 0.950, dr: 0.215, dn: 0.343 },
+        { g: 'GYPA', deg: true, cis: false, c: 1.298, o: 2.246, do: 0.948, dr: 0.170, dn: 0.400 },
+        { g: 'MEF2C', deg: true, cis: false, c: 0.870, o: 1.817, do: 0.947, dr: 0.414, dn: 0.456 },
+        { g: 'DDX21', deg: true, cis: false, c: 1.709, o: 0.792, do: -0.917, dr: -0.397, dn: -0.523 },
+        { g: 'CBFA2T3', deg: false, cis: true, c: 0.299, o: 0.639, do: 0.340, dr: 0.212, dn: 0.204 },
+        { g: 'FEV', deg: false, cis: true, c: 0.207, o: 2.002, do: 1.796, dr: 1.658, dn: 1.473 },
+        { g: 'PRDX1', deg: false, cis: false, c: 2.503, o: 1.995, do: -0.508, dr: -0.322, dn: -0.240 },
+        { g: 'UBB', deg: false, cis: false, c: 2.176, o: 2.310, do: 0.133, dr: 0.018, dn: 0.108 },
+        { g: 'TMEM173', deg: false, cis: false, c: 0.048, o: 0.130, do: 0.083, dr: 0.057, dn: 0.024 },
       ],
     },
     {
       id: 'CEBPA+JUN', kind: 'combo', cells: 70, l2: 13.91,
-      blurb: 'Massive myeloid differentiation shift (‖Δμ‖₂ = 13.91, activating granulocyte/monocyte markers LST1, CFD, CSF3R, TYROBP). Zero-parameter Additive Superposition (Δμ_CEBPA + Δμ_JUN) achieves Top-50 DEG Δr = 0.9875 without a single trained interaction weight!',
-      metrics: { ctrl: [0.8903, 0.0, 0.0], ridge: [0.9885, 0.9542, 0.9875], nn: [0.9880, 0.9542, 0.9875] },
+      blurb: 'Massive myeloid differentiation shift (‖Δμ‖₂ = 13.91, activating granulocyte/monocyte markers LST1, CFD, CSF3R, TYROBP). Zero-parameter Additive Superposition (Δμ_CEBPA + Δμ_JUN) achieves Top-50 trans-DEG Δr = 0.9875—beating the 705K-param PyTorch Epistasis Net (0.9832) without a single trained interaction weight!',
+      metrics: { ctrl: [0.8903, 0.0000, 0.0000], ridge: [0.9885, 0.9542, 0.9875], nn: [0.9878, 0.9462, 0.9832] },
       pts: [
-        { g: 'LST1', deg: true, cis: false, c: 0.099, o: 2.503, do: 2.404, dr: 2.416, dn: 1.744 },
-        { g: 'CFD', deg: true, cis: false, c: 0.778, o: 3.141, do: 2.363, dr: 2.160, dn: 1.560 },
-        { g: 'CSF3R', deg: true, cis: false, c: 0.069, o: 2.283, do: 2.214, dr: 2.345, dn: 1.693 },
-        { g: 'TYROBP', deg: true, cis: false, c: 0.081, o: 2.128, do: 2.047, dr: 1.983, dn: 1.432 },
-        { g: 'VIM', deg: true, cis: false, c: 0.984, o: 2.810, do: 1.826, dr: 1.946, dn: 1.405 },
-        { g: 'MS4A3', deg: true, cis: false, c: 0.088, o: 1.813, do: 1.725, dr: 1.624, dn: 1.173 },
-        { g: 'NME1', deg: true, cis: false, c: 2.196, o: 0.651, do: -1.545, dr: -1.745, dn: -1.260 },
-        { g: 'SRM', deg: true, cis: false, c: 1.921, o: 0.438, do: -1.482, dr: -1.685, dn: -1.217 },
-        { g: 'TMSB4X', deg: true, cis: false, c: 3.373, o: 4.804, do: 1.431, dr: 1.374, dn: 0.992 },
-        { g: 'AIF1', deg: true, cis: false, c: 0.461, o: 1.880, do: 1.419, dr: 1.370, dn: 0.989 },
-        { g: 'LAPTM4B', deg: true, cis: false, c: 1.695, o: 0.371, do: -1.324, dr: -1.248, dn: -0.901 },
-        { g: 'MALAT1', deg: true, cis: false, c: 4.908, o: 6.188, do: 1.279, dr: 1.911, dn: 1.380 },
-        { g: 'RANBP1', deg: true, cis: false, c: 3.557, o: 2.312, do: -1.245, dr: -1.680, dn: -1.213 },
-        { g: 'PTMA', deg: true, cis: false, c: 3.640, o: 2.426, do: -1.214, dr: -1.500, dn: -1.083 },
-        { g: 'PRDX1', deg: false, cis: false, c: 2.503, o: 2.465, do: -0.038, dr: -0.044, dn: -0.032 },
-        { g: 'HSP90AA1', deg: false, cis: false, c: 2.171, o: 2.139, do: -0.032, dr: -0.025, dn: -0.018 },
-        { g: 'TSC22D3', deg: false, cis: false, c: 0.037, o: 0.138, do: 0.101, dr: 0.105, dn: 0.076 },
-        { g: 'CSRNP1', deg: false, cis: false, c: 0.037, o: 0.024, do: -0.012, dr: 0.018, dn: 0.013 },
+        { g: 'LST1', deg: true, cis: false, c: 0.099, o: 2.503, do: 2.404, dr: 2.416, dn: 1.611 },
+        { g: 'CFD', deg: true, cis: false, c: 0.778, o: 3.141, do: 2.363, dr: 2.160, dn: 1.794 },
+        { g: 'CSF3R', deg: true, cis: false, c: 0.069, o: 2.283, do: 2.214, dr: 2.345, dn: 1.920 },
+        { g: 'TYROBP', deg: true, cis: false, c: 0.081, o: 2.128, do: 2.047, dr: 1.983, dn: 1.541 },
+        { g: 'VIM', deg: true, cis: false, c: 0.984, o: 2.810, do: 1.826, dr: 1.946, dn: 1.655 },
+        { g: 'MS4A3', deg: true, cis: false, c: 0.088, o: 1.813, do: 1.725, dr: 1.624, dn: 1.174 },
+        { g: 'PNRC1', deg: true, cis: false, c: 0.133, o: 1.795, do: 1.663, dr: 1.742, dn: 1.315 },
+        { g: 'NME1', deg: true, cis: false, c: 2.196, o: 0.651, do: -1.545, dr: -1.745, dn: -1.365 },
+        { g: 'SRM', deg: true, cis: false, c: 1.921, o: 0.438, do: -1.482, dr: -1.685, dn: -1.242 },
+        { g: 'METTL9', deg: true, cis: false, c: 0.809, o: 2.274, do: 1.465, dr: 1.493, dn: 1.214 },
+        { g: 'TMSB4X', deg: true, cis: false, c: 3.373, o: 4.804, do: 1.431, dr: 1.374, dn: 1.077 },
+        { g: 'MSRB1', deg: true, cis: false, c: 0.388, o: 1.816, do: 1.427, dr: 1.505, dn: 1.007 },
+        { g: 'AIF1', deg: true, cis: false, c: 0.461, o: 1.880, do: 1.419, dr: 1.370, dn: 0.775 },
+        { g: 'SH3BGRL3', deg: true, cis: false, c: 0.974, o: 2.388, do: 1.414, dr: 1.254, dn: 1.014 },
+        { g: 'SAT1', deg: true, cis: false, c: 0.207, o: 1.602, do: 1.395, dr: 1.147, dn: 0.955 },
+        { g: 'LAPTM4B', deg: true, cis: false, c: 1.695, o: 0.371, do: -1.324, dr: -1.248, dn: -0.824 },
+        { g: 'CEBPA', deg: false, cis: true, c: 0.056, o: 0.717, do: 0.661, dr: 0.695, dn: 0.552 },
+        { g: 'JUN', deg: false, cis: true, c: 0.078, o: 0.378, do: 0.300, dr: 0.748, dn: 0.625 },
+        { g: 'PRDX1', deg: false, cis: false, c: 2.503, o: 1.760, do: -0.744, dr: -0.988, dn: -0.790 },
+        { g: 'HSP90AA1', deg: false, cis: false, c: 2.171, o: 1.676, do: -0.495, dr: -0.854, dn: -0.659 },
+        { g: 'TSC22D3', deg: false, cis: false, c: 0.037, o: 0.138, do: 0.101, dr: 0.105, dn: 0.088 },
+        { g: 'CSRNP1', deg: false, cis: false, c: 0.037, o: 0.024, do: -0.012, dr: 0.018, dn: -0.015 },
       ],
     },
   ];
@@ -269,15 +271,15 @@
   const REGIME_INFO: Record<string, { idx: number; desc: string }> = {
     raw: {
       idx: 0,
-      desc: '1. Raw All-Gene Mirage (5,045 genes): Evaluating corr(μ_pred, μ_obs) across the whole transcriptome rewards predicting the stationary K562 housekeeping baseline. Even a trivial predictor outputting μ_ctrl (zero biological effect!) scores r = 0.9926 across 25 unseen single-gene knockdowns/activations.',
+      desc: '1. Raw All-Gene Mirage (5,045 genes): Evaluating corr(μ_pred, μ_obs) across the whole transcriptome rewards predicting the stationary K562 housekeeping baseline. Even a trivial predictor outputting μ_ctrl (zero biological effect!) scores r = 0.9926 across 25 unseen single-gene CRISPRa activations.',
     },
     delta: {
       idx: 1,
-      desc: '2. All-Gene Differential Shift (Δμ = μ_pert − μ_ctrl): Subtracting unperturbed control expression collapses the Zero-Effect Control Mean from r = 0.9926 to r = 0.0000 instantly, exposing true causal variance across all 5,045 genes where closed-form L2 Ridge (0.4081) beats the 169K-param PyTorch network (0.3772).',
+      desc: '2. All-Gene Differential Shift (Δμ = μ_pert − μ_ctrl): Subtracting unperturbed control expression collapses the Zero-Effect Control Mean from r = 0.9926 to r = 0.0000 instantly, exposing true causal variance across all 5,045 genes where closed-form L2 Ridge (0.4081) beats the 170K-param PyTorch network (0.3948).',
     },
     deg50: {
       idx: 2,
-      desc: '3. Top-50 True DEGs (Responder Zoom): Restricting Δμ evaluation to the 50 strongest responding genes per perturbation isolates active downstream regulatory pathways—and on 2-gene combinations, shows parameter-free Additive Superposition (Δμ₁ + Δμ₂) achieving r = 0.9673!',
+      desc: '3. Top-50 trans-DEGs (Excl. cis Targets): Restricting Δμ evaluation to the 50 strongest downstream responding genes per perturbation—excluding direct cis-targeted loci—isolates active regulatory pathways, where parameter-free Additive Superposition (Δμ₁ + Δμ₂) achieves r = 0.9670 across 34 held-out pairs!',
     },
   };
 
@@ -297,11 +299,11 @@
 
     const renderDetail = (pt: GenePoint, cur: PertCase) => {
       const linLabel = cur.kind === 'single' ? 'L2 Ridge Δμ' : 'Additive (Δμ₁+Δμ₂)';
-      const altLabel = cur.kind === 'single' ? 'PyTorch Net Δμ' : 'Damped (0.72× sum)';
+      const altLabel = cur.kind === 'single' ? 'PyTorch Residual Δμ' : 'PyTorch Epistasis Δμ';
       const badge = pt.cis
         ? '<span class="ps-tag ps-tag-cis">Direct CRISPRa Target (cis)</span>'
         : pt.deg
-          ? '<span class="ps-tag ps-tag-deg">Top-50 Responder DEG</span>'
+          ? '<span class="ps-tag ps-tag-deg">Top-50 trans-DEG</span>'
           : '<span class="ps-tag">Stationary Background Gene</span>';
 
       const fmtSigned = (v: number) => (v >= 0 ? `+${v.toFixed(3)}` : v.toFixed(3));
@@ -334,8 +336,8 @@
 
       const cohort = COHORT_SUMMARY[cur.kind];
       const linName = cur.kind === 'single' ? 'L2 Ridge (scRNA+GO)' : 'Additive (Δμ₁ + Δμ₂)';
+      const linShort = cur.kind === 'single' ? 'L2 Ridge' : 'Additive';
       const nnName = cur.kind === 'single' ? 'PyTorch Residual Net' : 'PyTorch Epistasis Net';
-      const scatterAltName = cur.kind === 'single' ? 'PyTorch Residual Net' : 'Damped Additive (0.72×)';
 
       kpisEl.innerHTML = `
         <div class="ps-kpi">
@@ -347,12 +349,12 @@
           <span class="ps-kpi-val">${cur.cells.toLocaleString()} cells · ‖Δμ‖₂ = ${cur.l2.toFixed(2)}</span>
         </div>
         <div class="ps-kpi">
-          <span class="ps-kpi-label">Cohort Top-50 R² (${linName.split(' ')[0]})</span>
+          <span class="ps-kpi-label">Cohort Top-50 trans-R² (${linShort})</span>
           <span class="ps-kpi-val">${cohort.ridge.r2.toFixed(3)} vs ${cohort.nn.r2.toFixed(3)} (NN)</span>
         </div>
         <div class="ps-kpi">
           <span class="ps-kpi-label">Cohort Energy Dist ↓</span>
-          <span class="ps-kpi-val">${cohort.ridge.edist.toFixed(3)} (${linName.split(' ')[0]}) vs ${cohort.ctrl.edist.toFixed(3)} (Ctrl)</span>
+          <span class="ps-kpi-val">${cohort.ridge.edist.toFixed(3)} (${linShort}) vs ${cohort.ctrl.edist.toFixed(3)} (Ctrl)</span>
         </div>
       `;
 
@@ -366,19 +368,32 @@
 
       const barHtml = rows
         .map((r) => {
-          const pct = Math.max(2, Math.round(Math.max(0, r.val) * 100));
-          const cPct = Math.max(2, Math.round(Math.max(0, r.cVal) * 100));
+          const isNeg = r.val < 0;
+          const isCNeg = r.cVal < 0;
+          const pct = isNeg
+            ? Math.min(100, Math.max(6, Math.round(Math.abs(r.val) * 100)))
+            : Math.max(2, Math.round(r.val * 100));
+          const cPct = isCNeg
+            ? Math.min(100, Math.max(6, Math.round(Math.abs(r.cVal) * 100)))
+            : Math.max(2, Math.round(r.cVal * 100));
+          const fillClass = isNeg ? 'ps-bar-fill ps-bar-neg' : 'ps-bar-fill';
+          const cFillClass = isCNeg ? 'ps-bar-fill ps-bar-neg' : 'ps-bar-fill';
+          const fillStyle = isNeg ? `width:${pct}%;` : `width:${pct}%; background:${r.color};`;
+          const cFillStyle = isCNeg ? `width:${cPct}%; opacity:0.55;` : `width:${cPct}%; background:${r.color}; opacity:0.48;`;
+          const valHtml = isNeg
+            ? `<strong class="ps-val-neg">${r.val.toFixed(4)} (neg)</strong>`
+            : `<strong>${r.val.toFixed(4)}</strong>`;
           return `
             <div class="ps-bar-group">
               <div class="ps-bar-top">
                 <span class="ps-bar-name">${r.label}</span>
-                <span class="ps-bar-num">${cur.id}: <strong>${r.val.toFixed(4)}</strong> · Cohort: ${r.cVal.toFixed(4)}</span>
+                <span class="ps-bar-num">${cur.id}: ${valHtml} · Cohort: ${r.cVal.toFixed(4)}</span>
               </div>
               <div class="ps-bar-track">
-                <div class="ps-bar-fill" style="width:${pct}%; background:${r.color};"></div>
+                <div class="${fillClass}" style="${fillStyle}"></div>
               </div>
               <div class="ps-bar-track ps-bar-track-sub" title="${cohort.title}">
-                <div class="ps-bar-fill" style="width:${cPct}%; background:${r.color}; opacity:0.48;"></div>
+                <div class="${cFillClass}" style="${cFillStyle}"></div>
               </div>
             </div>
           `;
@@ -390,7 +405,7 @@
           ? 'Raw All-Gene Pearson r(μ_pred, μ_obs)'
           : regime === 'delta'
             ? 'All-Gene Differential Pearson r(Δμ_pred, Δμ_obs)'
-            : 'Top-50 Responder DEG Pearson r(Δμ_pred, Δμ_obs)';
+            : 'Top-50 trans-DEG Pearson r(Δμ_pred, Δμ_obs) [cis excluded]';
 
       boardEl.innerHTML = `
         <div class="ps-board-title">${metricLabel}</div>
@@ -419,7 +434,7 @@
         minV = Math.min(-0.35, ...vals) * 1.12;
         maxV = Math.max(0.45, ...vals) * 1.12;
       } else {
-        const vals = visiblePts.flatMap((p) => [p.c, p.o, p.c + p.dr]);
+        const vals = visiblePts.flatMap((p) => [p.c, p.o]);
         minV = 0;
         maxV = Math.max(3.8, ...vals) * 1.06;
       }
@@ -445,13 +460,13 @@
       visiblePts.forEach((p) => {
         const isSel = p.g === selectedGene;
         if (regime === 'raw') {
-          // Show Control Mean (x=o, y=c) as slate dots and Linear pred (x=o, y=c+dr) as teal dots for DEGs
+          // Show Control Mean (x=o, y=c): stationary genes in slate, Top-50 trans-DEGs in red, cis target(s) in amber
           const x = mapX(p.o);
           const yCtrl = mapY(p.c);
-          const fill = p.deg ? '#f87171' : '#94a3b8';
-          const r = isSel ? 5.8 : p.deg ? 4.2 : 3.2;
+          const fill = p.cis ? '#f59e0b' : p.deg ? '#f87171' : '#94a3b8';
+          const r = isSel ? 5.8 : p.cis ? 4.8 : p.deg ? 4.2 : 3.2;
           shapes.push(
-            `<circle cx="${x.toFixed(1)}" cy="${yCtrl.toFixed(1)}" r="${r}" fill="${fill}" fill-opacity="${p.deg ? '0.88' : '0.55'}" stroke="${isSel ? '#ffffff' : 'none'}" stroke-width="1.6" data-gene="${p.g}" />`
+            `<circle cx="${x.toFixed(1)}" cy="${yCtrl.toFixed(1)}" r="${r}" fill="${fill}" fill-opacity="${p.deg || p.cis ? '0.88' : '0.55'}" stroke="${isSel ? '#ffffff' : 'none'}" stroke-width="1.6" data-gene="${p.g}" />`
           );
         } else {
           const x = mapX(p.do);
@@ -504,16 +519,18 @@
         <text x="13" y="${(padT + H - padB) / 2}" fill="#cbd5e1" font-size="10" font-weight="600" text-anchor="middle" transform="rotate(-90 13 ${(padT + H - padB) / 2})">${yTitle}</text>
       `;
 
+      const hasCis = visiblePts.some((p) => p.cis);
       if (regime === 'raw') {
         legendEl.innerHTML = `
           <span><i class="ps-dot" style="background:#94a3b8;"></i>Stationary Background (~4,995g along y = x)</span>
-          <span><i class="ps-dot" style="background:#f87171;"></i>Top-50 True Responder DEGs</span>
+          <span><i class="ps-dot" style="background:#f87171;"></i>Top-50 trans-DEGs</span>
+          ${hasCis ? '<span><i class="ps-dot" style="background:#f59e0b;"></i>Direct CRISPRa Target (cis)</span>' : ''}
         `;
       } else {
         legendEl.innerHTML = `
           <span><i class="ps-dot" style="background:#2dd4bf;"></i>${linName}</span>
-          <span><i class="ps-dot" style="background:#a78bfa;"></i>${scatterAltName}</span>
-          <span><i class="ps-dot" style="background:#f59e0b;"></i>Direct CRISPRa Target (cis)</span>
+          <span><i class="ps-dot" style="background:#a78bfa;"></i>${nnName}</span>
+          ${hasCis ? '<span><i class="ps-dot" style="background:#f59e0b;"></i>Direct CRISPRa Target (cis)</span>' : ''}
           <span><i class="ps-line"></i>Control Mean (Δμ = 0)</span>
         `;
       }
@@ -718,6 +735,21 @@
     border-radius: 4px;
     transition: width 0.2s ease;
   }
+  .mvb-ps-leaderboard :global(.ps-bar-neg) {
+    background: repeating-linear-gradient(
+      -45deg,
+      #ef4444,
+      #ef4444 4px,
+      #b91c1c 4px,
+      #b91c1c 8px
+    );
+  }
+  .mvb-ps-leaderboard :global(.ps-val-neg) {
+    color: #f87171;
+  }
+  :root[data-theme='light'] .mvb-ps-leaderboard :global(.ps-val-neg) {
+    color: #dc2626;
+  }
   .mvb-ps-detail :global(.ps-detail-head) {
     display: flex;
     flex-wrap: wrap;
@@ -742,6 +774,12 @@
   .mvb-ps-detail :global(.ps-tag-cis) {
     border-color: #b45309;
     color: #fcd34d;
+  }
+  :root[data-theme='light'] .mvb-ps-detail :global(.ps-tag-deg) {
+    color: #0f766e;
+  }
+  :root[data-theme='light'] .mvb-ps-detail :global(.ps-tag-cis) {
+    color: #b45309;
   }
   .mvb-ps-detail :global(.ps-detail-grid) {
     display: grid;

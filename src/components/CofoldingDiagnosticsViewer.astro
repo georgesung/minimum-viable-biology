@@ -25,11 +25,11 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
 
   <div class="mvb-cf-top">
     <div id={viewerId} class="mvb-cf-canvas" style={`height: ${height};`}>
-      <div class="mvb-cf-loading">Loading Boltz-2 predicted BRD4-BD1 + (+)-JQ1 complex (87 KB PDB)...</div>
+      <div class="mvb-cf-loading">Loading Boltz-2 predicted BRD4-BD1 + (+)-JQ1 complex (86.5 KB PDB)...</div>
     </div>
     <div class="mvb-cf-legend" data-mol-legend></div>
     <p class="mvb-cf-caption">
-      Real Boltz-2 prediction from Lab 07 (Human BRD4-BD1, 127 aa + (+)-JQ1, aligned to PDB 3MXF: backbone Cα RMSD 0.28 Å, pocket-aligned ligand RMSD 0.19 Å). Drag to rotate · Scroll to zoom.
+      Real Boltz-2 (v2.2.1) prediction from Lab 07 (Human BRD4-BD1, 127 aa + (+)-JQ1, aligned to PDB 3MXF: global backbone Cα RMSD 0.28 Å, pocket Cα RMSD 0.12 Å, pocket-aligned ligand RMSD 0.24 Å, global-aligned ligand RMSD 0.19 Å). Drag to rotate · Scroll to zoom.
     </p>
   </div>
 
@@ -38,9 +38,9 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
   <div class="mvb-widget-header mvb-cf-subheader">
     <p class="mvb-widget-title">PAE &amp; Confidence Regime Explorer (Click or Hover Any Cell i, j)</p>
     <div class="mvb-btn-group">
-      <button type="button" class="mvb-btn active" data-pae-mode="locked">1. Locked Complex (Lab 07)</button>
-      <button type="button" class="mvb-btn" data-pae-mode="floating">2. Rigid Domains, Floating Interface</button>
-      <button type="button" class="mvb-btn" data-pae-mode="idr">3. Intrinsically Disordered Tail (IDR)</button>
+      <button type="button" class="mvb-btn active" data-pae-mode="locked">1. Locked Complex (Real Lab 07)</button>
+      <button type="button" class="mvb-btn" data-pae-mode="floating">2. Floating Decoy (Illustrative)</button>
+      <button type="button" class="mvb-btn" data-pae-mode="idr">3. Disordered Tail / IDR (Illustrative)</button>
     </div>
   </div>
 
@@ -48,7 +48,7 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
 
   <div class="mvb-cf-pae-grid">
     <div class="mvb-cf-svg-wrap">
-      <svg viewBox="0 0 320 320" class="mvb-cf-svg" data-pae-svg></svg>
+      <svg viewBox="0 0 326 332" class="mvb-cf-svg" data-pae-svg></svg>
       <div class="mvb-cf-cbar">
         <span>0 Å (Locked)</span>
         <span class="mvb-cf-cbar-grad"></span>
@@ -97,7 +97,7 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
   const MOL_LEGENDS: Record<string, string> = {
     plddt:
       '<span class="cf-dot" style="background:#0053d6"></span> <b>&gt; 90</b> Very high &nbsp;·&nbsp; ' +
-      '<span class="cf-dot" style="background:#65cbf3"></span> <b>70–90</b> Confident (note N-terminus &amp; solvent-facing tert-butyl tail) &nbsp;·&nbsp; ' +
+      '<span class="cf-dot" style="background:#65cbf3"></span> <b>70–90</b> Confident (note N-terminal SER1, C-terminal GLU127 &amp; solvent-facing tert-butyl tail) &nbsp;·&nbsp; ' +
       '<span class="cf-dot" style="background:#ffdb13"></span> <b>50–70</b> Low &nbsp;·&nbsp; ' +
       '<span class="cf-dot" style="background:#ff7d45"></span> <b>&lt; 50</b> Disordered',
     pocket:
@@ -111,49 +111,112 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
       '<span class="cf-dot" style="background:#f59e0b"></span> <b>CPK/Amber sticks:</b> (+)-JQ1',
   };
 
+  // Real block-averaged 24x24 PAE matrix directly from Lab 07 pae_brd4_jq1_model_0.npz (158x158 -> 18 protein bins + 6 ligand atom bins)
+  const LOCKED_BIN_LABELS: string[] = [
+    'Residues 1–8 (PDB 42–49)',
+    'Residues 9–15 (PDB 50–56)',
+    'Residues 16–22 (PDB 57–63)',
+    'Residues 23–29 (PDB 64–70)',
+    'Residues 30–36 (PDB 71–77)',
+    'Residues 37–43 (PDB 78–84)',
+    'Residues 44–50 (PDB 85–91)',
+    'Residues 51–57 (PDB 92–98)',
+    'Residues 58–64 (PDB 99–105)',
+    'Residues 65–71 (PDB 106–112)',
+    'Residues 72–78 (PDB 113–119)',
+    'Residues 79–85 (PDB 120–126)',
+    'Residues 86–92 (PDB 127–133)',
+    'Residues 93–99 (PDB 134–140)',
+    'Residues 100–106 (PDB 141–147)',
+    'Residues 107–113 (PDB 148–154)',
+    'Residues 114–120 (PDB 155–161)',
+    'Residues 121–127 (PDB 162–168)',
+    'Ligand Atoms 1–6',
+    'Ligand Atoms 7–11',
+    'Ligand Atoms 12–16',
+    'Ligand Atoms 17–21',
+    'Ligand Atoms 22–26',
+    'Ligand Atoms 27–31',
+  ];
+
+  const REAL_LAB07_PAE_24X24: number[][] = [
+    [1.37, 3.32, 4.22, 4.06, 3.94, 3.51, 1.9, 1.93, 2.37, 2.81, 3.25, 3.75, 3.34, 3.38, 4.17, 4.18, 4.43, 4.97, 2.99, 3.43, 3.67, 3.05, 3.24, 2.96],
+    [2.39, 0.68, 1.91, 2.6, 3.04, 3.19, 2.95, 3.72, 2.84, 1.92, 1.38, 1.94, 2.57, 3.6, 4.48, 3.77, 3.52, 3.28, 3.41, 3.86, 4.08, 3.96, 4.18, 3.43],
+    [2.54, 1.2, 0.54, 0.99, 1.75, 2.35, 2.71, 3.27, 2.5, 1.61, 0.94, 1.0, 1.81, 2.76, 3.29, 2.49, 1.84, 1.25, 2.73, 2.99, 3.07, 3.18, 3.38, 2.7],
+    [1.23, 0.97, 0.48, 0.26, 0.39, 0.67, 1.02, 1.29, 1.03, 0.53, 0.48, 0.46, 0.62, 0.98, 1.1, 0.72, 0.52, 0.62, 0.94, 1.01, 1.05, 1.16, 1.29, 0.94],
+    [1.19, 1.14, 0.77, 0.39, 0.27, 0.42, 0.88, 1.15, 1.0, 0.5, 0.64, 0.67, 0.63, 0.88, 0.92, 0.56, 0.55, 0.88, 0.72, 0.76, 0.81, 0.95, 1.09, 0.75],
+    [0.94, 1.27, 1.13, 0.73, 0.41, 0.29, 0.54, 0.73, 0.72, 0.5, 0.85, 0.91, 0.61, 0.61, 0.61, 0.44, 0.68, 1.18, 0.38, 0.4, 0.46, 0.58, 0.73, 0.41],
+    [0.68, 1.24, 1.34, 1.08, 0.88, 0.62, 0.32, 0.41, 0.56, 0.6, 0.95, 1.06, 0.74, 0.69, 0.88, 0.87, 1.12, 1.54, 0.43, 0.55, 0.66, 0.56, 0.68, 0.46],
+    [0.9, 1.63, 1.81, 1.54, 1.26, 0.89, 0.48, 0.32, 0.56, 1.0, 1.41, 1.41, 0.94, 0.68, 0.92, 1.05, 1.42, 1.95, 0.55, 0.64, 0.72, 0.53, 0.67, 0.53],
+    [0.72, 1.1, 1.19, 1.0, 0.89, 0.72, 0.54, 0.49, 0.31, 0.6, 0.86, 0.83, 0.51, 0.45, 0.78, 0.77, 0.97, 1.36, 0.6, 0.7, 0.77, 0.64, 0.82, 0.49],
+    [0.67, 0.7, 0.63, 0.45, 0.4, 0.37, 0.47, 0.64, 0.48, 0.26, 0.34, 0.46, 0.36, 0.5, 0.65, 0.49, 0.58, 0.86, 0.44, 0.52, 0.58, 0.61, 0.76, 0.42],
+    [0.97, 0.68, 0.57, 0.53, 0.68, 0.8, 0.9, 1.17, 0.87, 0.4, 0.28, 0.46, 0.61, 0.98, 1.24, 0.96, 0.86, 0.95, 0.95, 1.08, 1.16, 1.18, 1.33, 0.93],
+    [1.13, 0.86, 0.54, 0.57, 0.8, 0.92, 1.04, 1.21, 0.84, 0.6, 0.5, 0.29, 0.49, 0.86, 1.14, 0.86, 0.69, 0.74, 1.02, 1.12, 1.18, 1.17, 1.33, 0.94],
+    [0.72, 0.8, 0.59, 0.45, 0.46, 0.44, 0.5, 0.57, 0.37, 0.34, 0.44, 0.33, 0.25, 0.32, 0.51, 0.39, 0.43, 0.69, 0.45, 0.52, 0.56, 0.54, 0.71, 0.38],
+    [0.84, 1.14, 1.01, 0.78, 0.68, 0.53, 0.55, 0.5, 0.39, 0.57, 0.8, 0.67, 0.37, 0.26, 0.39, 0.43, 0.63, 1.03, 0.45, 0.49, 0.51, 0.45, 0.65, 0.34],
+    [1.64, 2.39, 2.34, 1.81, 1.34, 0.95, 1.12, 1.04, 1.1, 1.39, 1.95, 1.82, 1.11, 0.6, 0.36, 0.71, 1.33, 2.25, 0.78, 0.69, 0.64, 0.7, 0.92, 0.65],
+    [1.0, 1.23, 0.95, 0.6, 0.44, 0.38, 0.64, 0.7, 0.64, 0.57, 0.81, 0.69, 0.43, 0.39, 0.37, 0.26, 0.37, 0.85, 0.44, 0.42, 0.43, 0.52, 0.69, 0.39],
+    [1.46, 1.5, 0.94, 0.57, 0.57, 0.72, 1.15, 1.28, 1.07, 0.82, 0.99, 0.73, 0.6, 0.8, 0.85, 0.45, 0.28, 0.68, 0.95, 0.95, 0.96, 1.06, 1.23, 0.86],
+    [3.94, 3.22, 1.52, 1.61, 2.37, 2.95, 3.7, 4.09, 3.39, 2.65, 2.4, 1.63, 2.25, 3.06, 3.43, 2.56, 1.66, 0.82, 3.49, 3.62, 3.69, 3.81, 4.07, 3.29],
+    [7.49, 7.77, 8.92, 8.78, 8.01, 4.35, 4.04, 5.81, 6.37, 5.98, 8.06, 8.65, 6.22, 4.98, 5.32, 6.48, 8.76, 9.35, 0.71, 1.36, 2.19, 2.46, 3.12, 1.78],
+    [12.29, 14.58, 15.24, 14.69, 12.27, 6.9, 8.49, 8.79, 10.78, 11.46, 13.98, 14.6, 12.47, 9.53, 8.25, 10.6, 14.3, 15.28, 2.77, 1.59, 1.86, 3.39, 4.15, 3.75],
+    [10.23, 13.39, 14.23, 13.87, 11.82, 6.75, 7.37, 7.57, 10.13, 11.03, 12.84, 13.87, 12.78, 9.51, 7.2, 10.08, 13.38, 14.27, 2.86, 1.42, 1.19, 3.14, 3.95, 3.87],
+    [7.22, 9.32, 9.07, 8.59, 7.98, 5.32, 4.65, 3.96, 5.29, 7.07, 8.52, 8.3, 6.46, 3.79, 4.52, 6.38, 8.31, 9.25, 2.09, 1.9, 2.13, 0.8, 1.58, 1.85],
+    [11.0, 13.33, 12.71, 12.45, 12.01, 8.75, 7.07, 6.71, 8.21, 9.72, 12.29, 9.84, 7.0, 6.03, 7.43, 9.78, 12.19, 13.29, 3.86, 3.76, 4.09, 1.63, 1.45, 3.22],
+    [11.28, 11.89, 11.19, 10.45, 9.61, 5.89, 6.19, 6.87, 7.54, 8.02, 10.83, 11.09, 7.31, 4.53, 6.54, 8.07, 11.63, 11.95, 2.11, 2.92, 3.93, 2.5, 3.41, 0.85],
+  ];
+
   interface RegimeMeta {
     desc: string;
     splitIdx: number;
     labelA: string;
     labelB: string;
+    defaultCell: [number, number];
+    binLabels?: string[];
     metrics: Array<{ label: string; value: string }>;
   }
 
   const REGIMES: Record<string, RegimeMeta> = {
     locked: {
-      desc: 'Lab 07 Live Boltz-2 Output (BRD4-BD1 + (+)-JQ1): Low intra-protein PAE (1.23 Å) and dark off-diagonal pocket-to-ligand PAE (0.47 Å) confirm a rigid, locked protein-ligand complex — backed by ipTM = 0.990, Binder Prob = 98.8%, and 0.19 Å crystal ligand RMSD.',
+      desc: 'Real Lab 07 Boltz-2 PAE Tensor (pae_brd4_jq1_model_0.npz, 158×158 block-averaged to 24×24): Deep-green intra-protein (1.23 Å) and Prot→Lig (1.34 Å; Pocket→Lig 0.47 Å) blocks contrast sharply with the brighter Lig→Prot bottom band (9.23 Å), demonstrating real PAE(i, j) ≠ PAE(j, i) rotational lever-arm asymmetry.',
       splitIdx: 18,
-      labelA: 'BRD4-BD1 (127 aa)',
-      labelB: '(+)-JQ1 (31 atoms)',
+      labelA: 'BRD4-BD1 (Res 1–127)',
+      labelB: '(+)-JQ1 (Atoms 1–31)',
+      defaultCell: [5, 18],
+      binLabels: LOCKED_BIN_LABELS,
       metrics: [
-        { label: 'Protein / Lig pLDDT', value: '98.4 / 97.5' },
-        { label: 'Interface ipTM', value: '0.990' },
+        { label: 'Intra-Protein PAE', value: '1.23 Å' },
+        { label: 'Prot → Lig PAE', value: '1.34 Å' },
+        { label: 'Lig → Prot PAE', value: '9.23 Å' },
         { label: 'Pocket → Lig PAE', value: '0.47 Å' },
-        { label: 'Binder Prob / IC50', value: '98.8% · 15.4 nM' },
+        { label: 'Interface ipTM', value: '0.990' },
+        { label: 'Pocket-Aligned Lig RMSD', value: '0.24 Å' },
       ],
     },
     floating: {
-      desc: 'Classic Co-Folding Trap — High pLDDT Does NOT Guarantee Docking Confidence: Both Chain A (pLDDT 94.2) and Chain B (pLDDT 92.6) fold cleanly along the diagonal (< 2.5 Å), yet the washed-out off-diagonal blocks (24.6 Å) and ipTM = 0.24 reveal that the model has no idea how the two chains dock together.',
+      desc: 'Illustrative failure regime (Decoy / Floating Interface): Both Chain A (pLDDT 94.2, intra PAE 1.8 Å) and Chain B (pLDDT 92.6, intra PAE 1.8 Å) fold cleanly along the diagonal, yet the washed-out off-diagonal blocks (mean 24.6 Å) and ipTM = 0.24 reveal that high per-chain pLDDT does NOT guarantee docking confidence.',
       splitIdx: 12,
       labelA: 'Chain A (Rigid Domain)',
-      labelB: 'Chain B (Rigid Domain)',
+      labelB: 'Chain B (Decoy Domain)',
+      defaultCell: [5, 16],
       metrics: [
         { label: 'Chain A / B pLDDT', value: '94.2 / 92.6' },
         { label: 'Interface ipTM', value: '0.240' },
         { label: 'Off-Diag Inter-Chain PAE', value: '24.6 Å' },
-        { label: 'Verdict', value: 'Floating Interface' },
+        { label: 'Regime', value: 'Illustrative Decoy' },
       ],
     },
     idr: {
-      desc: 'Intrinsically Disordered Region (IDR) Tail: Residues 1–14 form a confident globular core (pLDDT 94.8, intra-core PAE 1.8 Å), whereas residues 15–24 form a solvent-exposed disordered tail (pLDDT 38.2, PAE > 22 Å). Low pLDDT here accurately reflects physical conformational disorder — not a model failure.',
+      desc: 'Illustrative failure regime (Disordered Tail / IDR): Bins 1–14 form a confident globular core (pLDDT 94.8, intra-core PAE 1.9 Å), whereas bins 15–24 form a solvent-exposed Intrinsically Disordered Region (pLDDT 38.2, core ↔ tail PAE 24.4 Å). Low pLDDT here accurately reflects physical conformational disorder — not a broken model.',
       splitIdx: 14,
-      labelA: 'Folded Core (Res 1–14)',
+      labelA: 'Folded Core (Bins 1–14)',
       labelB: 'Disordered Tail (15–24)',
+      defaultCell: [6, 18],
       metrics: [
         { label: 'Core / Tail pLDDT', value: '94.8 / 38.2' },
-        { label: 'Core Intra PAE', value: '1.8 Å' },
-        { label: 'Core ↔ Tail PAE', value: '23.5 Å' },
-        { label: 'Verdict', value: 'True Physical IDR' },
+        { label: 'Core Intra PAE', value: '1.9 Å' },
+        { label: 'Core ↔ Tail PAE', value: '24.4 Å' },
+        { label: 'Regime', value: 'Illustrative IDR' },
       ],
     },
   };
@@ -166,6 +229,9 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
   }
 
   function buildPaeMatrix(mode: string): number[][] {
+    if (mode === 'locked') {
+      return REAL_LAB07_PAE_24X24;
+    }
     const mat: number[][] = Array.from({ length: M }, () => Array(M).fill(0));
     const split = REGIMES[mode].splitIdx;
     for (let i = 0; i < M; i++) {
@@ -179,33 +245,15 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
         const aJ = j < split;
         let val = 1.0;
 
-        if (mode === 'locked') {
-          if (aI && aJ) {
-            // Intra-protein: slightly higher near N/C termini (0, 17), crisp ~1.1 Å in core
-            const term = (i === 0 || j === 0 || i === split - 1 || j === split - 1) ? 2.1 : 0.0;
-            val = 0.75 + 0.05 * Math.abs(i - j) + term + 0.45 * n;
-          } else if (!aI && !aJ) {
-            // Intra-ligand: crisp < 0.7 Å, slight flexibility on solvent tert-butyl tail (22, 23)
-            const tail = (i >= M - 2 || j >= M - 2) ? 0.65 : 0.0;
-            val = 0.35 + tail + 0.25 * n;
-          } else if (aI && !aJ) {
-            // Protein aligned -> Ligand scored: very low (0.47 Å) for pocket residues (indices 5..12)
-            const inPocket = i >= 5 && i <= 12;
-            val = inPocket ? (0.4 + 0.28 * n) : (1.5 + 0.9 * n + (i === 0 ? 2.8 : 0));
-          } else {
-            // Ligand aligned -> Protein scored: slight asymmetry (PAE[i,j] != PAE[j,i])
-            const inPocket = j >= 5 && j <= 12;
-            val = inPocket ? (0.85 + 0.45 * n) : (3.6 + 2.4 * n + (j === 0 || j === split - 1 ? 4.2 : 0));
-          }
-        } else if (mode === 'floating') {
+        if (mode === 'floating') {
           if ((aI && aJ) || (!aI && !aJ)) {
             val = 1.1 + 0.12 * Math.abs(i - j) + 0.7 * n;
           } else {
-            // Washed-out off-diagonal: rigid domains floating independently!
+            // Washed-out off-diagonal: rigid domains floating independently
             val = 21.5 + 6.5 * n + (aI ? 0.6 : -0.6);
           }
         } else {
-          // IDR mode
+          // IDR illustrative mode
           if (aI && aJ) {
             val = 1.2 + 0.1 * Math.abs(i - j) + 0.6 * n;
           } else if (!aI && !aJ) {
@@ -220,10 +268,9 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
     return mat;
   }
 
-  // Dark-green/indigo low error (0 Å) -> teal -> pale yellow/cream high error (30 Å)
+  // Dark-green low error (0 Å) -> teal -> pale yellow/cream high error (30 Å)
   function paeToColor(val: number): string {
     const t = Math.min(1, Math.max(0, val / 30));
-    // Smooth perceptual viridis-like dark-to-light error ramp (low PAE = deep emerald/teal, high PAE = washed pale slate/amber)
     const stops = [
       [10, 92, 68],   // 0 Å: deep locked green
       [16, 148, 120], // 6 Å: crisp teal
@@ -353,9 +400,9 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
         )
         .join('');
 
-      const pad = 26;
+      const pad = 30;
       const top = 10;
-      const size = 320 - pad - 10;
+      const size = 286;
       const cell = size / M;
       const rects: string[] = [];
 
@@ -371,34 +418,68 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
 
       const splitX = pad + meta.splitIdx * cell;
       const splitY = top + meta.splitIdx * cell;
+      const midY = top + size / 2;
+      const midX = pad + size / 2;
       const boundary = `
-        <line x1="${splitX.toFixed(1)}" y1="${top}" x2="${splitX.toFixed(1)}" y2="${(top + size).toFixed(1)}" stroke="#09090b" stroke-width="1.6" stroke-dasharray="3 2" />
-        <line x1="${pad}" y1="${splitY.toFixed(1)}" x2="${(pad + size).toFixed(1)}" y2="${splitY.toFixed(1)}" stroke="#09090b" stroke-width="1.6" stroke-dasharray="3 2" />
+        <line x1="${splitX.toFixed(1)}" y1="${top}" x2="${splitX.toFixed(1)}" y2="${(top + size).toFixed(1)}" stroke="#f8fafc" stroke-width="1.6" stroke-dasharray="3 2" pointer-events="none" />
+        <line x1="${pad}" y1="${splitY.toFixed(1)}" x2="${(pad + size).toFixed(1)}" y2="${splitY.toFixed(1)}" stroke="#f8fafc" stroke-width="1.6" stroke-dasharray="3 2" pointer-events="none" />
       `;
+
+      const yAxisLabel = `<text x="12" y="${midY.toFixed(1)}" fill="#cbd5e1" font-size="9.5" text-anchor="middle" transform="rotate(-90 12 ${midY.toFixed(1)})">Aligned Token i</text>`;
+      const xAxisLabel = `<text x="${midX.toFixed(1)}" y="325" fill="#cbd5e1" font-size="9.5" text-anchor="middle">Scored Token j</text>`;
 
       svgEl.innerHTML = `
         ${rects.join('')}
         ${boundary}
-        <text x="${pad}" y="313" fill="#a1a1aa" font-size="9">${meta.labelA}</text>
-        <text x="${(pad + size).toFixed(1)}" y="313" fill="#a1a1aa" font-size="9" text-anchor="end">${meta.labelB}</text>
+        <rect data-pae-transpose x="0" y="0" width="0" height="0" fill="none" stroke="#f59e0b" stroke-width="1.4" stroke-dasharray="2 1.5" pointer-events="none" opacity="0" />
+        <rect data-pae-cursor x="0" y="0" width="0" height="0" fill="none" stroke="#f8fafc" stroke-width="2" pointer-events="none" opacity="0" />
+        ${yAxisLabel}
+        <text x="${pad}" y="309" fill="#a1a1aa" font-size="8.5">${meta.labelA}</text>
+        <text x="${(pad + size).toFixed(1)}" y="309" fill="#a1a1aa" font-size="8.5" text-anchor="end">${meta.labelB}</text>
+        ${xAxisLabel}
       `;
+
+      const cursorEl = svgEl.querySelector('[data-pae-cursor]') as SVGRectElement | null;
+      const transposeEl = svgEl.querySelector('[data-pae-transpose]') as SVGRectElement | null;
 
       const showCell = (r: number, c: number) => {
         const err = mat[r][c];
         const revErr = mat[c][r];
-        const regI = r < meta.splitIdx ? meta.labelA : meta.labelB;
-        const regJ = c < meta.splitIdx ? meta.labelA : meta.labelB;
+        const regI = meta.binLabels ? meta.binLabels[r] : (r < meta.splitIdx ? `${meta.labelA} (Bin ${r + 1})` : `${meta.labelB} (Bin ${r + 1})`);
+        const regJ = meta.binLabels ? meta.binLabels[c] : (c < meta.splitIdx ? `${meta.labelA} (Bin ${c + 1})` : `${meta.labelB} (Bin ${c + 1})`);
         const cross = (r < meta.splitIdx) !== (c < meta.splitIdx);
+
+        if (cursorEl) {
+          cursorEl.setAttribute('x', (pad + c * cell).toFixed(1));
+          cursorEl.setAttribute('y', (top + r * cell).toFixed(1));
+          cursorEl.setAttribute('width', (cell - 0.5).toFixed(1));
+          cursorEl.setAttribute('height', (cell - 0.5).toFixed(1));
+          cursorEl.setAttribute('opacity', '1');
+        }
+        if (transposeEl) {
+          if (r !== c) {
+            transposeEl.setAttribute('x', (pad + r * cell).toFixed(1));
+            transposeEl.setAttribute('y', (top + c * cell).toFixed(1));
+            transposeEl.setAttribute('width', (cell - 0.5).toFixed(1));
+            transposeEl.setAttribute('height', (cell - 0.5).toFixed(1));
+            transposeEl.setAttribute('opacity', '0.9');
+          } else {
+            transposeEl.setAttribute('opacity', '0');
+          }
+        }
+
         let verdict = 'Locked rigid geometry (&lt; 5 Å).';
         if (err >= 15) {
           verdict = cross
             ? 'Unconstrained relative orientation (&gt; 15 Å) — do NOT trust docked geometry!'
             : 'Disordered / flexible region (&gt; 15 Å) — no single static 3D fold.';
         } else if (err >= 5) {
-          verdict = 'Moderate positional uncertainty (5–15 Å).';
+          verdict = cross && paeMode === 'locked'
+            ? 'Moderate positional uncertainty (5–15 Å): aligning on small ligand atom frames amplifies lever-arm error onto distant protein loops.'
+            : 'Moderate positional uncertainty (5–15 Å).';
         }
         detailEl.innerHTML = `
-          <strong>Cell (i = ${r + 1}, j = ${c + 1})</strong> · ${cross ? 'Off-Diagonal Inter-Block' : 'Intra-Block'}<br/>
+          <strong>Bin (i = ${r + 1}, j = ${c + 1})</strong> · ${cross ? 'Off-Diagonal Inter-Block' : 'Intra-Block'}<br/>
           Aligned on: <b>${regI}</b> &rarr; Scored on: <b>${regJ}</b><br/>
           Expected Error PAE(i, j): <code>${err.toFixed(2)} Å</code> &nbsp;(transpose PAE(j, i) = <code>${revErr.toFixed(2)} Å</code>)<br/>
           <span>${verdict}</span>
@@ -416,7 +497,7 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
       });
 
       // Default highlight an informative off-diagonal cell
-      showCell(Math.min(7, meta.splitIdx - 1), Math.min(M - 3, meta.splitIdx + 2));
+      showCell(meta.defaultCell[0], meta.defaultCell[1]);
     };
 
     root.querySelectorAll('[data-pae-mode]').forEach((btn) => {
@@ -495,7 +576,7 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
   }
   .mvb-cf-pae-grid {
     display: grid;
-    grid-template-columns: minmax(240px, 310px) 1fr;
+    grid-template-columns: minmax(240px, 316px) 1fr;
     gap: 1.1rem;
     align-items: start;
   }
@@ -529,7 +610,7 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
   }
   .mvb-cf-metrics {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
     gap: 0.55rem;
     margin-bottom: 0.75rem;
   }

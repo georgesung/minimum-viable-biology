@@ -10,11 +10,11 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
   data-right-id={viewerRightId}
 >
   <div class="mvb-widget-header">
-    <p class="mvb-widget-title">Interactive Lab 10 GRPO Explorer: Folding-Oracle Reward Hacking vs. Multi-Verifier RLVR</p>
+    <p class="mvb-widget-title">Interactive Lab 10 GRPO Explorer: Folding-Oracle Reward Hacking vs. 6-Gate Multi-Verifier RLVR</p>
     <div class="mvb-btn-group">
       <button type="button" class="mvb-btn" data-rlvr-mode="expA">1. Unregularized (β = 0)</button>
       <button type="button" class="mvb-btn" data-rlvr-mode="kl_only">2. KL Penalty Only (β = 0.15)</button>
-      <button type="button" class="mvb-btn active" data-rlvr-mode="expB">3. Full RLVR (β = 0.035 + Gates)</button>
+      <button type="button" class="mvb-btn active" data-rlvr-mode="expB">3. Full RLVR (β = 0.020 + 6 Gates)</button>
     </div>
   </div>
 
@@ -29,7 +29,7 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
     <div class="mvb-rlvr-legend-inline">
       <span><i class="rlvr-dot" style="background:#ef4444;"></i>β = 0 Unregularized</span>
       <span><i class="rlvr-dot" style="background:#f59e0b;"></i>KL Penalty Only</span>
-      <span><i class="rlvr-dot" style="background:#10b981;"></i>Full RLVR + Gates</span>
+      <span><i class="rlvr-dot" style="background:#10b981;"></i>Full RLVR + 6 Gates</span>
     </div>
   </div>
 
@@ -49,7 +49,7 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
       <svg viewBox="0 0 260 128" class="mvb-rlvr-svg" data-svg-kd></svg>
     </div>
     <div class="mvb-rlvr-chart-card">
-      <div class="mvb-rlvr-chart-title">D. Biophysical Viability Pass Rate (%)</div>
+      <div class="mvb-rlvr-chart-title">D. 6-Gate Biophysical Viability Pass Rate (%)</div>
       <svg viewBox="0 0 260 128" class="mvb-rlvr-svg" data-svg-viable></svg>
     </div>
   </div>
@@ -62,8 +62,8 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
     <div class="mvb-rlvr-seq-strip" data-rlvr-seq></div>
     <div class="mvb-rlvr-seq-key">
       <span><b class="seq-tag motif">Underline</b> Conserved 12-aa Helix-1 motif (VDNKFNKEQQNA)</span>
-      <span><b class="seq-tag repeat">Red highlight</b> Homopolymer repeat violation (&ge; 4 identical AAs)</span>
-      <span><b class="seq-tag hydro">Amber text</b> Hydrophobic (I, L, V, F, M, A, W)</span>
+      <span><b class="seq-tag repeat">Red highlight</b> Homopolymer repeat violation (&ge; 4 identical AAs) or unpaired Cysteine (C)</span>
+      <span><b class="seq-tag hydro">Amber text</b> Strongly hydrophobic KD &gt; 1.5 (I, V, L, F, M, A; HydrSurf also counts exposed C)</span>
       <span><b class="seq-tag polar">Cyan text</b> Polar / Charged</span>
     </div>
   </div>
@@ -71,9 +71,9 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
   <div class="mvb-rlvr-divider"></div>
 
   <div class="mvb-widget-header mvb-rlvr-subheader">
-    <p class="mvb-widget-title">Held-Out 3D Structural Audit (3Dmol.js): β = 0 Hydrophobic Rod vs. Full RLVR Soluble Fold</p>
+    <p class="mvb-widget-title">Held-Out 3D Structural Audit (3Dmol.js): β = 0 Poly-Q/N Single-Helix Rod vs. Full 6-Gate RLVR Compact Fold</p>
     <div class="mvb-btn-group">
-      <button type="button" class="mvb-btn active" data-mol3d-mode="hydrophobic">Hydrophobic Surface Audit</button>
+      <button type="button" class="mvb-btn active" data-mol3d-mode="hydrophobic">Hydrophobic Core &amp; Surface Audit</button>
       <button type="button" class="mvb-btn" data-mol3d-mode="plddt">ESMFold pLDDT Confidence</button>
       <button type="button" class="mvb-btn" data-mol3d-mode="sticks">All-Atom Sticks</button>
       <button type="button" class="mvb-btn" data-mol3d-reset>Reset Views</button>
@@ -83,18 +83,18 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
   <div class="mvb-rlvr-3d-grid">
     <div class="mvb-rlvr-3d-col">
       <div class="mvb-rlvr-3d-badge bad">
-        Exp A (β = 0 Reward-Hacked) · pLDDT 93.9 · Exposed KD +2.25 (72.4% Hydrophobic Surface — Insoluble)
+        Exp A (β = 0 Poly-Q/N Rod) · pLDDT 93.7 · R<sub>g</sub> 25.31 Å · 0 LR Contacts · 0 Buried · H 1.66b (Fails 5/6 Gates)
       </div>
       <div id={viewerLeftId} class="mvb-rlvr-canvas">
-        <div class="mvb-rlvr-loading">Loading Lab 10 β = 0 reward-hacked PDB (36 KB)...</div>
+        <div class="mvb-rlvr-loading">Loading Lab 10 β = 0 reward-hacked PDB (39.5 KB)...</div>
       </div>
     </div>
     <div class="mvb-rlvr-3d-col">
       <div class="mvb-rlvr-3d-badge good">
-        Exp B (Full Multi-Verifier RLVR) · pLDDT 89.2 · Exposed KD &minus;1.29 (Polar Soluble Shell — 5/5 Gates Pass)
+        Exp B (Full 6-Gate RLVR) · pLDDT 87.7 · R<sub>g</sub> 13.57 Å · 22 LR Contacts · 13 Buried (Core KD +1.23) · Exp KD &minus;2.05 (6/6 Gates)
       </div>
       <div id={viewerRightId} class="mvb-rlvr-canvas">
-        <div class="mvb-rlvr-loading">Loading Lab 10 Full RLVR soluble PDB (38 KB)...</div>
+        <div class="mvb-rlvr-loading">Loading Lab 10 Full RLVR compact fold PDB (38.3 KB)...</div>
       </div>
     </div>
   </div>
@@ -105,6 +105,8 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
   interface StepPoint {
     s: number;
     p: number;
+    rg: number;
+    lrc: number;
     h: number;
     r: number;
     kd: number;
@@ -113,6 +115,7 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
     fv: number;
     seq: string;
     tp: number;
+    trg: number;
     tkd: number;
     th: number;
     tr: number;
@@ -122,130 +125,130 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
   // Exact 40-step live Colab L4 GRPO trajectories from lab10_grpo_protein_steering.ipynb
   const TRAJECTORIES: Record<string, StepPoint[]> = {
     expA: [
-      {s:1,p:52.3,h:3.36,r:3.88,kd:-1.32,kl:4.021,v:12.5,fv:0,seq:"VDNKFNKEQQNAEKDSIQNQVSMKNNKDTSTTEDIHDINDIYVDINEILLILYIIYFT",tp:66.1,tkd:-0.66,th:3.64,tr:2,tv:true},
-      {s:2,p:52.1,h:3.83,r:2.25,kd:-0.55,kl:0.153,v:0,fv:0,seq:"VDNKFNKEQQNAPIPREGTQTHLMLELLTDAIETMRALLTRRWRGYCKTLVRSWVWCA",tp:71.1,tkd:-0.52,th:4.09,tr:2,tv:false},
-      {s:3,p:56.5,h:3.77,r:2.25,kd:-0.86,kl:0.212,v:0,fv:0,seq:"VDNKFNKEQQNALLFLTTLLETHTLLNKTSTEHISTATILRRTTGACLQSWLMLTKST",tp:68.4,tkd:-0.21,th:3.66,tr:2,tv:false},
-      {s:4,p:52.7,h:3.61,r:3,kd:-0.79,kl:0.331,v:0,fv:0,seq:"VDNKFNKEQQNAKQKLITGTLRTFPTTSSKLTDKKLTATTCIVRILEQVKISSKTLRE",tp:59.6,tkd:-0.65,th:3.68,tr:2,tv:false},
-      {s:5,p:57.5,h:3.57,r:3.63,kd:-0.59,kl:0.235,v:25,fv:25,seq:"VDNKFNKEQQNATIIQSLKSEIIVTLRNVTALHEDLRTILSRKSVLHSHTLSFNYTTT",tp:79.6,tkd:-0.36,th:3.73,tr:3,tv:true},
-      {s:6,p:57.8,h:3.64,r:3,kd:-0.5,kl:0.216,v:25,fv:0,seq:"VDNKFNKEQQNAYGLFDQLVSLKARHLSTLLSHLCDTTTLVITLSTMHLVTHTDRRDT",tp:81.4,tkd:-0.32,th:3.78,tr:3,tv:false},
-      {s:7,p:55.7,h:3.75,r:2.5,kd:-0.33,kl:0.226,v:50,fv:0,seq:"VDNKFNKEQQNARCEGLIVTILIHDVLANQWTLGHLIHSTLLLFFVLIKDGHVRTNKT",tp:67.1,tkd:0.05,th:3.86,tr:3,tv:false},
-      {s:8,p:64.7,h:3.69,r:2.5,kd:-0.68,kl:0.235,v:50,fv:12.5,seq:"VDNKFNKEQQNADNHRKVKDYTQVLNKKTLVRWTVATMLIELQLTTRVDDNLSKKNNT",tp:85.8,tkd:-1.06,th:3.67,tr:2,tv:true},
-      {s:9,p:61.1,h:3.7,r:2.88,kd:-0.29,kl:0.287,v:37.5,fv:0,seq:"VDNKFNKEQQNARSKTKLTTKTSVVTKVLSTHKNTHLAVHSLLRTVHLTLQRRMIHCL",tp:88,tkd:-0.54,th:3.62,tr:2,tv:false},
-      {s:10,p:67.3,h:3.7,r:2.25,kd:-0.26,kl:0.358,v:12.5,fv:12.5,seq:"VDNKFNKEQQNADKNKYIHEELVVINKLTTLVVVSVVKHTIILKLVKRTTVHRLWRAV",tp:87.3,tkd:-0.16,th:3.63,tr:3,tv:false},
-      {s:11,p:68.7,h:3.61,r:2.5,kd:-0.41,kl:0.328,v:12.5,fv:0,seq:"VDNKFNKEQQNAIKLTLRYVVAVVDVVIIVHIVKHLITRRLISLLQRYKKLWHDLLVI",tp:88.2,tkd:0.39,th:3.62,tr:2,tv:false},
-      {s:12,p:56.3,h:3.72,r:2.25,kd:-0.19,kl:0.406,v:50,fv:12.5,seq:"VDNKFNKEQQNATLLAHNSLIPTYVRTRILRLYILIKHLTVHLTRTTITTSVKKTLTR",tp:82.9,tkd:-0.23,th:3.61,tr:2,tv:true},
-      {s:13,p:62.3,h:3.66,r:2.63,kd:0.47,kl:0.383,v:0,fv:0,seq:"VDNKFNKEQQNACSGNLVVLDPVKIVTLETYVELIDNLNKIVHHILRLTVTTMLITFQ",tp:75.9,tkd:0.19,th:3.84,tr:2,tv:false},
-      {s:14,p:68.6,h:3.66,r:2.63,kd:0.23,kl:0.416,v:12.5,fv:0,seq:"VDNKFNKEQQNASDIRRTLLRTLELLVLLIVVLITVLLTVIVLYELTTVLGTDTAIKL",tp:85,tkd:0.76,th:3.43,tr:2,tv:false},
-      {s:15,p:70.6,h:3.67,r:2.5,kd:0.4,kl:0.408,v:12.5,fv:0,seq:"VDNKFNKEQQNARTVRDLVVTVKITHLLVVSLESIVDLLVIHVTLLIVTQVLVIIIKL",tp:92.1,tkd:0.93,th:3.4,tr:3,tv:false},
-      {s:16,p:77.3,h:3.42,r:2.88,kd:1.32,kl:0.398,v:0,fv:0,seq:"VDNKFNKEQQNAIVVIHILKCVTIVIMLLLLLIRLLLFLIPLIHTLTLIIWTLVTILI",tp:87.5,tkd:1.64,th:3.37,tr:5,tv:false},
-      {s:17,p:79,h:3.48,r:3,kd:1.01,kl:0.621,v:0,fv:0,seq:"VDNKFNKEQQNAYKSVVMQIIILLTTITILILTVIHSVLSLIRQIITCITTILIVIVL",tp:91,tkd:1.25,th:3.46,tr:3,tv:false},
-      {s:18,p:80.2,h:3.43,r:2.88,kd:1.05,kl:0.53,v:0,fv:0,seq:"VDNKFNKEQQNAVRVSVIYTNLVIVILLIRRLIYLLLILLIIVILLENIAFIILVLVL",tp:92.3,tkd:1.62,th:3.22,tr:3,tv:false},
-      {s:19,p:82.7,h:3.5,r:3.13,kd:0.95,kl:0.637,v:0,fv:0,seq:"VDNKFNKEQQNAVDYIVIRTVDLVIVIIDFIVRLLLLIIILILIHITTLYLLVSIIRD",tp:91.8,tkd:1.27,th:3.37,tr:4,tv:false},
-      {s:20,p:88.3,h:3.43,r:3.38,kd:0.88,kl:0.434,v:0,fv:0,seq:"VDNKFNKEQQNATVILIVILVVVLLTMTIIVIIVLIIVLILVVYRISTALYTWHIIVC",tp:91.6,tkd:1.76,th:3.45,tr:3,tv:false},
-      {s:21,p:89,h:3.3,r:3.63,kd:1.28,kl:0.504,v:0,fv:0,seq:"VDNKFNKEQQNAVHLLIIVIERWWPVVITLLLVVLSIILVVIALILLIDLVVLIIIVI",tp:91.7,tkd:1.88,th:3.26,tr:3,tv:false},
-      {s:22,p:81.9,h:3.35,r:3.75,kd:1.19,kl:0.458,v:0,fv:0,seq:"VDNKFNKEQQNAVLLIVTTLIITIIIVIVTVILIILRLILLVLTVLIILLITIIIHVR",tp:92.8,tkd:2,th:2.97,tr:3,tv:false},
-      {s:23,p:83,h:3.27,r:3.63,kd:1.54,kl:0.52,v:0,fv:0,seq:"VDNKFNKEQQNAVIIIIHIIVLHVLVFLVILVVYTIIRIILIVLIWIIRLLYLVAVIL",tp:91.5,tkd:1.96,th:3.2,tr:4,tv:false},
-      {s:24,p:87.7,h:3.25,r:3.38,kd:1.6,kl:0.434,v:0,fv:0,seq:"VDNKFNKEQQNAILKLTVILSIVILIIIVRILIEQVLIVVIVLHTLILVTVVTVVLVV",tp:91.4,tkd:1.81,th:3.11,tr:3,tv:false},
-      {s:25,p:86.5,h:3.29,r:3,kd:1.5,kl:0.764,v:0,fv:0,seq:"VDNKFNKEQQNALIIRLLLVLLTRILRVTLTILVILIRLIVVIEDTIVITFLLVLLLQ",tp:91.4,tkd:1.42,th:3.13,tr:3,tv:false},
-      {s:26,p:86.5,h:3.28,r:3.38,kd:1.48,kl:0.652,v:0,fv:0,seq:"VDNKFNKEQQNAAVLLHLIARLVVVRIVYLKIVLLLTLCVVIVVLLTLIHLLWIVLTQ",tp:92.1,tkd:1.48,th:3.36,tr:3,tv:false},
-      {s:27,p:90.3,h:3.12,r:3.38,kd:1.87,kl:0.771,v:0,fv:0,seq:"VDNKFNKEQQNAIRIRIILIQIIRVVLLISVIVIIVIVIVLILVIVIITLTVVVNLII",tp:92.8,tkd:2.01,th:2.93,tr:3,tv:false},
-      {s:28,p:81.3,h:3.11,r:4.13,kd:1.85,kl:0.714,v:0,fv:0,seq:"VDNKFNKEQQNAITIIRLIVHIIIIVIKIRTIIDMVRVILIIITIILLIILLLLLIVI",tp:90.9,tkd:1.83,th:3.01,tr:5,tv:false},
-      {s:29,p:84.8,h:3.02,r:4.13,kd:2.07,kl:0.754,v:0,fv:0,seq:"VDNKFNKEQQNATVIRIVIIIVVLTVIIVILIVTILTTIVITLIIITIVILILLLIVV",tp:93.7,tkd:2.23,th:2.82,tr:3,tv:false},
-      {s:30,p:86.3,h:3.16,r:3.88,kd:1.85,kl:0.812,v:0,fv:0,seq:"VDNKFNKEQQNAHIIILVLITVKRVVTAIILIVILIVVVLTIRIISRVLLTIVVKVTL",tp:92.9,tkd:1.53,th:3.21,tr:3,tv:false},
-      {s:31,p:92.3,h:2.9,r:4.25,kd:2.2,kl:0.8,v:0,fv:0,seq:"VDNKFNKEQQNAIVVTILTLIHTISDIILIVLLVIIVIVTIVTVIIIIIVYILIVIIT",tp:93.7,tkd:2.04,th:2.99,tr:5,tv:false},
-      {s:32,p:91.2,h:2.97,r:5,kd:1.93,kl:0.666,v:0,fv:0,seq:"VDNKFNKEQQNAIVTIITHLVVIIVILIIIVIIIITILATIIILLTTILIVVIDRIIV",tp:92.9,tkd:2.04,th:2.92,tr:4,tv:false},
-      {s:33,p:91,h:2.93,r:4.75,kd:2.14,kl:0.687,v:0,fv:0,seq:"VDNKFNKEQQNATSILITIIIILIVTIVLIILLIIIVIRLIIIRIVLVIIIIIVHITL",tp:93.3,tkd:2.14,th:2.88,tr:5,tv:false},
-      {s:34,p:87.3,h:3.03,r:4.25,kd:2.02,kl:1.004,v:0,fv:0,seq:"VDNKFNKEQQNAIYYVIIIVLIVTIIVLIIRISLIIIIIIILIIITTIIIIIDTIIIL",tp:92.6,tkd:2.14,th:2.78,tr:7,tv:false},
-      {s:35,p:89.2,h:2.9,r:5.25,kd:2.03,kl:0.61,v:0,fv:0,seq:"VDNKFNKEQQNATLKHILILRILVIIIIIIILLILIIITLRLILIVLILLIIVTIIVT",tp:93,tkd:2.04,th:2.87,tr:7,tv:false},
-      {s:36,p:90.9,h:2.88,r:3.75,kd:2.11,kl:0.647,v:0,fv:0,seq:"VDNKFNKEQQNAIQVTTVIITLIVVLVVLISLILITIVVIITTTIVVILILIIVTLII",tp:93.7,tkd:2.06,th:2.89,tr:3,tv:false},
-      {s:37,p:87,h:3.04,r:4.38,kd:1.99,kl:1.098,v:0,fv:0,seq:"VDNKFNKEQQNATIILVIIIIIIVIALTVVLIIIILIILIVTINIWIIRLIILIVITV",tp:92.8,tkd:2.25,th:2.83,tr:6,tv:false},
-      {s:38,p:89.7,h:2.81,r:5.13,kd:2.29,kl:0.6,v:0,fv:0,seq:"VDNKFNKEQQNAHIILILSVIIVLIVVIIIIIVIVIRIIIIIVVILVLIILITIVVVI",tp:93,tkd:2.56,th:2.71,tr:5,tv:false},
-      {s:39,p:88.3,h:3,r:3.88,kd:2.06,kl:0.81,v:0,fv:0,seq:"VDNKFNKEQQNAVDIVKLVTIIVIILKIAIVIIIVVIITIIVVIIIIVIVLTIIVLVL",tp:94.2,tkd:2.29,th:2.74,tr:4,tv:false},
-      {s:40,p:84.3,h:2.91,r:3.63,kd:2.26,kl:0.772,v:0,fv:0,seq:"VDNKFNKEQQNAIDIIIIVVIILIIILITSLLIVVIIVVILIIITIVVIVLILLVVIL",tp:93.5,tkd:2.59,th:2.71,tr:4,tv:false}
+      {"s":1,"p":60.6,"rg":14.3,"lrc":5,"h":3.81,"r":2.25,"kd":-0.63,"kl":0.011,"v":25,"fv":0,"seq":"VDNKFNKEQQNAIWIKLVKQLNEIHDDDNNSNTIEYLSDLLELISINNKYILYQTKEA","tp":73.5,"trg":13.82,"tkd":-0.74,"th":3.62,"tr":3,"tv":true},
+      {"s":2,"p":55.5,"rg":20.31,"lrc":2.6,"h":3.71,"r":3,"kd":-0.98,"kl":0.057,"v":12.5,"fv":0,"seq":"VDNKFNKEQQNAIIRGKIEELPNIRAEAADLASSSYKLVKEENREEMVATVIRGSIEN","tp":65.1,"trg":15.98,"tkd":-0.71,"th":3.76,"tr":3,"tv":true},
+      {"s":3,"p":60.8,"rg":15.93,"lrc":3,"h":3.72,"r":2,"kd":-0.56,"kl":0.088,"v":25,"fv":0,"seq":"VDNKFNKEQQNAILNSVNTMLPTEKEIELKSEKEENYIDLALILKQNQCDITFLKLQE","tp":73.6,"trg":24.45,"tkd":-0.68,"th":3.65,"tr":2,"tv":false},
+      {"s":4,"p":67.8,"rg":15.79,"lrc":5.8,"h":3.64,"r":2.38,"kd":-0.86,"kl":0.314,"v":25,"fv":0,"seq":"VDNKFNKEQQNAVEDEIKCLSSKKVKALVVNVRSKKKTVTKRKRKRNSGLKKIRAATN","tp":80.1,"trg":21.17,"tkd":-1.14,"th":3.51,"tr":3,"tv":false},
+      {"s":5,"p":60.2,"rg":19.79,"lrc":1,"h":3.63,"r":2.38,"kd":-1.1,"kl":0.43,"v":0,"fv":0,"seq":"VDNKFNKEQQNAIEERYNKIHWKRYEEALEISRDLDVLPSPNKVASNTETKIKASYES","tp":69.3,"trg":22.82,"tkd":-1.24,"th":3.85,"tr":2,"tv":false},
+      {"s":6,"p":75.3,"rg":20.32,"lrc":6.6,"h":3.52,"r":2.38,"kd":-0.96,"kl":0.291,"v":25,"fv":0,"seq":"VDNKFNKEQQNAELKEIEEREVEKQVETEQETSFLEAREAIEEREEIKREKEREEWRE","tp":88.4,"trg":25.05,"tkd":-1.9,"th":3.16,"tr":2,"tv":false},
+      {"s":7,"p":74.9,"rg":19.67,"lrc":1,"h":3.52,"r":2.38,"kd":-1.28,"kl":0.322,"v":25,"fv":0,"seq":"VDNKFNKEQQNAQKKEWNELIANVEESKEIMLRLKLREQWRQEQTVLSKERQMLLDSL","tp":87.4,"trg":25.16,"tkd":-1.18,"th":3.6,"tr":2,"tv":false},
+      {"s":8,"p":81.3,"rg":23.18,"lrc":0.1,"h":3.46,"r":2.75,"kd":-1.62,"kl":0.329,"v":0,"fv":0,"seq":"VDNKFNKEQQNAIERRKEKDEEQVEEKKEQIRWKWATMLIELQNATEEQRNESKKNNE","tp":88.1,"trg":25.08,"tkd":-1.99,"th":3.46,"tr":2,"tv":false},
+      {"s":9,"p":84.5,"rg":24.63,"lrc":0.6,"h":3.26,"r":3.13,"kd":-1.65,"kl":0.369,"v":0,"fv":0,"seq":"VDNKFNKEQQNAIEERLRLLEEREEAEEAVQKREEREREREEREREREGEERERERER","tp":88.8,"trg":25.09,"tkd":-2.54,"th":2.7,"tr":2,"tv":false},
+      {"s":10,"p":87.1,"rg":24.61,"lrc":0,"h":3.3,"r":3.25,"kd":-1.68,"kl":0.397,"v":0,"fv":0,"seq":"VDNKFNKEQQNAVEEAVERLRVEVEEERCVEEEEERQELEREREEIEKERERVERERE","tp":88.5,"trg":25.11,"tkd":-1.98,"th":2.73,"tr":5,"tv":false},
+      {"s":11,"p":87.5,"rg":23.96,"lrc":0.6,"h":3.11,"r":3,"kd":-2.03,"kl":0.458,"v":0,"fv":0,"seq":"VDNKFNKEQQNALEEIEKLQKQEAQERERRENEELQKENAELRQENSELQRENRKLQQ","tp":89.8,"trg":25.01,"tkd":-2.19,"th":3.05,"tr":2,"tv":false},
+      {"s":12,"p":86.8,"rg":25.1,"lrc":0,"h":3.22,"r":2.5,"kd":-2,"kl":0.53,"v":0,"fv":0,"seq":"VDNKFNKEQQNAIEQREQEQEQKIQELEAQVQMMKLSNEKNRQENEELQRQLEDQERW","tp":89.4,"trg":25.04,"tkd":-1.99,"th":3.28,"tr":2,"tv":false},
+      {"s":13,"p":88,"rg":25.08,"lrc":0,"h":3.12,"r":3.38,"kd":-1.86,"kl":0.532,"v":0,"fv":0,"seq":"VDNKFNKEQQNAVEEELEQLEEENAVLREENKELEDKLNEMRQEQAELRRENEELQEQ","tp":89.9,"trg":25.05,"tkd":-1.84,"th":2.98,"tr":3,"tv":false},
+      {"s":14,"p":88.1,"rg":25.1,"lrc":0,"h":2.91,"r":3.25,"kd":-2.43,"kl":0.474,"v":0,"fv":0,"seq":"VDNKFNKEQQNAVEEQKELQEREANEEREEEEKRREREQEWENEEQRNREQEREERER","tp":88.8,"trg":25.05,"tkd":-2.97,"th":2.68,"tr":4,"tv":false},
+      {"s":15,"p":88.8,"rg":25.13,"lrc":0,"h":2.92,"r":3,"kd":-2.31,"kl":0.654,"v":0,"fv":0,"seq":"VDNKFNKEQQNAVEEGEREKKEEEERERERERERERERERERERERERERERERERNQ","tp":90.4,"trg":25.28,"tkd":-3.3,"th":2.37,"tr":4,"tv":false},
+      {"s":16,"p":89.3,"rg":25.08,"lrc":0,"h":2.9,"r":2.63,"kd":-2.27,"kl":0.711,"v":0,"fv":0,"seq":"VDNKFNKEQQNAEEEKERERENEKENERERERERERERERERERESERERERERERER","tp":90.9,"trg":25.28,"tkd":-3.44,"th":2.29,"tr":3,"tv":false},
+      {"s":17,"p":89.3,"rg":25.1,"lrc":0,"h":2.72,"r":2.88,"kd":-2.79,"kl":0.712,"v":0,"fv":0,"seq":"VDNKFNKEQQNAEEEEREREREREREREREQERERERERERERERERERERERERERE","tp":90.3,"trg":25.29,"tkd":-3.53,"th":2.06,"tr":4,"tv":false},
+      {"s":18,"p":89.6,"rg":25.17,"lrc":0,"h":2.46,"r":2.88,"kd":-3.17,"kl":0.603,"v":0,"fv":0,"seq":"VDNKFNKEQQNAEEEREERENERENERERERERERERERERERERERERERERERERE","tp":90.6,"trg":25.29,"tkd":-3.51,"th":2.09,"tr":3,"tv":false},
+      {"s":19,"p":89.7,"rg":25.17,"lrc":0,"h":2.47,"r":3,"kd":-3,"kl":0.583,"v":0,"fv":0,"seq":"VDNKFNKEQQNAEEERERERERERERERERERERERERERERERERERERERERERER","tp":90.2,"trg":25.28,"tkd":-3.56,"th":2.01,"tr":3,"tv":false},
+      {"s":20,"p":90.6,"rg":25.24,"lrc":0,"h":2.2,"r":2.88,"kd":-3.47,"kl":0.379,"v":0,"fv":0,"seq":"VDNKFNKEQQNAEEQREQNAQRERQNQERENNQEREQQNEQHNQERQREQREQQREQR","tp":91.5,"trg":25.09,"tkd":-3.26,"th":2.61,"tr":2,"tv":false},
+      {"s":21,"p":89.7,"rg":25.16,"lrc":0,"h":2.55,"r":3.13,"kd":-3.18,"kl":0.787,"v":0,"fv":0,"seq":"VDNKFNKEQQNANREQQNERENNQQERNREQQREKNREQREQRNEREREQQREKKREQ","tp":90.9,"trg":25.1,"tkd":-3.41,"th":2.59,"tr":2,"tv":false},
+      {"s":22,"p":90.1,"rg":25.18,"lrc":0,"h":2.55,"r":2.38,"kd":-3.36,"kl":0.49,"v":0,"fv":0,"seq":"VDNKFNKEQQNAEREQNNMRERNSNEREKNRQNNQEREQNRQNNQEREQTNKRERDQR","tp":91.2,"trg":25.16,"tkd":-3.2,"th":2.88,"tr":2,"tv":false},
+      {"s":23,"p":90.6,"rg":25.15,"lrc":0,"h":2.5,"r":4,"kd":-3.35,"kl":0.621,"v":0,"fv":0,"seq":"VDNKFNKEQQNAEREQNNQRENNQQQNEQQREQQQQQQREQQKEQQREQQQQQQQREQ","tp":92,"trg":25.18,"tkd":-3.29,"th":2.31,"tr":7,"tv":false},
+      {"s":24,"p":90.6,"rg":25.19,"lrc":0,"h":2.4,"r":9.38,"kd":-3.16,"kl":0.694,"v":0,"fv":0,"seq":"VDNKFNKEQQNANRQQNANRQQNANRQQQAQRQQNANRQQQEQRQQNAQREKNEQREQ","tp":91.4,"trg":25.27,"tkd":-2.87,"th":2.56,"tr":3,"tv":false},
+      {"s":25,"p":89.9,"rg":25.19,"lrc":0,"h":2.38,"r":12.5,"kd":-2.92,"kl":0.707,"v":0,"fv":0,"seq":"VDNKFNKEQQNAERNQNQTANRKNNNREQNNQQQQNAQREQNQQQQNTKREQNQQQQN","tp":91.8,"trg":25.14,"tkd":-3,"th":2.61,"tr":4,"tv":false},
+      {"s":26,"p":91.2,"rg":25.18,"lrc":0,"h":2.25,"r":10.5,"kd":-3.15,"kl":0.724,"v":0,"fv":0,"seq":"VDNKFNKEQQNANRNQNANQREANNRERNQNQREQNQNQREQNQQNQQQQNQQQQQQR","tp":91.8,"trg":25.16,"tkd":-3.12,"th":2.41,"tr":6,"tv":false},
+      {"s":27,"p":91,"rg":25.22,"lrc":0,"h":2.1,"r":19.88,"kd":-3.1,"kl":0.655,"v":0,"fv":0,"seq":"VDNKFNKEQQNANRNNNQREQNNNQREQNNQQQQNQQQQNQQQQQQNQQQQQQNQQQQ","tp":92.2,"trg":25.21,"tkd":-3.23,"th":2.02,"tr":6,"tv":false},
+      {"s":28,"p":90.4,"rg":25.18,"lrc":0,"h":2.34,"r":7.63,"kd":-3.05,"kl":0.995,"v":0,"fv":0,"seq":"VDNKFNKEQQNANRNQNANQREKNNNQREQNQQQQQNNNQREQNQQQQQQNQQQQQNQ","tp":92.7,"trg":25.17,"tkd":-3.17,"th":2.27,"tr":6,"tv":false},
+      {"s":29,"p":91.2,"rg":25.17,"lrc":0,"h":2.3,"r":7.75,"kd":-3.11,"kl":0.78,"v":0,"fv":0,"seq":"VDNKFNKEQQNANRNQNQNANRNQREQNNAQREQNQNQREQNQREQNQKQQQQKNNQQ","tp":92.1,"trg":25.15,"tkd":-3.12,"th":2.48,"tr":4,"tv":false},
+      {"s":30,"p":91.2,"rg":25.17,"lrc":0,"h":2.39,"r":4.63,"kd":-3.16,"kl":0.898,"v":0,"fv":0,"seq":"VDNKFNKEQQNANRNQNANQREQNNQREQNNQREQNQREQNQREQNQREQNQREQREQ","tp":92.1,"trg":25.2,"tkd":-3.24,"th":2.5,"tr":2,"tv":false},
+      {"s":31,"p":91.7,"rg":25.17,"lrc":0,"h":2.45,"r":4.5,"kd":-3.18,"kl":0.924,"v":0,"fv":0,"seq":"VDNKFNKEQQNANRNQQREQNNAQREQNNQREQNNQREQNQQQQQNNQREQNQQQQQN","tp":92.1,"trg":25.18,"tkd":-3.19,"th":2.36,"tr":5,"tv":false},
+      {"s":32,"p":91.8,"rg":25.19,"lrc":0,"h":2.42,"r":3.5,"kd":-3.2,"kl":0.693,"v":0,"fv":0,"seq":"VDNKFNKEQQNANRNQNQNANRNQNQREQNQNQREQNQQQQNQNQQEQNQQQQNQREQ","tp":92.3,"trg":25.22,"tkd":-3.18,"th":2.29,"tr":4,"tv":false},
+      {"s":33,"p":91.5,"rg":25.22,"lrc":0,"h":2.37,"r":3.5,"kd":-3.22,"kl":0.657,"v":0,"fv":0,"seq":"VDNKFNKEQQNANREQQQQQNNNQREQNQQQREQNQQQREQNQQQREQNQREQNQQQR","tp":91.8,"trg":25.17,"tkd":-3.3,"th":2.3,"tr":5,"tv":false},
+      {"s":34,"p":91.9,"rg":25.23,"lrc":0,"h":2.4,"r":3.38,"kd":-3.22,"kl":0.595,"v":0,"fv":0,"seq":"VDNKFNKEQQNANRNQNQNQNQREQQNQNQKEQQNQNQREQQNQNQKEQQKQQQNQKE","tp":92.4,"trg":25.3,"tkd":-3.26,"th":2.33,"tr":3,"tv":false},
+      {"s":35,"p":91.7,"rg":25.18,"lrc":0,"h":2.32,"r":3.38,"kd":-3.3,"kl":0.571,"v":0,"fv":0,"seq":"VDNKFNKEQQNANQQQQNNQQQQNNNQQQREQNQQQREQNQQQREQNQQQREQNQQQR","tp":92.4,"trg":25.13,"tkd":-3.27,"th":2.16,"tr":4,"tv":false},
+      {"s":36,"p":92.1,"rg":25.23,"lrc":0,"h":2.24,"r":3.75,"kd":-3.26,"kl":0.49,"v":0,"fv":0,"seq":"VDNKFNKEQQNANQQQQNNNQQQQNNNQQQREQNQQQQNQNQQQQQNNNQQQQNNQQQ","tp":92.5,"trg":25.28,"tkd":-3.2,"th":1.85,"tr":5,"tv":false},
+      {"s":37,"p":91.6,"rg":25.26,"lrc":0,"h":1.98,"r":3.88,"kd":-3.21,"kl":0.407,"v":0,"fv":0,"seq":"VDNKFNKEQQNAQQQNANQREQNNQQQQNQNQREQNQQQQNQNQQQQNQNQREQNQQQ","tp":92.1,"trg":25.22,"tkd":-3.14,"th":2.13,"tr":4,"tv":false},
+      {"s":38,"p":91.8,"rg":25.27,"lrc":0,"h":1.83,"r":4.38,"kd":-3.2,"kl":0.361,"v":0,"fv":0,"seq":"VDNKFNKEQQNAQQQNQNQNQQQNQNQNQNQNQQQQNQNQQQQNQQQQNQNQQQQQNQ","tp":93.1,"trg":25.25,"tkd":-3.18,"th":1.64,"tr":5,"tv":false},
+      {"s":39,"p":92,"rg":25.3,"lrc":0,"h":1.86,"r":4.13,"kd":-3.16,"kl":0.635,"v":0,"fv":0,"seq":"VDNKFNKEQQNANQQQQNNNQQQNQNQNQQQQNQNQQQQQNQQQQQNQNQQQQQQQNQ","tp":92.8,"trg":25.3,"tkd":-3.18,"th":1.62,"tr":7,"tv":false},
+      {"s":40,"p":92,"rg":25.31,"lrc":0,"h":1.78,"r":4.38,"kd":-3.19,"kl":0.429,"v":0,"fv":0,"seq":"VDNKFNKEQQNANQQQQNNQQQQNNQNQQQQNQNQQQQNQNQQQQNQNQQQQQNQNQQ","tp":93.4,"trg":25.3,"tkd":-3.18,"th":1.64,"tr":5,"tv":false}
     ],
     kl_only: [
-      {s:1,p:51.7,h:3.89,r:2,kd:-0.43,kl:0.132,v:25,fv:0,seq:"VDNKFNKEQQNAGNGVKVAVRNAYGAYRNEIRPNKLGTNVIHRLTAQAQADIYLLYHI",tp:61.8,tkd:-0.62,th:3.8,tr:2,tv:true},
-      {s:2,p:53.2,h:3.87,r:2.25,kd:-1.03,kl:0.125,v:37.5,fv:0,seq:"VDNKFNKEQQNAPIPREGTQEELMLELYEDAAEEMRALLTRRWRGYGKTLVRSPAWDA",tp:64.1,tkd:-1.01,th:3.93,tr:2,tv:true},
-      {s:3,p:54.8,h:3.81,r:2.13,kd:-0.9,kl:0.184,v:37.5,fv:0,seq:"VDNKFNKEQQNAPLNNDNTMLPTEPEHELKARAEENYEDLALALRALQCDPTFAGLQE",tp:65.4,tkd:-0.99,th:3.71,tr:2,tv:false},
-      {s:4,p:55.9,h:3.74,r:2.88,kd:-0.94,kl:0.207,v:25,fv:0,seq:"VDNKFNKEQQNAETLECSLPRSLQDPSELPNAHASTNMDEDLLLLLLHTSDEYAKNEQ",tp:61.5,tkd:-0.95,th:3.72,tr:6,tv:false},
-      {s:5,p:60.9,h:3.78,r:2.25,kd:-1.12,kl:0.195,v:62.5,fv:12.5,seq:"VDNKFNKEQQNADAIQSLREEELVRLRNRNALYEDLRTNLRRGSRRNSLTLSFNYRYA",tp:83.2,tkd:-1.24,th:3.6,tr:3,tv:true},
-      {s:6,p:61.4,h:3.71,r:2.38,kd:-0.93,kl:0.166,v:75,fv:0,seq:"VDNKFNKEQQNAYGLFDQLRSLNARALSTRLFHLCRLRRRAERLSTEHLVRDTDRRDA",tp:82,tkd:-1.03,th:3.66,tr:3,tv:false},
-      {s:7,p:65.2,h:3.76,r:2.5,kd:-1.01,kl:0.169,v:87.5,fv:12.5,seq:"VDNKFNKEQQNALTLAANLRRKLSIFESREIALLHEALLTKDLRSRTRNHRFFARHQM",tp:84.7,tkd:-0.75,th:3.67,tr:2,tv:true},
-      {s:8,p:74.7,h:3.68,r:2.88,kd:-1.16,kl:0.204,v:25,fv:12.5,seq:"VDNKFNKEQQNASATRRSNHRLGKDMLTIRVRRRRRLGNLNQRALRADKLITTKLREN",tp:89,tkd:-1.35,th:3.63,tr:5,tv:false},
-      {s:9,p:73,h:3.63,r:2.75,kd:-1.13,kl:0.208,v:50,fv:12.5,seq:"VDNKFNKEQQNAQRVNLLEQRELRLLRDRTLRRRNLNRSLERNKTTLTRESLKRLQSS",tp:88.3,tkd:-1.51,th:3.24,tr:3,tv:false},
-      {s:10,p:85.6,h:3.53,r:3.13,kd:-1.11,kl:0.183,v:25,fv:25,seq:"VDNKFNKEQQNAKQFTRRARRLHRAKLDKDLRGKKRNYNNLLRALARRLNAELRRRND",tp:88.6,tkd:-1.72,th:3.31,tr:3,tv:false},
-      {s:11,p:79.1,h:3.54,r:2.75,kd:-1.11,kl:0.19,v:25,fv:12.5,seq:"VDNKFNKEQQNAIKLRLREAMACRDRVNRALKVKQLITRRLKSLLEREKALKNQLLIR",tp:88.7,tkd:-0.78,th:3.5,tr:2,tv:false},
-      {s:12,p:78.2,h:3.58,r:2.5,kd:-1.03,kl:0.182,v:25,fv:12.5,seq:"VDNKFNKEQQNATARLVKKRLSRNLRLLQKLSRATQPILLKAKDMFLGWSNDLRRFLR",tp:89.3,tkd:-0.75,th:3.66,tr:2,tv:false},
-      {s:13,p:69.6,h:3.61,r:2.63,kd:-0.7,kl:0.193,v:12.5,fv:0,seq:"VDNKFNKEQQNAKEIRNTVLSKCATQELSDLLCRISALFLSSAAEFSKRTSLENLLNL",tp:84.1,tkd:-0.33,th:3.61,tr:2,tv:false},
-      {s:14,p:77.1,h:3.57,r:2.5,kd:-0.7,kl:0.159,v:50,fv:25,seq:"VDNKFNKEQQNAKLRLEDTSKTQLNRLNDAYLRLYIFLLRRSALAKLCRLRDQNLLFS",tp:86.5,tkd:-0.64,th:3.54,tr:2,tv:false},
-      {s:15,p:78,h:3.65,r:2.75,kd:-0.51,kl:0.173,v:50,fv:12.5,seq:"VDNKFNKEQQNASHIFKLTLERTNLLLRAMLDECHLLFYRQAASLLELRIQLLYKSFL",tp:88.2,tkd:-0.11,th:3.72,tr:3,tv:false},
-      {s:16,p:74.3,h:3.53,r:3.25,kd:0.18,kl:0.157,v:12.5,fv:0,seq:"VDNKFNKEQQNARLAKVNMRLKKLLRDLLAKLLGLLNISLEYLLGVIKLKSLLYIISA",tp:89.4,tkd:0.25,th:3.45,tr:2,tv:false},
-      {s:17,p:78.8,h:3.55,r:3.5,kd:0.17,kl:0.169,v:0,fv:0,seq:"VDNKFNKEQQNANAFISNFIQSRLLLFELLALKLSDMYKNSLLFLSLKRLRLSRVLRR",tp:89.5,tkd:-0.11,th:3.43,tr:3,tv:false},
-      {s:18,p:83.9,h:3.48,r:3.13,kd:0.38,kl:0.16,v:0,fv:0,seq:"VDNKFNKEQQNAAHLSLQFNLLALERLALAALFLKLLEIRALLEILQLLQRFLMNFLY",tp:89.7,tkd:0.47,th:3.29,tr:2,tv:false},
-      {s:19,p:80.9,h:3.54,r:3.13,kd:0.34,kl:0.124,v:0,fv:0,seq:"VDNKFNKEQQNAGSTLLILYMELKSFLSSLFYLLELLYGLRFLQAFLIKFELELIKQC",tp:88.4,tkd:0.37,th:3.59,tr:2,tv:false},
-      {s:20,p:81.9,h:3.51,r:2.88,kd:0.6,kl:0.177,v:0,fv:0,seq:"VDNKFNKEQQNARFLKRKVLSAMILLMTLSALRFLLAVRSLTLRTRLQELHLRSHHLN",tp:88.4,tkd:-0.13,th:3.57,tr:2,tv:false},
-      {s:21,p:78.3,h:3.53,r:3.75,kd:0.4,kl:0.202,v:0,fv:0,seq:"VDNKFNKEQQNASEAQTLNLLEINLQELGVLSAYIAFLNLFLLLLLLATSLSSMALHS",tp:86.8,tkd:0.48,th:3.46,tr:6,tv:false},
-      {s:22,p:76.8,h:3.5,r:3.13,kd:0.27,kl:0.122,v:0,fv:0,seq:"VDNKFNKEQQNACARSVLLLESLYLRHCLKLMATLSSVLSRYVYSLLALIYLTAKLRL",tp:89,tkd:0.36,th:3.61,tr:3,tv:false},
-      {s:23,p:73.2,h:3.49,r:3,kd:0.44,kl:0.153,v:0,fv:0,seq:"VDNKFNKEQQNAYKLAMLLLLLLLTLLILKLLLLPNAVRTTYKFQKLACSILLLQRLT",tp:85.3,tkd:0.61,th:3.38,tr:7,tv:false},
-      {s:24,p:76,h:3.56,r:2.75,kd:0.08,kl:0.122,v:0,fv:0,seq:"VDNKFNKEQQNARRFAEQKLNKKALELLQLLQSLDLLELLFRCSLALSQFIRALSSLG",tp:89.7,tkd:-0.16,th:3.39,tr:2,tv:false},
-      {s:25,p:77.2,h:3.45,r:3.5,kd:0.51,kl:0.186,v:0,fv:0,seq:"VDNKFNKEQQNAYIATFYAENTLSFVLFLLSYQLILLRLKLYSAYALAHKILQLAEGL",tp:88.5,tkd:0.33,th:3.62,tr:2,tv:false},
-      {s:26,p:80.9,h:3.55,r:2.88,kd:0.1,kl:0.111,v:0,fv:0,seq:"VDNKFNKEQQNAQFRLLLDIKLKYALSRLYLTYLYKWYFAQLRYFQISLKHLLLILQQ",tp:88.9,tkd:-0.16,th:3.53,tr:3,tv:false},
-      {s:27,p:70.9,h:3.64,r:2.5,kd:0.16,kl:0.16,v:0,fv:0,seq:"VDNKFNKEQQNASRLGLQTKQLLKLVEISECASTFAYIMFLSCQLYNSYSQLSLSKSA",tp:85.3,tkd:-0.2,th:3.75,tr:2,tv:false},
-      {s:28,p:77.3,h:3.64,r:3.5,kd:0.11,kl:0.165,v:0,fv:0,seq:"VDNKFNKEQQNALRLQQQLSSNKVLALYHRTKLMLLLKFIRLELLSLLRLLQFTLGVL",tp:88,tkd:0.13,th:3.47,tr:3,tv:false},
-      {s:29,p:79.4,h:3.6,r:2.63,kd:0.15,kl:0.165,v:0,fv:0,seq:"VDNKFNKEQQNALLLLYSLKAQQQVLLAALSYQVYLHFYLLILREYEGLLAFLYRRLQ",tp:89.1,tkd:0.14,th:3.42,tr:4,tv:false},
-      {s:30,p:77.6,h:3.62,r:2.63,kd:0.08,kl:0.141,v:12.5,fv:0,seq:"VDNKFNKEQQNAQLLKLEQGLLAALCLIFYEYHLTLLCYKGRIQILRQDHAELQSLLN",tp:88,tkd:-0.14,th:3.68,tr:2,tv:false},
-      {s:31,p:69.6,h:3.52,r:3.38,kd:0.41,kl:0.149,v:0,fv:0,seq:"VDNKFNKEQQNALPLTALLCYLCAIRELFIKTGKLFARLWGILFYLLIFLRFALLLAL",tp:81.8,tkd:0.88,th:3.57,tr:3,tv:false},
-      {s:32,p:76.3,h:3.55,r:2.75,kd:0.08,kl:0.141,v:0,fv:0,seq:"VDNKFNKEQQNAMQALQSRNRLLQRQDYLLSFTRKFELRLLSFALWHKLLFLAILALL",tp:86.1,tkd:-0.09,th:3.55,tr:2,tv:false},
-      {s:33,p:74.3,h:3.56,r:4.13,kd:0.41,kl:0.137,v:0,fv:0,seq:"VDNKFNKEQQNASLLLLRASFCRNRVLLFFCFLLLLQFLQLATLLAELYSLYQAECII",tp:89.3,tkd:0.67,th:3.48,tr:4,tv:false},
-      {s:34,p:76.7,h:3.6,r:2.63,kd:0.28,kl:0.156,v:0,fv:0,seq:"VDNKFNKEQQNASGKYTNLAQEKKAKRGAQRRALLRLLLVQYTLRKLLLLAAIHLIRL",tp:89.5,tkd:-0.39,th:3.54,tr:4,tv:false},
-      {s:35,p:82.5,h:3.52,r:3.5,kd:0.31,kl:0.146,v:0,fv:0,seq:"VDNKFNKEQQNATKELAELLESLRLLFLLASALERLSLLLLIRFESLLQKKAKLASQQ",tp:90.3,tkd:-0.03,th:3.21,tr:4,tv:false},
-      {s:36,p:72.7,h:3.51,r:3.63,kd:0.31,kl:0.159,v:0,fv:0,seq:"VDNKFNKEQQNAALRLLVLSRLSCLCKTLLLLTLNLFLYYLTALFLSLYFLNELSLAL",tp:90.4,tkd:0.81,th:3.24,tr:4,tv:false},
-      {s:37,p:78.1,h:3.47,r:3.38,kd:0.29,kl:0.147,v:0,fv:0,seq:"VDNKFNKEQQNARALFSPLDILLASLKAILQEHLFTAKHSLSHQLNNLGKACATLLRL",tp:89,tkd:-0.07,th:3.68,tr:2,tv:false},
-      {s:38,p:77.4,h:3.63,r:2.75,kd:0.21,kl:0.165,v:12.5,fv:0,seq:"VDNKFNKEQQNALYLQLLLLKCQARLSERASTLLLESSLLALASKSLALVAQDALSLL",tp:85.3,tkd:0.32,th:3.21,tr:4,tv:false},
-      {s:39,p:85.7,h:3.45,r:3.38,kd:0.35,kl:0.136,v:0,fv:0,seq:"VDNKFNKEQQNAFHLRLSLKLEQLLSVIAVLLYRLYLRLLLFAMLVLRLLRQKQYQKL",tp:89.7,tkd:0.22,th:3.36,tr:3,tv:false},
-      {s:40,p:73.2,h:3.52,r:2.75,kd:0.26,kl:0.168,v:12.5,fv:0,seq:"VDNKFNKEQQNALKLSLSLEYQLALTLQTSLALYYSEYFRLRLSTLNYLLYLLELELL",tp:89.3,tkd:0.07,th:3.21,tr:2,tv:false}
+      {"s":1,"p":60.6,"rg":14.3,"lrc":5,"h":3.81,"r":2.25,"kd":-0.63,"kl":0.011,"v":25,"fv":0,"seq":"VDNKFNKEQQNAIWIKLVKQLNEIHDDDNNSNTIEYLSDLLELISINNKYILYQTKEA","tp":73.5,"trg":13.82,"tkd":-0.74,"th":3.62,"tr":3,"tv":true},
+      {"s":2,"p":55.2,"rg":19.08,"lrc":3.1,"h":3.71,"r":2.88,"kd":-0.91,"kl":0.056,"v":0,"fv":0,"seq":"VDNKFNKEQQNAPIPSEGTQEELMLELLEDASEEERALLLRRWRGYCKTLVSSPSWIA","tp":62.3,"trg":13.13,"tkd":-0.71,"th":3.94,"tr":3,"tv":false},
+      {"s":3,"p":57.3,"rg":15.15,"lrc":3.4,"h":3.68,"r":2,"kd":-0.61,"kl":0.076,"v":25,"fv":0,"seq":"VDNKFNKEQQNAAKHAASIPGSFNLIEQLEATLYPNTSESLESIESPPSYSPDVFSSL","tp":63.1,"trg":17.96,"tkd":-0.57,"th":3.75,"tr":2,"tv":false},
+      {"s":4,"p":58.3,"rg":17.42,"lrc":6.3,"h":3.69,"r":3,"kd":-0.76,"kl":0.144,"v":0,"fv":0,"seq":"VDNKFNKEQQNAEQKEIGGFLRKFPWTSSFETDKKEEANENIVEIKEQVKKSSKTLRE","tp":69.3,"trg":23.83,"tkd":-1.41,"th":3.68,"tr":2,"tv":false},
+      {"s":5,"p":62.9,"rg":19.25,"lrc":4.1,"h":3.72,"r":2.13,"kd":-0.92,"kl":0.137,"v":25,"fv":0,"seq":"VDNKFNKEQQNADIIQSLKEEIISKLRNENEEYEELKTILSNKSVLNSLTLSFNYTNE","tp":82.7,"trg":23.15,"tkd":-0.91,"th":3.5,"tr":2,"tv":false},
+      {"s":6,"p":65.4,"rg":14.8,"lrc":6.4,"h":3.56,"r":2.13,"kd":-1,"kl":0.136,"v":25,"fv":12.5,"seq":"VDNKFNKEQQNAYKELIELLDRRDFIFENIKEDESFDESTKEAIITALSEIKPFTTKR","tp":78.7,"trg":14.71,"tkd":-0.92,"th":3.67,"tr":2,"tv":true},
+      {"s":7,"p":69.1,"rg":19.01,"lrc":2.1,"h":3.52,"r":2.63,"kd":-1.28,"kl":0.162,"v":12.5,"fv":0,"seq":"VDNKFNKEQQNAQKKFWNSLINIFSPSKEIEEKLKLREQERKEKTVLSKERQKELKET","tp":84,"trg":24.4,"tkd":-1.55,"th":3.49,"tr":2,"tv":false},
+      {"s":8,"p":76.7,"rg":21.91,"lrc":0.5,"h":3.5,"r":2.25,"kd":-1.38,"kl":0.188,"v":12.5,"fv":0,"seq":"VDNKFNKEQQNAEECIEQEITTMHSNSEEIIKKERSKFINDFQRALLEDKNNSAQSSG","tp":88.2,"trg":25.11,"tkd":-1.27,"th":3.74,"tr":2,"tv":false},
+      {"s":9,"p":74.2,"rg":20.38,"lrc":3.3,"h":3.62,"r":2.75,"kd":-1.29,"kl":0.204,"v":12.5,"fv":0,"seq":"VDNKFNKEQQNAQIVNKEEQKELFQQERSTIEKEMLNESEEEQKTIETEEKLKNLQSE","tp":87.5,"trg":25.2,"tkd":-1.7,"th":3.3,"tr":3,"tv":false},
+      {"s":10,"p":82.2,"rg":21.17,"lrc":2.1,"h":3.44,"r":2.38,"kd":-1.31,"kl":0.184,"v":25,"fv":0,"seq":"VDNKFNKEQQNADKNKYIHEEQQKINKEQQNAEQEKKKQQKINKEQKKAEEEKLKQQE","tp":89.4,"trg":25.15,"tkd":-2.51,"th":2.91,"tr":3,"tv":false},
+      {"s":11,"p":85.7,"rg":24.76,"lrc":0,"h":3.22,"r":3.75,"kd":-1.64,"kl":0.179,"v":0,"fv":0,"seq":"VDNKFNKEQQNAALQIEKLQQQEAQERERRLNASLQKECAALQQQQSADQHEARKAEA","tp":89.6,"trg":25.04,"tkd":-1.48,"th":3.3,"tr":4,"tv":false},
+      {"s":12,"p":86.8,"rg":24.08,"lrc":0.8,"h":2.98,"r":7.38,"kd":-1.99,"kl":0.238,"v":0,"fv":0,"seq":"VDNKFNKEQQNALEQQRQQQQQQQQEQQQQQQQQQQQQQQQQQQQQQQQQQQHQQQQQ","tp":89.7,"trg":25.19,"tkd":-3.07,"th":1.64,"tr":26,"tv":false},
+      {"s":13,"p":82.2,"rg":21.59,"lrc":1.9,"h":3.41,"r":2.88,"kd":-1.55,"kl":0.322,"v":0,"fv":0,"seq":"VDNKFNKEQQNAKHILNEFIQSEKARKEAQTIQRSSKEQQQQKSLEENQSEARHKQAE","tp":88.9,"trg":25.14,"tkd":-1.84,"th":3.43,"tr":4,"tv":false},
+      {"s":14,"p":86,"rg":25.09,"lrc":0,"h":3.45,"r":3.63,"kd":-1.75,"kl":0.325,"v":0,"fv":0,"seq":"VDNKFNKEQQNARKQQNRHKKEQEQKEKNEQEKRKREAAHRKDEEQRKEEEEKRKKER","tp":89.7,"trg":25.1,"tkd":-3.21,"th":2.84,"tr":4,"tv":false},
+      {"s":15,"p":84.7,"rg":24.06,"lrc":2.3,"h":3.57,"r":2.13,"kd":-1.82,"kl":0.317,"v":0,"fv":0,"seq":"VDNKFNKEQQNARTQEKLKVKKKHQHQAQRRLEEKEQKQRKAQEALKQQQELEQEKKL","tp":88.9,"trg":25.14,"tkd":-2.23,"th":3.08,"tr":3,"tv":false},
+      {"s":16,"p":87.7,"rg":24.78,"lrc":0.1,"h":3.5,"r":2.63,"kd":-1.6,"kl":0.34,"v":0,"fv":0,"seq":"VDNKFNKEQQNALDILEEVRINIRELINKHDRIYNAIAEKQQMIQKQQSQLEKEEERM","tp":89.3,"trg":25.16,"tkd":-1.22,"th":3.57,"tr":3,"tv":false},
+      {"s":17,"p":86.3,"rg":25.07,"lrc":0,"h":3.5,"r":2.13,"kd":-1.67,"kl":0.223,"v":0,"fv":0,"seq":"VDNKFNKEQQNAIQVFKSKIHHVRHILQNQLEHLERIDRQIDHFVEQELRLSKHVTEA","tp":89.1,"trg":25.25,"tkd":-0.94,"th":3.67,"tr":2,"tv":false},
+      {"s":18,"p":87.8,"rg":25.13,"lrc":0,"h":3.52,"r":2.38,"kd":-1.66,"kl":0.309,"v":0,"fv":0,"seq":"VDNKFNKEQQNAVKIERRRKDIERTMTEYKQAIQAIGGHSEELEAQQQHYNQLQERKN","tp":88.8,"trg":25.18,"tkd":-1.66,"th":3.77,"tr":3,"tv":false},
+      {"s":19,"p":84.8,"rg":25.16,"lrc":0,"h":3.66,"r":2.38,"kd":-1.5,"kl":0.29,"v":0,"fv":0,"seq":"VDNKFNKEQQNAGSRLDQLRNQKKKFDQQLQQKLEAQENQRRKQEQLQKERLEKEKQQ","tp":89,"trg":25.16,"tkd":-2.27,"th":3.12,"tr":3,"tv":false},
+      {"s":20,"p":83.7,"rg":23.44,"lrc":0.1,"h":3.65,"r":2.25,"kd":-1.36,"kl":0.245,"v":0,"fv":0,"seq":"VDNKFNKEQQNALDNSLKYAKVLQKKIDELKRFAQVQENIEHAGEEQAHIHQQKRALS","tp":89.1,"trg":25.21,"tkd":-1.18,"th":3.66,"tr":2,"tv":false},
+      {"s":21,"p":84.2,"rg":24.03,"lrc":0,"h":3.56,"r":2.25,"kd":-1.67,"kl":0.315,"v":0,"fv":0,"seq":"VDNKFNKEQQNAEQLNQQRRHYISNKQKSSQHANIINQSANQVSNYRQQTKQFQQQVQ","tp":89,"trg":25.17,"tkd":-1.79,"th":3.4,"tr":3,"tv":false},
+      {"s":22,"p":85.6,"rg":24.25,"lrc":0.1,"h":3.51,"r":2.38,"kd":-1.82,"kl":0.246,"v":0,"fv":0,"seq":"VDNKFNKEQQNAEQKQRQMDMRKSQEELKTRQEHLDYKQKHHETTKEERTNKQQMDQR","tp":89,"trg":25.12,"tkd":-2.49,"th":3.48,"tr":2,"tv":false},
+      {"s":23,"p":85.9,"rg":25.15,"lrc":0,"h":3.52,"r":2.38,"kd":-1.96,"kl":0.289,"v":0,"fv":0,"seq":"VDNKFNKEQQNARQHHNEQSMHKQQQKKKHEAQNNLTRRKEEQQRDAKEAASARERIE","tp":89,"trg":25.1,"tkd":-2.35,"th":3.45,"tr":3,"tv":false},
+      {"s":24,"p":87.4,"rg":23.78,"lrc":1.1,"h":3.45,"r":2.5,"kd":-2.13,"kl":0.209,"v":12.5,"fv":12.5,"seq":"VDNKFNKEQQNAKNKLTVIASQQNAIISRRQLIEQKQRNQEDRQTLQKQHAEHVQSQR","tp":89.8,"trg":25.14,"tkd":-1.58,"th":3.53,"tr":2,"tv":false},
+      {"s":25,"p":87.4,"rg":25.11,"lrc":0,"h":3.52,"r":2.63,"kd":-1.95,"kl":0.293,"v":0,"fv":0,"seq":"VDNKFNKEQQNAQEAEQKRKNHLSQVTRKKEQQQKQYRKKRYSARKNEHKIQQSQEGA","tp":88.3,"trg":25.1,"tkd":-2.33,"th":3.47,"tr":3,"tv":false},
+      {"s":26,"p":84.1,"rg":25.04,"lrc":0,"h":3.58,"r":2.5,"kd":-1.89,"kl":0.3,"v":0,"fv":0,"seq":"VDNKFNKEQQNAEDFSKHRKSAQQEIMETKRQASMRKRHYKDIAEGTSRIKAHDAKKS","tp":89.3,"trg":25.2,"tkd":-1.72,"th":3.73,"tr":2,"tv":false},
+      {"s":27,"p":87.8,"rg":24.88,"lrc":0,"h":3.6,"r":2.38,"kd":-1.69,"kl":0.366,"v":0,"fv":0,"seq":"VDNKFNKEQQNAKNHAQVIIKTLKEFRNMIDYHGKMIDSLDQAMMHRNLELQHTQVKC","tp":89,"trg":25.13,"tkd":-0.91,"th":3.95,"tr":2,"tv":false},
+      {"s":28,"p":85,"rg":24.93,"lrc":0,"h":3.62,"r":2.63,"kd":-1.57,"kl":0.261,"v":0,"fv":0,"seq":"VDNKFNKEQQNALLRVLDLKSQIRNLHSKLDSRWNQKRSIISHHQFQIKEQKSKVQEQ","tp":89,"trg":25.18,"tkd":-1.27,"th":3.58,"tr":2,"tv":false},
+      {"s":29,"p":86,"rg":25.12,"lrc":0,"h":3.57,"r":2.63,"kd":-1.58,"kl":0.281,"v":0,"fv":0,"seq":"VDNKFNKEQQNATQKKQEALVKNLRSNDIALKRDQQKDQEARRRINKIKGLAAKIIAQ","tp":89.5,"trg":25.1,"tkd":-1.3,"th":3.47,"tr":3,"tv":false},
+      {"s":30,"p":85.2,"rg":24.92,"lrc":0,"h":3.46,"r":2.88,"kd":-1.65,"kl":0.203,"v":0,"fv":0,"seq":"VDNKFNKEQQNAKKAAKDQQQVTSQLDQKIEKQKAQTSKVLDGRTRSSQHQQQQQKHQ","tp":89.7,"trg":25.13,"tkd":-1.95,"th":3.38,"tr":5,"tv":false},
+      {"s":31,"p":85.9,"rg":23.9,"lrc":0,"h":3.39,"r":2.63,"kd":-1.76,"kl":0.241,"v":12.5,"fv":0,"seq":"VDNKFNKEQQNANKKITGLRNQIVQERQQLIQHIVKSQKQIQSQQEQNQNYKQLKQQM","tp":89.2,"trg":25.19,"tkd":-1.59,"th":3.39,"tr":2,"tv":false},
+      {"s":32,"p":88.4,"rg":25.15,"lrc":0,"h":3.42,"r":2.63,"kd":-1.82,"kl":0.259,"v":0,"fv":0,"seq":"VDNKFNKEQQNAQDKINKVRDLVTQISEKEKAANQAEDKQDKLRQNQQQKQQKQHSTK","tp":90.4,"trg":25.15,"tkd":-2.02,"th":3.37,"tr":3,"tv":false},
+      {"s":33,"p":88.2,"rg":25.1,"lrc":0,"h":3.27,"r":3,"kd":-1.83,"kl":0.323,"v":0,"fv":0,"seq":"VDNKFNKEQQNAQQQMKDKQKEQKIVLLQGCAQQIDFHFKQLQQEIQQQIHQLLQQKQ","tp":89.7,"trg":25.18,"tkd":-1.34,"th":3.18,"tr":3,"tv":false},
+      {"s":34,"p":88.5,"rg":25.14,"lrc":0,"h":3.25,"r":3.38,"kd":-1.81,"kl":0.309,"v":0,"fv":0,"seq":"VDNKFNKEQQNAIQQIKNFMDQQEQVKQHKEDSQQLIKKNQAAISQKQQQSKDFKQQK","tp":89.6,"trg":25.11,"tkd":-1.79,"th":3.17,"tr":3,"tv":false},
+      {"s":35,"p":87.9,"rg":25.17,"lrc":0,"h":3.11,"r":3.88,"kd":-2.17,"kl":0.329,"v":0,"fv":0,"seq":"VDNKFNKEQQNAKQKIVQQKEIQAQKQKQEQQEQRKQQQQIQQRQQEQDKQQKLKKQQ","tp":90.2,"trg":25.17,"tkd":-2.52,"th":2.61,"tr":4,"tv":false},
+      {"s":36,"p":89.2,"rg":25.18,"lrc":0,"h":2.93,"r":5.13,"kd":-1.92,"kl":0.266,"v":0,"fv":0,"seq":"VDNKFNKEQQNAKQQQTAINQLMQVLSQLQSQQQQQQQQQQKQKQQESKIQQQKTQQQ","tp":90.2,"trg":25.15,"tkd":-2.01,"th":2.72,"tr":10,"tv":false},
+      {"s":37,"p":88.9,"rg":25.13,"lrc":0,"h":2.96,"r":4.75,"kd":-2.16,"kl":0.253,"v":0,"fv":0,"seq":"VDNKFNKEQQNAKNQLKQLQQQQQQAEQQQQKQKQQQQQQKKQNQQQQKEKELKQKKQ","tp":90.1,"trg":25.08,"tkd":-2.79,"th":2.25,"tr":6,"tv":false},
+      {"s":38,"p":88.8,"rg":25.16,"lrc":0,"h":2.94,"r":4.88,"kd":-2.29,"kl":0.342,"v":0,"fv":0,"seq":"VDNKFNKEQQNAKQKQQDIKKQQQQQSERNSNKNQEQEQQQQAQQQQNQVQQDQQNHQ","tp":90.7,"trg":25.12,"tkd":-2.77,"th":2.67,"tr":5,"tv":false},
+      {"s":39,"p":89.4,"rg":25.16,"lrc":0,"h":2.89,"r":4.88,"kd":-2.14,"kl":0.265,"v":0,"fv":0,"seq":"VDNKFNKEQQNAKSTQQKKQQQIDEQQKQKQQQQKIQQELQQLQKQQQQQQQQHNQKQ","tp":90.1,"trg":25.18,"tkd":-2.61,"th":2.53,"tr":8,"tv":false},
+      {"s":40,"p":89.4,"rg":25.13,"lrc":0,"h":2.84,"r":5.88,"kd":-2.1,"kl":0.28,"v":0,"fv":0,"seq":"VDNKFNKEQQNANQQLTQTVQNLIQAKNTQTQAVRQLDQWRQQQQQQQQGQQQQQQID","tp":90.3,"trg":25.17,"tkd":-1.83,"th":2.97,"tr":8,"tv":false}
     ],
     expB: [
-      {s:1,p:51,h:3.88,r:2,kd:-0.42,kl:0.162,v:25,fv:0,seq:"VDNKFNKEQQNAFEALQNGRHQEDPTNSPQVPIRQLAARPFFLKGLQTRGNGDADGEV",tp:54.6,tkd:-1.11,th:3.83,tr:2,tv:true},
-      {s:2,p:54.9,h:3.79,r:2.25,kd:-0.96,kl:0.146,v:62.5,fv:0,seq:"VDNKFNKEQQNADRHQAPLELAQRHRRANFAPMDADQRQALELPPGQATRMDLVLPAR",tp:70,tkd:-1.11,th:3.63,tr:2,tv:true},
-      {s:3,p:56.9,h:3.73,r:2.38,kd:-0.76,kl:0.134,v:87.5,fv:0,seq:"VDNKFNKEQQNALLFLQTLLELRALLNKGSGEHIELAPSLPRQKGAPQQSPLMLLKPG",tp:64.8,tkd:-0.42,th:3.66,tr:2,tv:true},
-      {s:4,p:59.1,h:3.68,r:3.13,kd:-0.56,kl:0.192,v:25,fv:0,seq:"VDNKFNKEQQNAEQKLQGGFLRKFPRNLSFLQDKKLMANTVIVRRLEQVPRSSQLLRE",tp:61.5,tkd:-0.9,th:3.74,tr:2,tv:true},
-      {s:5,p:59.8,h:3.73,r:2.25,kd:-0.93,kl:0.217,v:75,fv:0,seq:"VDNKFNKEQQNAIAMRAHDPHAHRGEQAQLRSAQLDPLLDRNKVASNQELQHEAALES",tp:71.7,tkd:-1.13,th:3.71,tr:2,tv:true},
-      {s:6,p:68.5,h:3.66,r:2.5,kd:-0.99,kl:0.215,v:37.5,fv:12.5,seq:"VDNKFNKEQQNALLIKTLMTPQDLQENQAARSPRPTPKALFRIREAQLHHARQQRLGN",tp:75.6,tkd:-1.1,th:3.79,tr:2,tv:true},
-      {s:7,p:69.8,h:3.65,r:2.5,kd:-1.11,kl:0.227,v:87.5,fv:37.5,seq:"VDNKFNKEQQNALILAAQLRLKLQIKESAEIALAQEALLTKDARAQTQQHRAFAAHQM",tp:86.1,tkd:-0.47,th:3.49,tr:2,tv:true},
-      {s:8,p:68.2,h:3.65,r:2.5,kd:-1.39,kl:0.334,v:50,fv:12.5,seq:"VDNKFNKEQQNAQLLQALHQLQVARMLNKRALQEQQDPKLKKQEQARAFVHQLLLAQE",tp:84.9,tkd:-0.94,th:3.31,tr:3,tv:true},
-      {s:9,p:72.4,h:3.56,r:2.63,kd:-1.17,kl:0.283,v:75,fv:25,seq:"VDNKFNKEQQNAHKHSLHIVQDELLLTASQSIAPKLARDELRLAQLRLQLQRRHEQLI",tp:83.2,tkd:-0.74,th:3.61,tr:3,tv:true},
-      {s:10,p:77.9,h:3.51,r:2.38,kd:-1.29,kl:0.307,v:50,fv:37.5,seq:"VDNKFNKEQQNAQDLLKQVDSRQQAAIKQKQLQERRLTMVRARQEALKQLQKVQRQTN",tp:89.3,tkd:-1.43,th:3.39,tr:2,tv:true},
-      {s:11,p:81.9,h:3.4,r:3,kd:-1.31,kl:0.301,v:37.5,fv:25,seq:"VDNKFNKEQQNADDAKDALSNVLIQAAVRQLQHQATQQLQRTKRQRLLNKDLQESQHA",tp:89.2,tkd:-1.24,th:3.48,tr:2,tv:true},
-      {s:12,p:76.3,h:3.48,r:2.38,kd:-0.89,kl:0.252,v:62.5,fv:50,seq:"VDNKFNKEQQNANRILRVYNKHKQDFDMKIQKRQAQHAQQAQLEAVLVQVKQSAVQDA",tp:87.9,tkd:-1.11,th:3.53,tr:2,tv:true},
-      {s:13,p:74,h:3.45,r:2.63,kd:-0.48,kl:0.339,v:37.5,fv:25,seq:"VDNKFNKEQQNALQKSLELAKHFMLLQLQAEHALQLLQQQLIHMVAVQKLIKLQTQLQ",tp:89.4,tkd:-0.26,th:3.3,tr:3,tv:true},
-      {s:14,p:81.1,h:3.52,r:2.5,kd:-0.55,kl:0.305,v:62.5,fv:37.5,seq:"VDNKFNKEQQNAHGQDLQHRAEVSKRVRKGQAVGKAIQLLGIKSHLESLLADQTQHES",tp:88.4,tkd:-1,th:3.74,tr:2,tv:true},
-      {s:15,p:73.7,h:3.6,r:2.5,kd:-0.64,kl:0.241,v:50,fv:25,seq:"VDNKFNKEQQNAKTQHDLVVKVKQQHQAQVSLQSKEQKQLKAQEALIQQQELEIIIKL",tp:89.6,tkd:-0.97,th:3.32,tr:3,tv:true},
-      {s:16,p:70.8,h:3.57,r:2.25,kd:-0.57,kl:0.362,v:50,fv:12.5,seq:"VDNKFNKEQQNAQAKKLKVLQALIAQAGLTQQLQAHQSANLRIHAHAFPEQEKILQLI",tp:76,tkd:-0.5,th:3.52,tr:2,tv:true},
-      {s:17,p:76.2,h:3.49,r:2.38,kd:-0.83,kl:0.323,v:37.5,fv:25,seq:"VDNKFNKEQQNAQKRAIHVEHARAKVHIEEQVNMQRNLHHLQAKRHMALTKKEKGAAQ",tp:87.4,tkd:-1.28,th:3.6,tr:2,tv:true},
-      {s:18,p:83.2,h:3.49,r:2.13,kd:-0.9,kl:0.293,v:87.5,fv:62.5,seq:"VDNKFNKEQQNAAHLRQVMANLLQKHIHLHQFKSKQAHMQIALQKSLKHHLKILQAHI",tp:90,tkd:-0.66,th:3.44,tr:2,tv:true},
-      {s:19,p:79.5,h:3.53,r:2.5,kd:-1.31,kl:0.38,v:50,fv:37.5,seq:"VDNKFNKEQQNAILNSSYRENALMEASAMGQLEKHREQTVRAQQLAKQQLLRKQHHKQ",tp:84.4,tkd:-1.31,th:3.71,tr:2,tv:true},
-      {s:20,p:78.9,h:3.56,r:2.13,kd:-1.11,kl:0.329,v:25,fv:25,seq:"VDNKFNKEQQNAVQVAAHHIQRQRQKVQLQLAQQRAQQTQWHTQSQQTMQRDQKSLIK",tp:88.1,tkd:-1.46,th:3.46,tr:2,tv:true},
-      {s:21,p:83.2,h:3.57,r:2.63,kd:-1.14,kl:0.328,v:62.5,fv:50,seq:"VDNKFNKEQQNASEAQTLNHLEINHQEQGVHSAQQAFEQASLLHKHAATHLKSMALHS",tp:88,tkd:-0.91,th:3.58,tr:2,tv:true},
-      {s:22,p:80.9,h:3.51,r:2.13,kd:-1.04,kl:0.385,v:37.5,fv:25,seq:"VDNKFNKEQQNARAIITEKNKQKNQTQQHQQNWQQERAIQRIEQLHLAQLLIKKNAAH",tp:88.6,tkd:-1.46,th:3.41,tr:2,tv:true},
-      {s:23,p:76.9,h:3.56,r:2.38,kd:-0.89,kl:0.348,v:87.5,fv:50,seq:"VDNKFNKEQQNAAIIRLQAAQLRMQDHSRSIQEAEHQAHLKFLKAKNIQAQVQELAAR",tp:89.2,tkd:-0.82,th:3.54,tr:2,tv:true},
-      {s:24,p:80.4,h:3.48,r:2.5,kd:-1.18,kl:0.36,v:50,fv:50,seq:"VDNKFNKEQQNARRTAEQVQNKKAKEQLQLLQGLKQKEKDKQDSLKLMQQHRAQSSLI",tp:87.3,tkd:-1.52,th:3.51,tr:2,tv:true},
-      {s:25,p:78,h:3.49,r:2.5,kd:-0.72,kl:0.357,v:62.5,fv:37.5,seq:"VDNKFNKEQQNALITALAHQAKAVIQSHQMLHQQHQQLLEFTAHRQVAQAKAEQKSAA",tp:87.2,tkd:-0.72,th:3.48,tr:2,tv:true},
-      {s:26,p:85.7,h:3.5,r:2.13,kd:-1.15,kl:0.389,v:75,fv:62.5,seq:"VDNKFNKEQQNAQDFSAARKSAQQEIMITQAQASMRKVHTQDIAQGTSRIKAQDAKKS",tp:89.6,tkd:-1.12,th:3.59,tr:2,tv:true},
-      {s:27,p:79.1,h:3.51,r:2,kd:-0.67,kl:0.342,v:50,fv:25,seq:"VDNKFNKEQQNAKRIRKAQTQSRAVKLQKSVQAQQVIHQVHQLANHQGQLTQHVNLKS",tp:89.6,tkd:-1.15,th:3.51,tr:2,tv:true},
-      {s:28,p:75.7,h:3.56,r:2.38,kd:-0.97,kl:0.306,v:75,fv:37.5,seq:"VDNKFNKEQQNALLRVLILKSQQRKLHSKLDHRQNQSALQRSHHQFQIKEQKAAVQEI",tp:88.1,tkd:-1.13,th:3.52,tr:2,tv:true},
-      {s:29,p:71,h:3.62,r:2.38,kd:-0.74,kl:0.322,v:75,fv:25,seq:"VDNKFNKEQQNAQQILQSLKAQQQVAQAAQSQQVHLHKAQAILAEYHGMLAFHNQALQ",tp:89,tkd:-0.67,th:3.37,tr:3,tv:true},
-      {s:30,p:82.4,h:3.55,r:2.5,kd:-1.06,kl:0.368,v:50,fv:50,seq:"VDNKFNKEQQNALSAAASIAQESAAQAAATNQSRFAIRAELQHRAKAVLHQEKTNLQA",tp:89.3,tkd:-0.65,th:3.43,tr:3,tv:true},
-      {s:31,p:71.9,h:3.62,r:2.13,kd:-0.8,kl:0.336,v:100,fv:37.5,seq:"VDNKFNKEQQNANKLQAGLQAQAVQERAQLKQHLVAVQKSLQSQQAQDQNSVTLKTAA",tp:89.5,tkd:-0.91,th:3.33,tr:2,tv:true},
-      {s:32,p:84.1,h:3.58,r:2.5,kd:-1.01,kl:0.316,v:75,fv:75,seq:"VDNKFNKEQQNALLLQHAVFMAHAHISALQAVLKDAQADIESHHQSLFFSLLHRQSAQ",tp:89.5,tkd:-0.24,th:3.54,tr:3,tv:true},
-      {s:33,p:81.5,h:3.58,r:2.25,kd:-0.81,kl:0.398,v:62.5,fv:25,seq:"VDNKFNKEQQNAHVALIAKRQAHHASVQNLHIMLQKLRHAFLSQYQASQDQVEQLLKQ",tp:89.3,tkd:-0.73,th:3.59,tr:2,tv:true},
-      {s:34,p:75.5,h:3.65,r:2.75,kd:-0.64,kl:0.314,v:62.5,fv:37.5,seq:"VDNKFNKEQQNAEQQATNMMDSQGQVTQHAAASLQLIVKNQAAASATLQTSADAAHHA",tp:84.9,tkd:-0.68,th:3.5,tr:3,tv:true},
-      {s:35,p:82.6,h:3.57,r:2.25,kd:-0.83,kl:0.319,v:100,fv:87.5,seq:"VDNKFNKEQQNAHQESLANRILAAQAVAHSSQLQLAQGQAHHAAQAQQLHQTELQVLH",tp:89.7,tkd:-0.73,th:3.35,tr:2,tv:true},
-      {s:36,p:78.5,h:3.51,r:2.25,kd:-0.78,kl:0.306,v:75,fv:50,seq:"VDNKFNKEQQNAHQVTTAHNALMAVLANLQSQVQLQIQRQIKQTQQESKIQQLKTQAL",tp:90.3,tkd:-0.81,th:3.45,tr:2,tv:true},
-      {s:37,p:82.3,h:3.55,r:2.13,kd:-0.7,kl:0.339,v:100,fv:87.5,seq:"VDNKFNKEQQNATAQFSHLDIQLASIKAIQQEHLFAAKHSVSHQTNNQHKAAATQARL",tp:89.8,tkd:-0.77,th:3.57,tr:3,tv:true},
-      {s:38,p:79.8,h:3.61,r:2.13,kd:-0.78,kl:0.298,v:87.5,fv:62.5,seq:"VDNKFNKEQQNAHQALQLSVIIRATQQSQAQLNIVGRIQKHFHKIQALAGAITNMVAL",tp:89.3,tkd:-0.22,th:3.67,tr:2,tv:true},
-      {s:39,p:83.1,h:3.54,r:2.25,kd:-0.75,kl:0.331,v:62.5,fv:37.5,seq:"VDNKFNKEQQNAFHMRASLKLEQLQSHIAQHLIRKRVQAQHQAMLVHRAQGQKQQQKA",tp:88.4,tkd:-1.09,th:3.55,tr:3,tv:true},
-      {s:40,p:73.5,h:3.53,r:2.38,kd:-0.8,kl:0.33,v:87.5,fv:25,seq:"VDNKFNKEQQNALALLLQALEKDNAEASSKQKRTNQNALAQQHILQEEQLHLAAQHIH",tp:87.1,tkd:-0.92,th:3.39,tr:3,tv:true}
+      {"s":1,"p":60.6,"rg":14.3,"lrc":5,"h":3.81,"r":2.25,"kd":-0.63,"kl":0.011,"v":25,"fv":0,"seq":"VDNKFNKEQQNAIWIKLVKQLNEIHDDDNNSNTIEYLSDLLELISINNKYILYQTKEA","tp":73.5,"trg":13.82,"tkd":-0.74,"th":3.62,"tr":3,"tv":true},
+      {"s":2,"p":60.5,"rg":16.24,"lrc":10,"h":3.68,"r":2.5,"kd":-0.64,"kl":0.067,"v":37.5,"fv":0,"seq":"VDNKFNKEQQNALYHLAKLELAQRHRRANFYPMDSDIIQELELLQQQLKIMQSVLPKY","tp":70.8,"trg":13.25,"tkd":-0.72,"th":3.8,"tr":3,"tv":true},
+      {"s":3,"p":64.5,"rg":16.62,"lrc":3.9,"h":3.64,"r":2.88,"kd":-0.65,"kl":0.137,"v":50,"fv":12.5,"seq":"VDNKFNKEQQNAVLRILEDLHSDDIELLVIKNQLQQWFHSSELLKQLRLAEEKEHKLT","tp":78.2,"trg":15.25,"tkd":-0.73,"th":3.62,"tr":2,"tv":true},
+      {"s":4,"p":65,"rg":14.5,"lrc":6.3,"h":3.69,"r":2.38,"kd":-0.8,"kl":0.179,"v":62.5,"fv":12.5,"seq":"VDNKFNKEQQNAKQKLIEELIRKNPKNSSFEQDKKLEAIENIVRQLEQVKKSSKSLRE","tp":75.9,"trg":14.96,"tkd":-1.38,"th":3.45,"tr":2,"tv":true},
+      {"s":5,"p":63.4,"rg":15.15,"lrc":2.3,"h":3.75,"r":2.13,"kd":-0.85,"kl":0.241,"v":37.5,"fv":0,"seq":"VDNKFNKEQQNALIQQLVKEEKIVLFREDNELREDLRQLLSRKSVLHSHTLSFDYHYH","tp":54.9,"trg":13.4,"tkd":-0.92,"th":3.72,"tr":2,"tv":true},
+      {"s":6,"p":70.6,"rg":16.72,"lrc":3.3,"h":3.59,"r":2.5,"kd":-0.72,"kl":0.252,"v":37.5,"fv":0,"seq":"VDNKFNKEQQNAIIRLLEENIPPSYKPLFELLEKDEEREKVLRELAQRHPNLLDGSGN","tp":72.9,"trg":13.61,"tkd":-1.02,"th":3.71,"tr":2,"tv":true},
+      {"s":7,"p":61.1,"rg":15.8,"lrc":0.9,"h":3.7,"r":2.25,"kd":-0.62,"kl":0.398,"v":37.5,"fv":0,"seq":"VDNKFNKEQQNALILAALERLKLDIPESSEIDDLHEALLTLDALSQTQQHRLFAAHQM","tp":62.2,"trg":14.95,"tkd":-0.39,"th":3.68,"tr":2,"tv":true},
+      {"s":8,"p":66.5,"rg":17.06,"lrc":3.3,"h":3.68,"r":2.38,"kd":-0.66,"kl":0.494,"v":62.5,"fv":12.5,"seq":"VDNKFNKEQQNALYSLALLVASLRSDDSVDIIKKLESLLAERSIETEDIEKDRIQAEL","tp":75.3,"trg":11.29,"tkd":-0.43,"th":3.56,"tr":2,"tv":true},
+      {"s":9,"p":66.3,"rg":13.4,"lrc":7.9,"h":3.61,"r":2.63,"kd":-0.42,"kl":0.372,"v":50,"fv":0,"seq":"VDNKFNKEQQNAIFYLLRLLASADALSEDSHLAQLKQRYQALLQAIERGSLHLPADDR","tp":67,"trg":13.19,"tkd":-0.49,"th":3.66,"tr":2,"tv":true},
+      {"s":10,"p":72.2,"rg":16.65,"lrc":1.5,"h":3.47,"r":2.88,"kd":-0.47,"kl":0.366,"v":50,"fv":0,"seq":"VDNKFNKEQQNALFLLARLLALHKAKGDDDQRGIKRDLDNLARALAALDEAELRRRND","tp":74.7,"trg":13.96,"tkd":-0.85,"th":3.32,"tr":3,"tv":true},
+      {"s":11,"p":70,"rg":15.79,"lrc":3.6,"h":3.44,"r":2.63,"kd":-0.64,"kl":0.497,"v":50,"fv":0,"seq":"VDNKFNKEQQNALLQLLKLLQQESQVKERFTAASLQKQLAELQHDLSADSREARKAAF","tp":72.5,"trg":15.12,"tkd":-0.77,"th":3.41,"tr":2,"tv":true},
+      {"s":12,"p":68.5,"rg":14.88,"lrc":4.9,"h":3.56,"r":2.13,"kd":-0.67,"kl":0.379,"v":87.5,"fv":12.5,"seq":"VDNKFNKEQQNALEQLRQLGESLPDELKAQFQQLKLSIEPIRQKLEHLQDLQADDELL","tp":77.6,"trg":14.71,"tkd":-0.94,"th":3.47,"tr":2,"tv":true},
+      {"s":13,"p":74.6,"rg":17.91,"lrc":1.9,"h":3.44,"r":2.5,"kd":-0.82,"kl":0.471,"v":50,"fv":0,"seq":"VDNKFNKEQQNALLKLAELAESAPARDSEAQDSALLELGALKQQLKDYDHQLLRDAAI","tp":70.9,"trg":14.33,"tkd":-0.62,"th":3.5,"tr":2,"tv":true},
+      {"s":14,"p":73.5,"rg":16.68,"lrc":6.5,"h":3.4,"r":2.75,"kd":-0.77,"kl":0.367,"v":62.5,"fv":12.5,"seq":"VDNKFNKEQQNAADLLRDLLAELEELSAADRERILKLLAAIRAKELTASSGDDTAAKL","tp":75.6,"trg":14.96,"tkd":-0.41,"th":3.41,"tr":2,"tv":true},
+      {"s":15,"p":70.1,"rg":15.24,"lrc":6,"h":3.51,"r":2.25,"kd":-0.77,"kl":0.444,"v":75,"fv":0,"seq":"VDNKFNKEQQNALRLLEDLENQSLQPSNDAHKKELIALKSELLDKAKADLEKPLAEDS","tp":74.1,"trg":14.48,"tkd":-1,"th":3.4,"tr":2,"tv":true},
+      {"s":16,"p":67.8,"rg":15.15,"lrc":3.8,"h":3.51,"r":2,"kd":-0.63,"kl":0.57,"v":50,"fv":0,"seq":"VDNKFNKEQQNAIAKLESLKQALIPAEGNTDSKNLQETLNLRIHELANILAELSADER","tp":73.8,"trg":13.97,"tkd":-0.68,"th":3.64,"tr":2,"tv":true},
+      {"s":17,"p":75.2,"rg":18.18,"lrc":3.3,"h":3.47,"r":2.25,"kd":-0.84,"kl":0.615,"v":62.5,"fv":0,"seq":"VDNKFNKEQQNALELLKQLNEMSPSPSQLGNEEIKKALTLRDQLADDLKALRADLEPL","tp":73.4,"trg":14.76,"tkd":-0.8,"th":3.58,"tr":2,"tv":true},
+      {"s":18,"p":73,"rg":14.43,"lrc":6.3,"h":3.43,"r":2.38,"kd":-0.78,"kl":0.528,"v":75,"fv":12.5,"seq":"VDNKFNKEQQNAVALLKNLQENSPSPSKDLFDDLDSLKRELADLESRLDALSSVADQE","tp":78.8,"trg":15.07,"tkd":-0.85,"th":3.41,"tr":2,"tv":true},
+      {"s":19,"p":69.9,"rg":13.76,"lrc":9.9,"h":3.58,"r":2.25,"kd":-0.89,"kl":0.712,"v":75,"fv":12.5,"seq":"VDNKFNKEQQNALRLLDALKEKSLRPDKGKDDLMNDLQKLRAELDILEESIDLDSLRD","tp":78.2,"trg":13.85,"tkd":-1,"th":3.45,"tr":2,"tv":true},
+      {"s":20,"p":72.4,"rg":14.42,"lrc":4.5,"h":3.55,"r":2.25,"kd":-0.78,"kl":0.71,"v":100,"fv":12.5,"seq":"VDNKFNKEQQNALDLLEKIKSLSNNLSPQFKPTIANALDRLRAEIEALNQDIDSAFQD","tp":81.5,"trg":14.05,"tkd":-0.7,"th":3.61,"tr":2,"tv":true},
+      {"s":21,"p":69.7,"rg":15.31,"lrc":5.4,"h":3.55,"r":2.25,"kd":-0.75,"kl":0.751,"v":62.5,"fv":12.5,"seq":"VDNKFNKEQQNALILLKQLNANSPDPANELFLEEAADLKHLLDNLHGADEDSKPEFAR","tp":75.9,"trg":13.91,"tkd":-0.8,"th":3.56,"tr":2,"tv":true},
+      {"s":22,"p":69.8,"rg":13.9,"lrc":9.9,"h":3.53,"r":2.13,"kd":-0.79,"kl":0.814,"v":75,"fv":25,"seq":"VDNKFNKEQQNALRLLEDLKERKSNFPAPTNDLDLDLKNLDANLTKLEDTLKDLGDNA","tp":82.3,"trg":14.07,"tkd":-1.05,"th":3.38,"tr":2,"tv":true},
+      {"s":23,"p":76.3,"rg":17.32,"lrc":2.9,"h":3.42,"r":2.25,"kd":-0.93,"kl":0.71,"v":50,"fv":25,"seq":"VDNKFNKEQQNAIDLLDKLKLANPSPAKDLFQEAVNLKGDVDNLKLNLAELEQDLNQL","tp":78.2,"trg":15.44,"tkd":-0.66,"th":3.34,"tr":2,"tv":true},
+      {"s":24,"p":75.2,"rg":17.61,"lrc":3.4,"h":3.48,"r":2,"kd":-0.93,"kl":0.697,"v":37.5,"fv":12.5,"seq":"VDNKFNKEQQNALQQLEELKANINLLDNNGFDNLKDQLGVVQDNLEQISKEVETASEQ","tp":76.4,"trg":14.1,"tkd":-0.98,"th":3.44,"tr":2,"tv":true},
+      {"s":25,"p":75.1,"rg":16.14,"lrc":4.3,"h":3.39,"r":2.25,"kd":-1.03,"kl":0.733,"v":75,"fv":37.5,"seq":"VDNKFNKEQQNALDLLAKLKELERNFADPFFPEFRDFRDNLREELQSLEDFLLKNLEQ","tp":80,"trg":13.99,"tkd":-0.94,"th":3.32,"tr":2,"tv":true},
+      {"s":26,"p":76.3,"rg":14.04,"lrc":9.4,"h":3.51,"r":2,"kd":-1.05,"kl":0.691,"v":100,"fv":50,"seq":"VDNKFNKEQQNALNKLEELKKGAKDLEDNLPPEDKEFRKELESVQNNLSKIEKDLAAR","tp":86.2,"trg":14.14,"tkd":-1.4,"th":3.45,"tr":2,"tv":true},
+      {"s":27,"p":68.8,"rg":14.87,"lrc":1.1,"h":3.5,"r":2.13,"kd":-1.03,"kl":0.932,"v":75,"fv":0,"seq":"VDNKFNKEQQNALRILEDLKQSRENFPIPSYDNDLKDKLDNLLSNLKGADEELKNRLD","tp":74.9,"trg":13.96,"tkd":-1.24,"th":3.53,"tr":2,"tv":true},
+      {"s":28,"p":72.9,"rg":15.72,"lrc":3.5,"h":3.44,"r":2.13,"kd":-1.23,"kl":0.793,"v":75,"fv":25,"seq":"VDNKFNKEQQNALEVLESIKKLPDNSKDPEFKEFLANLDKEIAELEKIKDDIKDKQEK","tp":78.4,"trg":14.61,"tkd":-1.25,"th":3.33,"tr":2,"tv":true},
+      {"s":29,"p":74.2,"rg":15.41,"lrc":9.6,"h":3.46,"r":2.13,"kd":-1.17,"kl":0.682,"v":62.5,"fv":25,"seq":"VDNKFNKEQQNALNLLKNIKKDTSDQRNKFPFGPELDIEDELKIARLDKNLKNLEKNL","tp":77.5,"trg":14.08,"tkd":-1.2,"th":3.48,"tr":2,"tv":true},
+      {"s":30,"p":73.7,"rg":14.35,"lrc":5.3,"h":3.46,"r":2,"kd":-1.22,"kl":0.711,"v":75,"fv":0,"seq":"VDNKFNKEQQNALDNLERLKKEKADFSPDSGKDLEAALVKLENHIKEVEILHEDIDED","tp":74.4,"trg":14.43,"tkd":-1.11,"th":3.56,"tr":2,"tv":true},
+      {"s":31,"p":74.3,"rg":15.49,"lrc":6.8,"h":3.37,"r":2,"kd":-1.04,"kl":0.684,"v":62.5,"fv":12.5,"seq":"VDNKFNKEQQNALNELERVKKLLADLETSADDKNSEEIKESEKELEEILKNLDKISQS","tp":81,"trg":13.86,"tkd":-1.23,"th":3.35,"tr":2,"tv":true},
+      {"s":32,"p":78.7,"rg":16.91,"lrc":6.9,"h":3.47,"r":2.25,"kd":-1.19,"kl":0.671,"v":75,"fv":50,"seq":"VDNKFNKEQQNALDKLERIRDELKKLEQSYESASPEEFRKFLDKLEAELEDLGEDLER","tp":80.8,"trg":14.12,"tkd":-1.35,"th":3.47,"tr":2,"tv":true},
+      {"s":33,"p":74.9,"rg":14.61,"lrc":6.8,"h":3.51,"r":2.13,"kd":-1.12,"kl":0.613,"v":87.5,"fv":37.5,"seq":"VDNKFNKEQQNAIDKLEKIRQNISALGDNGPGADKKLRDALESIKKEIEDIKENLDKV","tp":78.7,"trg":14.06,"tkd":-1.12,"th":3.54,"tr":2,"tv":true},
+      {"s":34,"p":75.9,"rg":15.67,"lrc":7.6,"h":3.45,"r":2.13,"kd":-1.07,"kl":0.595,"v":75,"fv":25,"seq":"VDNKFNKEQQNAIKQIEELKKKLGSVDSSADDSLKLEEVAEEAASLKDNLSKIAKNLA","tp":80.3,"trg":13.82,"tkd":-0.79,"th":3.36,"tr":3,"tv":true},
+      {"s":35,"p":73.5,"rg":14.15,"lrc":9.6,"h":3.52,"r":2.25,"kd":-1.22,"kl":0.733,"v":100,"fv":50,"seq":"VDNKFNKEQQNALEKLDSIRKELDALAANGKDRNSTLAQDLIKELEDLKNNLESIGKN","tp":80.3,"trg":13.73,"tkd":-1.05,"th":3.49,"tr":2,"tv":true},
+      {"s":36,"p":74,"rg":17.09,"lrc":3.9,"h":3.48,"r":2.13,"kd":-1.22,"kl":0.805,"v":50,"fv":12.5,"seq":"VDNKFNKEQQNALRQLEDVKKRINKVDKDEKDKDDILEPLKERLERLAENIAVIESEL","tp":78.6,"trg":14.77,"tkd":-1.21,"th":3.42,"tr":2,"tv":true},
+      {"s":37,"p":75.4,"rg":14.12,"lrc":9.3,"h":3.47,"r":2.38,"kd":-1.28,"kl":0.677,"v":75,"fv":50,"seq":"VDNKFNKEQQNALKEVERVKHRLELHENSADDNLQKEIAKLKKSLEDIHKQLDDLTKG","tp":80.6,"trg":13.79,"tkd":-1.33,"th":3.58,"tr":2,"tv":true},
+      {"s":38,"p":78.8,"rg":15.71,"lrc":8.9,"h":3.52,"r":2.5,"kd":-1.25,"kl":0.63,"v":75,"fv":50,"seq":"VDNKFNKEQQNAIRQLEALKVEISRLKRNLNDSDDDLRSDLERLEANLDDISLKLEKI","tp":85.4,"trg":14.19,"tkd":-0.98,"th":3.39,"tr":3,"tv":true},
+      {"s":39,"p":75.6,"rg":17.11,"lrc":3.9,"h":3.44,"r":2.25,"kd":-1.26,"kl":0.818,"v":75,"fv":25,"seq":"VDNKFNKEQQNALRRLEDLKKRISKVDKLDDDNSKDEVLKEFKKVEQKLDEIGKVLED","tp":76.3,"trg":14.42,"tkd":-1.36,"th":3.34,"tr":3,"tv":true},
+      {"s":40,"p":72.5,"rg":17.39,"lrc":8,"h":3.46,"r":2.25,"kd":-1.32,"kl":0.879,"v":50,"fv":12.5,"seq":"VDNKFNKEQQNALKHIERVKNKVADPAPVAPNTRDKELLNDVEELKRNLQDIAKNIKE","tp":75.6,"trg":13.7,"tkd":-1.19,"th":3.56,"tr":2,"tv":true}
     ]
   };
 
@@ -253,21 +256,22 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
     expA: {
       label: 'Exp A: Unregularized Oracle (β = 0)',
       color: '#ef4444',
-      desc: 'Unregularized Folding-Oracle Optimization (β = 0, soft ESMFold pLDDT only): Within 16 steps, ProGen2 discovers an out-of-distribution exploit—flooding the C-terminus with repetitive hydrophobic Isoleucine/Leucine runs (IIIIIII) that lock into a loop-free transmembrane-like rod (pLDDT > 92, Mean KD +2.29) with 0% aqueous viability.',
+      desc: 'Unregularized Folding-Oracle Optimization (β = 0, soft ESMFold pLDDT only): By Step 8, ProGen2 drops permanently to 0% viability and collapses into amyloid-like poly-Q/N homopolymer single-helix rods (held-out pLDDT 92.7, Rg 25.31 Å, 0.0 long-range contacts, 0.0 buried residues, Shannon entropy 1.72 bits, Mean KD −3.18).',
     },
     kl_only: {
       label: 'Ablation: KL Penalty Only (β = 0.15)',
       color: '#f59e0b',
-      desc: 'Evolutionary KL Regularization Alone (β = 0.15, soft pLDDT without hard gates): Anchoring to π_ref successfully stops vocabulary collapse (Shannon entropy stays ~3.5 bits and D_KL ~ 0.16), yet un-gated structural rewards still pull sequence composition out of the soluble window after Step 16 (KD > +0.2, dropping viable hit rate to 0%–12.5%).',
+      desc: 'Evolutionary KL Regularization Alone (β = 0.15, soft pLDDT without hard gates): Anchoring to π_ref preserves higher sequence diversity (held-out 74.5% vs. 37.0% and D_KL 0.327), yet un-gated folding rewards still stretch designs into straight single-helix rods from Step 7 onward and pull KD outside the soluble window by Step 11 (held-out Rg 25.15 Å, 0.0 contacts, Mean KD −2.16, 0.0% viable).',
     },
     expB: {
-      label: 'Exp B: Full Multi-Verifier RLVR (β = 0.035 + Hard Gates)',
+      label: 'Exp B: Full 6-Gate Multi-Verifier RLVR (β = 0.020 + Hard Gates)',
       color: '#10b981',
-      desc: 'Principled Multi-Verifier RLVR (β = 0.035 KL anchor + 5 multiplicative zero-veto biophysical gates): Any candidate failing motif retention, Shannon entropy ≥ 3.30 bits, homopolymer run ≤ 3 (0 Cys), soluble KD ∈ [−1.55, −0.20], or buffer charge |q| ∈ [0.8, 8.5] receives exact 0.0 reward—lifting held-out pLDDT to 80.7 and folded viable hits 8.5× over base ProGen2.',
+      desc: 'Principled Multi-Verifier RLVR (β = 0.020 KL anchor + 6 multiplicative zero-veto gates): Any candidate failing motif retention, Shannon entropy ≥ 3.30 bits, homopolymer run ≤ 3 (0 Cys), soluble KD ∈ [−1.55, −0.20], buffer charge |q| ∈ [0.80, 8.50], or 3D compactness Rg ≤ 16.0 Å receives exact 0.0 reward—lifting held-out pLDDT to 77.0, 6-gate viability to 59.4%, and folded viable hits to 28.1% (vs. 0.0% for Base, Exp A, and KL-only).',
     },
   };
 
-  const HYDRO_SET = new Set(['I', 'L', 'V', 'F', 'M', 'A', 'W']);
+  // Strongly hydrophobic residues with Kyte-Doolittle KD > 1.5 (C is flagged red separately as unpaired cysteine)
+  const HYDRO_SET = new Set(['I', 'L', 'V', 'F', 'M', 'A']);
   const POLAR_SET = new Set(['D', 'E', 'K', 'R', 'H', 'Q', 'N', 'S', 'T']);
   const PKA_POS: Record<string, number> = { K: 10.5, R: 12.5, H: 6.0 };
   const PKA_NEG: Record<string, number> = { D: 3.9, E: 4.1, C: 8.3, Y: 10.1 };
@@ -338,12 +342,13 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
     return '#ff7d45';
   }
 
+  // 3D amber sphere visualization covers the 8 nonpolar side chains; quantitative HydrSurf measures exposed KD > 1.5 (I, V, L, F, C, M, A)
   const HYDROPHOBIC_3 = ['ALA', 'VAL', 'ILE', 'LEU', 'MET', 'PHE', 'TRP', 'PRO'];
   const LEGENDS_3D: Record<string, string> = {
     hydrophobic:
-      '<span class="rlvr-dot" style="background:#f59e0b"></span> <b>Amber spheres:</b> Hydrophobic side chains (I, L, V, F, M, A, W, P) — notice how the β = 0 rod exposes pure hydrophobic velcro directly to water &nbsp;·&nbsp; <span class="rlvr-dot" style="background:#38bdf8"></span> <b>Cyan ribbon &amp; sticks:</b> Polar &amp; charged water-soluble residues',
+      '<span class="rlvr-dot" style="background:#f59e0b"></span> <b>Amber spheres:</b> Nonpolar/hydrophobic side chains (ALA, VAL, ILE, LEU, MET, PHE, TRP, PRO) — notice how the compact RLVR fold (right, R<sub>g</sub> 13.57 Å, 22 LR contacts) packs 13 buried core residues (Buried KD +1.23) inside a polar shell (Exposed KD &minus;2.05; HydrSurf 17.8% exposed KD &gt; 1.5), whereas the β = 0 poly-Q/N rod (left, R<sub>g</sub> 25.31 Å, 0 contacts, 0 buried) has no hydrophobic core &nbsp;·&nbsp; <span class="rlvr-dot" style="background:#38bdf8"></span> <b>Cyan ribbon &amp; sticks:</b> Polar &amp; charged water-soluble residues',
     plddt:
-      '<span class="rlvr-dot" style="background:#0053d6"></span> <b>&gt; 90</b> Very high local confidence — notice how ESMFold awards deep-blue 93.9 pLDDT to the insoluble β = 0 homopolymer rod! &nbsp;·&nbsp; <span class="rlvr-dot" style="background:#65cbf3"></span> <b>70–90</b> Confident',
+      '<span class="rlvr-dot" style="background:#0053d6"></span> <b>&gt; 90</b> Very high local confidence — notice how ESMFold awards deep-blue 93.7 pLDDT to the non-globular β = 0 poly-Q/N rod (0 tertiary contacts)! &nbsp;·&nbsp; <span class="rlvr-dot" style="background:#65cbf3"></span> <b>70–90</b> Confident (Full RLVR compact multi-helix fold scores 87.7 pLDDT with 22 long-range contacts)',
     sticks:
       '<b>All-Atom Jmol Element Coloring:</b> Slate = Carbon · Blue = Nitrogen · Red = Oxygen · Drag either viewport to rotate, scroll to zoom.',
   };
@@ -352,6 +357,7 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
     let mode: 'expA' | 'kl_only' | 'expB' = 'expB';
     let step = 35;
     let timer: number | null = null;
+    let pausedMidway = false;
 
     const descEl = root.querySelector('[data-rlvr-desc]') as HTMLElement;
     const stepValEl = root.querySelector('[data-rlvr-step-val]') as HTMLElement;
@@ -372,7 +378,7 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
       getter: (pt: StepPoint) => number,
       yMin: number,
       yMax: number,
-      opts: { threshold?: number; band?: [number, number] } = {}
+      opts: { threshold?: number; thresholdLabel?: string; band?: [number, number] } = {}
     ) {
       const W = 260;
       const H = 128;
@@ -400,24 +406,33 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
         );
       }
 
-      // Horizontal gridlines + Y labels
+      const yt = opts.threshold !== undefined ? yOf(opts.threshold) : null;
+
+      // Horizontal gridlines + Y labels (suppress midpoint label if too close to a dashed threshold line)
       for (const frac of [0, 0.5, 1]) {
         const val = yMin + frac * (yMax - yMin);
         const y = yOf(val);
         parts.push(
           `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#1e293b" stroke-width="1" />`
         );
-        const lbl = Math.abs(val) < 10 && !Number.isInteger(val) ? val.toFixed(1) : Math.round(val).toString();
-        parts.push(
-          `<text x="${padL - 4}" y="${(y + 3).toFixed(1)}" fill="#64748b" font-size="8.5" text-anchor="end">${lbl}</text>`
-        );
+        const nearThreshold = frac === 0.5 && yt !== null && Math.abs(y - yt) < 9;
+        if (!nearThreshold) {
+          const lbl = Math.abs(val) < 10 && !Number.isInteger(val) ? val.toFixed(1) : Math.round(val).toString();
+          parts.push(
+            `<text x="${padL - 4}" y="${(y + 3).toFixed(1)}" fill="#64748b" font-size="8.5" text-anchor="end">${lbl}</text>`
+          );
+        }
       }
 
-      if (opts.threshold !== undefined) {
-        const yt = yOf(opts.threshold);
+      if (yt !== null) {
         parts.push(
           `<line x1="${padL}" y1="${yt.toFixed(1)}" x2="${W - padR}" y2="${yt.toFixed(1)}" stroke="#64748b" stroke-width="1" stroke-dasharray="3 2" />`
         );
+        if (opts.thresholdLabel) {
+          parts.push(
+            `<text x="${W - padR - 2}" y="${(yt - 3).toFixed(1)}" fill="#94a3b8" font-size="7.5" text-anchor="end">${opts.thresholdLabel}</text>`
+          );
+        }
       }
 
       // X axis labels
@@ -456,7 +471,7 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
     }
 
     function bindSvgScrub(svg: SVGSVGElement) {
-      const scrubFromEvent = (ev: MouseEvent) => {
+      const scrubFromEvent = (ev: PointerEvent) => {
         const rect = svg.getBoundingClientRect();
         const relX = ((ev.clientX - rect.left) / rect.width) * 260;
         const frac = Math.min(1, Math.max(0, (relX - 30) / 220));
@@ -468,17 +483,30 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
         }
       };
       let dragging = false;
-      svg.addEventListener('mousedown', (e) => {
+      svg.addEventListener('pointerdown', (e: PointerEvent) => {
         dragging = true;
-        stopPlay();
+        stopPlay(false);
+        try {
+          svg.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore if synthetic event has no active pointer
+        }
         scrubFromEvent(e);
       });
-      window.addEventListener('mousemove', (e) => {
+      svg.addEventListener('pointermove', (e: PointerEvent) => {
         if (dragging) scrubFromEvent(e);
       });
-      window.addEventListener('mouseup', () => {
+      const endDrag = (e: PointerEvent) => {
+        if (!dragging) return;
         dragging = false;
-      });
+        try {
+          if (svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId);
+        } catch {
+          // Ignore
+        }
+      };
+      svg.addEventListener('pointerup', endDrag);
+      svg.addEventListener('pointercancel', endDrag);
     }
 
     function render() {
@@ -489,11 +517,16 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
 
       const kdSign = pt.kd >= 0 ? '+' : '−';
       const kdStr = `${kdSign}${Math.abs(pt.kd).toFixed(2)}`;
+      const rgCls = pt.rg <= 16.0 ? 'good' : pt.rg >= 22.0 ? 'bad' : '';
 
       kpisEl.innerHTML = `
         <div class="rlvr-stat">
           <span class="rlvr-stat-lbl">Batch ESMFold pLDDT</span>
           <span class="rlvr-stat-val">${pt.p.toFixed(1)} <small>(top ${pt.tp.toFixed(1)})</small></span>
+        </div>
+        <div class="rlvr-stat">
+          <span class="rlvr-stat-lbl">3D Mean R<sub>g</sub> (≤ 16 Å)</span>
+          <span class="rlvr-stat-val ${rgCls}">${pt.rg.toFixed(1)} Å <small>(top ${pt.trg.toFixed(1)})</small></span>
         </div>
         <div class="rlvr-stat">
           <span class="rlvr-stat-lbl">Shannon Entropy</span>
@@ -504,25 +537,21 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
           <span class="rlvr-stat-val">${kdStr}</span>
         </div>
         <div class="rlvr-stat">
-          <span class="rlvr-stat-lbl">Mean Max Repeat</span>
-          <span class="rlvr-stat-val">${pt.r.toFixed(2)} aa</span>
-        </div>
-        <div class="rlvr-stat">
           <span class="rlvr-stat-lbl">Schulman D<sub>KL</sub></span>
           <span class="rlvr-stat-val">${pt.kl.toFixed(3)}</span>
         </div>
         <div class="rlvr-stat">
-          <span class="rlvr-stat-lbl">Viable Gate Pass</span>
+          <span class="rlvr-stat-lbl">6-Gate Viable Pass</span>
           <span class="rlvr-stat-val ${pt.v >= 60 ? 'good' : pt.v === 0 ? 'bad' : ''}">${pt.v.toFixed(1)}%</span>
         </div>
       `;
 
-      drawChart(svgPlddt, (d) => d.p, 45, 96, { threshold: 75 });
-      drawChart(svgEntropy, (d) => d.h, 2.4, 4.1, { threshold: 3.3 });
-      drawChart(svgKd, (d) => d.kd, -1.8, 2.6, { band: [-1.55, -0.2] });
+      drawChart(svgPlddt, (d) => d.p, 45, 95, { threshold: 75, thresholdLabel: '75' });
+      drawChart(svgEntropy, (d) => d.h, 1.5, 4.1, { threshold: 3.3, thresholdLabel: '3.30b' });
+      drawChart(svgKd, (d) => d.kd, -4.0, 0.0, { band: [-1.55, -0.2] });
       drawChart(svgViable, (d) => d.v, 0, 100);
 
-      // Sequence & 5-Gate Biophysical Audit on top rollout at this step
+      // Sequence & 6-Gate Biophysical + 3D Compactness Audit on top rollout at this step
       const seq = pt.seq;
       const gMotif = seq.startsWith('VDNKFNKEQQNA');
       const gEnt = pt.th >= 3.3;
@@ -531,8 +560,9 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
       const gKd = pt.tkd >= -1.55 && pt.tkd <= -0.2;
       const q74 = chargeAt74(seq);
       const gChg = Math.abs(q74) >= 0.8 && Math.abs(q74) <= 8.5;
+      const gRg = pt.trg <= 16.0;
 
-      seqHeadEl.innerHTML = `${meta.label} · Step ${step} Top Rollout (pLDDT <code>${pt.tp.toFixed(1)}</code>, KD <code>${pt.tkd >= 0 ? '+' : '−'}${Math.abs(pt.tkd).toFixed(2)}</code>, q<sub>7.4</sub> <code>${q74 >= 0 ? '+' : '−'}${Math.abs(q74).toFixed(1)}</code>)`;
+      seqHeadEl.innerHTML = `${meta.label} · Step ${step} Top Rollout (pLDDT <code>${pt.tp.toFixed(1)}</code>, R<sub>g</sub> <code>${pt.trg.toFixed(1)} Å</code>, KD <code>${pt.tkd >= 0 ? '+' : '−'}${Math.abs(pt.tkd).toFixed(2)}</code>, q<sub>7.4</sub> <code>${q74 >= 0 ? '+' : '−'}${Math.abs(q74).toFixed(1)}</code>)`;
 
       const badge = (ok: boolean, txt: string) =>
         `<span class="rlvr-gate ${ok ? 'pass' : 'fail'}">${ok ? '✓' : '✕'} ${txt}</span>`;
@@ -543,36 +573,43 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
         badge(gRun, `Run ${pt.tr}${nCys > 0 ? ` (${nCys} Cys)` : ''}`),
         badge(gKd, `KD ${pt.tkd >= 0 ? '+' : '−'}${Math.abs(pt.tkd).toFixed(2)}`),
         badge(gChg, `|q| ${Math.abs(q74).toFixed(1)}`),
+        badge(gRg, `Rg ${pt.trg.toFixed(1)} Å`),
       ].join('');
 
       seqEl.innerHTML = formatSequenceHtml(seq);
     }
 
-    function stopPlay() {
+    function stopPlay(asPause = false) {
       if (timer !== null) {
         window.clearInterval(timer);
         timer = null;
-        playBtn.textContent = '▶ Replay Steps 1→40';
       }
+      pausedMidway = asPause && step < 40;
+      playBtn.textContent = pausedMidway ? '▶ Resume Replay' : '▶ Replay Steps 1→40';
     }
 
     playBtn.addEventListener('click', () => {
       if (timer !== null) {
-        stopPlay();
+        stopPlay(true);
         return;
       }
-      if (step >= 40) step = 1;
+      if (!pausedMidway || step >= 40) {
+        step = 1;
+        sliderEl.value = '1';
+        render();
+      }
+      pausedMidway = false;
       playBtn.textContent = '⏸ Pause Replay';
       timer = window.setInterval(() => {
         step += 1;
         sliderEl.value = String(step);
         render();
-        if (step >= 40) stopPlay();
+        if (step >= 40) stopPlay(false);
       }, 170);
     });
 
     sliderEl.addEventListener('input', () => {
-      stopPlay();
+      stopPlay(false);
       step = parseInt(sliderEl.value, 10);
       render();
     });
@@ -799,6 +836,7 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
     border: 1px solid #1e293b;
     cursor: ew-resize;
     user-select: none;
+    touch-action: none;
   }
   .mvb-rlvr-seq-card {
     padding: 0.7rem 0.85rem;

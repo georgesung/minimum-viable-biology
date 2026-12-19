@@ -67,7 +67,7 @@ const viewerId = `mol-${Math.random().toString(36).slice(2, 9)}`;
     secondary:
       '<span class="dot emerald"></span> <b>Emerald:</b> Alpha-helix &nbsp;·&nbsp; <span class="dot sky"></span> <b>Sky blue:</b> Beta-sheet strands &nbsp;·&nbsp; <span class="dot slate"></span> <b>Slate:</b> Flexible loops',
     allatom:
-      '<b>CPK Element Coloring:</b> Slate = Carbon · Blue = Nitrogen (H-bond donors/bases) · Red = Oxygen (H-bond acceptors/acids) · Yellow = Sulfur',
+      '<b>Element Coloring (CPK):</b> Gray = Carbon · Blue = Nitrogen (H-bond donors/bases) · Red = Oxygen (H-bond acceptors/acids) · Yellow = Sulfur',
   };
 
   async function initWidget(container: HTMLElement) {
@@ -90,7 +90,7 @@ const viewerId = `mol-${Math.random().toString(36).slice(2, 9)}`;
       });
 
       viewer.addModel(pdbText, 'pdb');
-      // Remove crystallographic water oxygen atoms (HOH) for clean visual inspection
+      // Hide crystallographic water oxygen atoms (HOH) for clean visual inspection
       viewer.setStyle({ resn: 'HOH' }, {});
 
       const applyMode = (mode: string) => {
@@ -141,7 +141,7 @@ const viewerId = `mol-${Math.random().toString(36).slice(2, 9)}`;
         }
       };
 
-      viewer.zoomTo();
+      viewer.zoomTo({ not: { resn: 'HOH' } });
       applyMode(defaultMode);
 
       container.querySelectorAll('[data-mode]').forEach((btn) => {
@@ -153,7 +153,7 @@ const viewerId = `mol-${Math.random().toString(36).slice(2, 9)}`;
 
       const resetBtn = container.querySelector('[data-action="reset"]');
       resetBtn?.addEventListener('click', () => {
-        viewer.zoomTo();
+        viewer.zoomTo({ not: { resn: 'HOH' } });
         viewer.render();
       });
     } catch (err) {

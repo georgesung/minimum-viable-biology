@@ -3,7 +3,10 @@
 
 <div class="mvb-widget not-content" data-msa-explorer>
   <div class="mvb-widget-header">
-    <p class="mvb-widget-title">Interactive L × L Contact Recovery: Raw Mutual Information vs. APC/DCA vs. Antibody CDR Blackout</p>
+    <div class="mvb-msa-title-wrap">
+      <p class="mvb-widget-title">Interactive L × L Contact Recovery: Raw Mutual Information vs. APC/DCA vs. Antibody CDR Blackout</p>
+      <span class="mvb-msa-subtitle">Illustrative 24-residue toy motif</span>
+    </div>
     <div class="mvb-btn-group">
       <button type="button" class="mvb-btn" data-msa-mode="raw">1. Raw MI (Clade & Transitive Noise)</button>
       <button type="button" class="mvb-btn active" data-msa-mode="apc">2. Reweighted + APC / DCA</button>
@@ -17,8 +20,8 @@
     <div class="mvb-msa-plot-wrap">
       <svg viewBox="0 0 320 320" class="mvb-msa-svg" data-msa-svg></svg>
       <div class="mvb-msa-legend">
-        <span><b>Upper-right triangle:</b> Co-evolution score</span>
-        <span><b>Lower-left triangle:</b> Ground-truth 3D contacts (&lt; 8 Å)</span>
+        <span class="mvb-msa-legend-item"><i class="mvb-msa-swatch mvb-msa-swatch-cyan" aria-hidden="true"></i><span><b>Upper-right triangle:</b> Co-evolution score</span></span>
+        <span class="mvb-msa-legend-item"><i class="mvb-msa-swatch mvb-msa-swatch-amber" aria-hidden="true"></i><span><b>Lower-left triangle:</b> Ground-truth 3D contacts (&lt; 8 Å)</span></span>
       </div>
     </div>
 
@@ -39,21 +42,20 @@
     const d = Math.abs(i - j);
     if (d < 4) return false;
     if (!isCdrMode) {
-      // Antiparallel beta-hairpin rungs: (2,11), (3,10), (4,9), (5,8)
-      if (i + j === 13 && i >= 2 && i <= 5) return true;
-      if (i + j === 13 && j >= 2 && j <= 5) return true;
-      // Helix-sheet tertiary core packing: (3,21), (4,18), (9,17), (10,20)
+      // Antiparallel beta-hairpin rungs: (2,11), (3,10), (4,9)
+      if (i + j === 13 && Math.min(i, j) >= 2 && Math.min(i, j) <= 4) return true;
+      // Helix-sheet tertiary core packing: (3,21), (4,18), (5,15), (9,17), (10,20)
       const pairs = [
         [3, 21], [4, 18], [5, 15], [9, 17], [10, 20],
       ];
       return pairs.some(([a, b]) => (i === a && j === b) || (i === b && j === a));
     } else {
       // Antibody VH framework (0..11) + CDR-H3 loop (12..17) + Antigen epitope (18..23)
-      // Framework beta-strand contacts (1,10), (2,9), (3,8)
+      // Framework beta-strand contacts: (1,10), (2,9), (3,8)
       if (i + j === 11 && Math.min(i, j) >= 1 && Math.min(i, j) <= 3) return true;
-      // Physical CDR-H3 <-> Antigen contacts (13,22), (14,21), (15,19), (16,20)
+      // Physical CDR-H3 <-> Antigen contacts: (13,20), (13,22), (14,21), (15,19), (16,20)
       const agPairs = [
-        [13, 22], [14, 21], [15, 19], [16, 20],
+        [13, 20], [13, 22], [14, 21], [15, 19], [16, 20],
       ];
       return agPairs.some(([a, b]) => (i === a && j === b) || (i === b && j === a));
     }
@@ -78,7 +80,7 @@
         const n = deterministicNoise(i, j);
         let s = 0;
         if (mode === 'raw') {
-          // True signal buried under row/col entropy stripes + transitive (3<->4<->18 => 3,18 false positive)
+          // True signal buried under row/col entropy stripes + transitive (0-based 3<->4<->18 => 1-based 4–19 false positive)
           const transitive =
             (i === 3 && j === 18) || (i === 4 && j === 21) || (i === 2 && j === 17) ? 0.62 : 0;
           s = (truth ? 0.58 : 0.08) + colBias[i] * colBias[j] * 1.9 + transitive + 0.22 * n;
@@ -103,7 +105,7 @@
   }
 
   const DESCRIPTIONS: Record<string, string> = {
-    raw: 'Unweighted Mutual Information: Over-sequenced phylogenetic clades and high-entropy columns create bright horizontal/vertical artifact bands, plus transitive false positives (if 3 touches 4 and 4 touches 18, raw MI falsely lights up 3–18).',
+    raw: 'Unweighted Mutual Information: Over-sequenced phylogenetic clades and high-entropy columns create bright horizontal/vertical artifact bands, plus transitive false positives (if 4 touches 5 and 5 touches 19, raw MI falsely lights up 4–19).',
     apc: '80% Identity Reweighting + APC / Potts Direct Coupling: Down-weighting duplicate clade sequences and subtracting mean column product background strips away stripes and isolates direct 3D physical contacts (< 8 Å).',
     cdr: 'Antibody VH + Antigen Interface: Conserved framework beta-strands (positions 1–12) co-evolve cleanly, whereas somatically recombined CDR-H3 (13–18) contacting the Antigen (19–24) shows zero cross-species MSA signal despite real 3D contacts in the lower triangle!',
   };
@@ -120,7 +122,7 @@
       const isCdr = mode === 'cdr';
       const mat = computeScoreMatrix(mode);
 
-      // Compute Top-10 long-range (|i - j| >= 4) contact precision
+      // Compute Top-8 (L/3) non-local (|i - j| >= 4) contact precision
       const candidates: Array<{ i: number; j: number; s: number; truth: boolean }> = [];
       for (let i = 0; i < N; i++) {
         for (let j = i + 4; j < N; j++) {
@@ -131,16 +133,28 @@
       const topK = candidates.slice(0, 8);
       const hits = topK.filter((c) => c.truth).length;
       const prec = Math.round((100 * hits) / topK.length);
+      const cdrTotal = isCdr
+        ? candidates.filter((c) => c.truth && c.i >= 12 && c.i <= 17 && c.j >= 18).length
+        : 0;
+      const cdrHits = isCdr
+        ? topK.filter((c) => c.truth && c.i >= 12 && c.i <= 17 && c.j >= 18).length
+        : 0;
 
       metricsEl.innerHTML = `
         <div class="msa-stat">
-          <span class="msa-stat-label">Top-L/3 Long-Range Precision</span>
+          <span class="msa-stat-label">Top-L/3 Non-Local Precision (|i − j| ≥ 4)</span>
           <span class="msa-stat-val">${prec}% (${hits}/${topK.length})</span>
         </div>
         <div class="msa-stat">
           <span class="msa-stat-label">Alignment Regime</span>
           <span class="msa-stat-val">${isCdr ? 'Somatic CDR-H3' : 'Evolutionary Family'}</span>
         </div>
+        ${isCdr ? `
+          <div class="msa-stat">
+            <span class="msa-stat-label">CDR–Antigen Recall</span>
+            <span class="msa-stat-val">${cdrHits}/${cdrTotal}</span>
+          </div>
+        ` : ''}
       `;
 
       const pad = 26;
@@ -170,42 +184,66 @@
         }
       }
 
-      // Optional CDR boundary box overlay
+      // Optional CDR–Antigen boundary box overlay (upper-right & mirrored lower-left)
       let overlay = '';
       if (isCdr) {
         const cStart = pad + 12 * cell;
         const cSpan = 6 * cell;
         const aStart = pad + 18 * cell;
         const yCdr = 8 + 12 * cell;
+        const yAg = 8 + 18 * cell;
         overlay = `
-          <rect x="${aStart.toFixed(1)}" y="${yCdr.toFixed(1)}" width="${cSpan.toFixed(1)}" height="${cSpan.toFixed(1)}" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3 2" />
+          <rect x="${aStart.toFixed(1)}" y="${yCdr.toFixed(1)}" width="${cSpan.toFixed(1)}" height="${cSpan.toFixed(1)}" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3 2" pointer-events="none" />
+          <rect x="${cStart.toFixed(1)}" y="${yAg.toFixed(1)}" width="${cSpan.toFixed(1)}" height="${cSpan.toFixed(1)}" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3 2" pointer-events="none" />
         `;
       }
+
+      // Y-axis ticks & labels in the 26px left margin
+      const yTicks = [0, 6, 12, 18, 23]
+        .map((idx) => {
+          const cy = 8 + (idx + 0.5) * cell;
+          return `
+            <line x1="22" y1="${cy.toFixed(1)}" x2="25" y2="${cy.toFixed(1)}" stroke="#64748b" stroke-width="1" />
+            <text x="20" y="${(cy + 3).toFixed(1)}" fill="#94a3b8" font-size="9" text-anchor="end">${idx + 1}</text>
+          `;
+        })
+        .join('');
 
       svgEl.innerHTML = `
         ${rects.join('')}
         ${overlay}
+        ${yTicks}
         <text x="${pad}" y="315" fill="#94a3b8" font-size="9.5">Res 1</text>
-        <text x="${pad + 12 * cell}" y="315" fill="#94a3b8" font-size="9.5">${isCdr ? 'CDR-H3 (13)' : 'Res 13'}</text>
+        <text x="${(pad + 12 * cell).toFixed(1)}" y="315" fill="#94a3b8" font-size="9.5">${isCdr ? 'CDR-H3 (13)' : 'Res 13'}</text>
         <text x="310" y="315" fill="#94a3b8" font-size="9.5" text-anchor="end">Res 24</text>
       `;
 
+      const inspectCell = (el: Element) => {
+        const r = parseInt((el as HTMLElement).dataset.r!, 10);
+        const c = parseInt((el as HTMLElement).dataset.c!, 10);
+        if (r === c) return;
+        const i = Math.min(r, c);
+        const j = Math.max(r, c);
+        const sep = j - i;
+        const score = mat[i][j];
+        const truth = isTrueContact(i, j, isCdr);
+        const contactStatus =
+          Math.abs(i - j) < 4
+            ? 'Local backbone neighbor (|i − j| &lt; 4, excluded from contact benchmark)'
+            : truth
+              ? 'YES (Physical Contact)'
+              : 'No (≥ 8 Å apart)';
+        detailEl.innerHTML = `
+          <strong>Residue Pair (${i + 1}, ${j + 1})</strong> · Sequence separation |i − j| = ${sep}<br/>
+          Co-evolution score: <code>${score.toFixed(2)}</code><br/>
+          3D Crystal Contact (&lt; 8 Å): <strong>${contactStatus}</strong>
+          ${isCdr && i >= 12 && i <= 17 && j >= 18 && truth ? '<br/><span class="msa-warn">Somatic CDR–Antigen contact missed by cross-species MSA!</span>' : ''}
+        `;
+      };
+
       svgEl.querySelectorAll('rect[data-r]').forEach((el) => {
-        el.addEventListener('mouseenter', () => {
-          const r = parseInt((el as HTMLElement).dataset.r!, 10);
-          const c = parseInt((el as HTMLElement).dataset.c!, 10);
-          if (r === c) return;
-          const i = Math.min(r, c);
-          const j = Math.max(r, c);
-          const score = mat[i][j];
-          const truth = isTrueContact(i, j, isCdr);
-          detailEl.innerHTML = `
-            <strong>Residue Pair (${i + 1}, ${j + 1})</strong> · Sequence separation |i − j| = ${j - i}<br/>
-            Co-evolution score: <code>${score.toFixed(2)}</code><br/>
-            3D Crystal Contact (&lt; 8 Å): <strong>${truth ? 'YES (Physical Contact)' : 'No (> 12 Å apart)'}</strong>
-            ${isCdr && i >= 12 && j >= 18 && truth ? '<br/><span style="color:#f87171;">Somatic CDR–Antigen contact missed by cross-species MSA!</span>' : ''}
-          `;
-        });
+        el.addEventListener('mouseenter', () => inspectCell(el));
+        el.addEventListener('click', () => inspectCell(el));
       });
     };
 
@@ -224,6 +262,22 @@
 </script>
 
 <style>
+  .mvb-msa-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .mvb-msa-subtitle {
+    display: inline-block;
+    width: fit-content;
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--sl-color-gray-3);
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 999px;
+    padding: 0.1rem 0.55rem;
+  }
   .mvb-msa-desc {
     font-size: 0.82rem;
     line-height: 1.5;
@@ -257,10 +311,28 @@
   .mvb-msa-legend {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
+    gap: 0.25rem;
     margin-top: 0.45rem;
     font-size: 0.74rem;
     color: var(--sl-color-gray-3);
+  }
+  .mvb-msa-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .mvb-msa-swatch {
+    display: inline-block;
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .mvb-msa-swatch-cyan {
+    background: #38bdf8;
+  }
+  .mvb-msa-swatch-amber {
+    background: #f59e0b;
   }
   .mvb-msa-metrics {
     display: grid;
@@ -295,5 +367,12 @@
     font-size: 0.81rem;
     line-height: 1.55;
     color: var(--sl-color-gray-2);
+  }
+  .mvb-msa-cell-detail :global(.msa-warn) {
+    color: #f87171;
+    font-weight: 600;
+  }
+  :root[data-theme='light'] .mvb-msa-cell-detail :global(.msa-warn) {
+    color: #dc2626;
   }
 </style>

@@ -211,6 +211,13 @@
     'SolubleMPNN T=0.1': '#34d399',
   };
 
+  const GROUP_CLASSES: Record<string, string> = {
+    'ProteinMPNN T=0.1': 'bd-grp-mpnn-01',
+    'ProteinMPNN T=0.5': 'bd-grp-mpnn-05',
+    'ProteinMPNN T=1.0': 'bd-grp-mpnn-10',
+    'SolubleMPNN T=0.1': 'bd-grp-sol-01',
+  };
+
   const LIB_OPTIONS = [
     { val: 1e8, label: '10<sup>8</sup>' },
     { val: 1e9, label: '10<sup>9</sup>' },
@@ -287,7 +294,7 @@
 
       const okSc = c.scrmsd < maxSc;
       const okPl = c.plddt > minPl;
-      const okKd = c.kd <= maxKd;
+      const okKd = c.kd < maxKd;
       const okPi = !reqPi || Math.abs(c.pi - 7.4) > 0.8;
       const okLiab = !reqLiab || c.hard === 0;
       const passAll = okSc && okPl && okKd && okPi && okLiab;
@@ -308,7 +315,7 @@
         <div class="bd-detail-top">
           <div>
             <code class="bd-cand-id">${c.id}</code>
-            <span class="bd-cand-grp" style="color:${GROUP_COLORS[c.group]}">${c.group}</span>
+            <span class="bd-cand-grp ${GROUP_CLASSES[c.group]}">${c.group}</span>
           </div>
           <span class="bd-verdict ${ev.passAll ? 'bd-pass' : 'bd-fail'}">${ev.passAll ? 'ORDER DNA' : 'FILTERED OUT'}</span>
         </div>
@@ -341,6 +348,9 @@
       valKd.textContent = maxKd < 0 ? `−${Math.abs(maxKd).toFixed(2)}` : `+${maxKd.toFixed(2)}`;
 
       const pool = activeGroup === 'all' ? CANDIDATES : CANDIDATES.filter((c) => c.group === activeGroup);
+      if (pool.length && !pool.some((c) => c.id === selectedId)) {
+        selectedId = pool[0].id;
+      }
       const evaluated = pool.map((c) => ({ c, ev: evaluateCandidate(c) }));
       const survivors = evaluated.filter((x) => x.ev.passAll);
       const passRate = pool.length ? Math.round((100 * survivors.length) / pool.length) : 0;
@@ -424,7 +434,11 @@
       const nativeSvg = `<text x="${natX.toFixed(1)}" y="${(natY + 4.5).toFixed(1)}" fill="#fafafa" font-size="13" text-anchor="middle" style="pointer-events:none;">★</text>`;
 
       // Candidate dots (failed first, passed on top, selected on very top)
-      const ordered = [...evaluated].sort((a, b) => Number(a.ev.passAll) - Number(b.ev.passAll));
+      const ordered = [...evaluated].sort(
+        (a, b) =>
+          (a.c.id === selectedId ? 1 : 0) - (b.c.id === selectedId ? 1 : 0) ||
+          Number(a.ev.passAll) - Number(b.ev.passAll)
+      );
       const dotsSvg = ordered
         .map(({ c, ev }) => {
           const cx = xPos(c.scrmsd);
@@ -452,7 +466,7 @@
       svgEl.querySelectorAll<SVGCircleElement>('circle[data-cand-id]').forEach((el) => {
         const activate = () => {
           selectedId = el.dataset.candId!;
-          const found = CANDIDATES.find((c) => c.id === selectedId);
+          const found = pool.find((c) => c.id === selectedId);
           if (found) {
             renderDetail(found);
             // Update selection ring without full redraw flicker
@@ -464,6 +478,7 @@
               cEl.setAttribute('r', String(isS ? 6.5 : ev.passAll ? 5.2 : 4.2));
               cEl.setAttribute('stroke', isS ? '#fafafa' : GROUP_COLORS[cand.group]);
               cEl.setAttribute('stroke-width', String(isS ? 2.2 : ev.passAll ? 1.0 : 1.5));
+              cEl.setAttribute('opacity', String(ev.passAll || isS ? 1.0 : 0.65));
             });
           }
         };
@@ -471,7 +486,7 @@
         el.addEventListener('mouseenter', activate);
       });
 
-      const currentCand = CANDIDATES.find((c) => c.id === selectedId) || pool[0] || CANDIDATES[4];
+      const currentCand = pool.find((c) => c.id === selectedId) || pool[0] || CANDIDATES[4];
       renderDetail(currentCand);
     };
 
@@ -548,8 +563,10 @@
 
       vsSvg.innerHTML = `
         ${barsSvg}
-        <text x="${barLeft}" y="176" fill="#94a3b8" font-size="9.5">Bar width = log₁₀ surviving chemical pool size (each stage trades ~100×–1,000× higher physics accuracy for smaller candidate pool)</text>
+        <text x="340" y="176" fill="#94a3b8" font-size="9.5" text-anchor="middle">Bar width = log₁₀ surviving pool size (each stage trades ~100×–1,000× more physics for a smaller pool)</text>
       `;
+
+      const fmtGpuHrs = (hrs: number) => (hrs < 1 ? hrs.toFixed(1) : Math.round(hrs).toLocaleString());
 
       vsTable.innerHTML = `
         <table class="bd-vs-table">
@@ -570,7 +587,7 @@
                 <td><strong>${st.name}</strong></td>
                 <td><code>${fmtNum(st.outN)}</code></td>
                 <td>${st.cost}</td>
-                <td>${idx === 0 ? 'CPU cluster (~$' + Math.max(5, Math.round(st.gpuHrs * 0.5)) + ')' : Math.round(st.gpuHrs).toLocaleString() + ' GPU-hrs'}</td>
+                <td>${idx === 0 ? 'CPU cluster (~$' + Math.max(5, Math.round(st.gpuHrs * 0.5)) + ')' : fmtGpuHrs(st.gpuHrs) + ' GPU-hrs'}</td>
                 <td>${idx === 0 ? '< 2 hrs (CPU)' : fmtHours(st.gpuHrs / nGpus)}</td>
               </tr>
             `
@@ -798,6 +815,30 @@
     font-size: 0.75rem;
     font-weight: 600;
   }
+  .mvb-bd-detail :global(.bd-grp-mpnn-01) {
+    color: #38bdf8;
+  }
+  .mvb-bd-detail :global(.bd-grp-mpnn-05) {
+    color: #f59e0b;
+  }
+  .mvb-bd-detail :global(.bd-grp-mpnn-10) {
+    color: #f87171;
+  }
+  .mvb-bd-detail :global(.bd-grp-sol-01) {
+    color: #34d399;
+  }
+  :root[data-theme='light'] .mvb-bd-detail :global(.bd-grp-mpnn-01) {
+    color: #0369a1;
+  }
+  :root[data-theme='light'] .mvb-bd-detail :global(.bd-grp-mpnn-05) {
+    color: #b45309;
+  }
+  :root[data-theme='light'] .mvb-bd-detail :global(.bd-grp-mpnn-10) {
+    color: #b91c1c;
+  }
+  :root[data-theme='light'] .mvb-bd-detail :global(.bd-grp-sol-01) {
+    color: #047857;
+  }
   .mvb-bd-detail :global(.bd-verdict) {
     font-size: 0.71rem;
     font-weight: 700;
@@ -854,6 +895,16 @@
     color: #f87171;
     border: 1px solid rgba(248, 113, 113, 0.35);
   }
+  :root[data-theme='light'] .mvb-bd-detail :global(.bd-pass) {
+    background: rgba(16, 185, 129, 0.12);
+    color: #065f46;
+    border-color: rgba(5, 150, 105, 0.35);
+  }
+  :root[data-theme='light'] .mvb-bd-detail :global(.bd-fail) {
+    background: rgba(239, 68, 68, 0.1);
+    color: #b91c1c;
+    border-color: rgba(185, 28, 28, 0.32);
+  }
   .mvb-bd-compare-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -870,6 +921,12 @@
   }
   .mvb-bd-compare-grid :global(.bd-compare-bad) {
     border-left: 3px solid #f87171;
+  }
+  :root[data-theme='light'] .mvb-bd-compare-grid :global(.bd-compare-good) {
+    border-left-color: #059669;
+  }
+  :root[data-theme='light'] .mvb-bd-compare-grid :global(.bd-compare-bad) {
+    border-left-color: #dc2626;
   }
   .mvb-bd-compare-grid :global(.bd-compare-eyebrow) {
     font-size: 0.7rem;
