@@ -73,7 +73,7 @@
     pts: GenePoint[];
   }
 
-  // Exact executed Lab 05 cohort summaries across all 5,045 genes (25 unseen singles, 34 unseen 2-gene pairs; trans-only DEGs & unbiased Energy Distance)
+  // Exact executed Lab 09 cohort summaries across all 5,045 genes (25 unseen singles, 34 unseen 2-gene pairs; trans-only DEGs & unbiased Energy Distance)
   const COHORT_SUMMARY = {
     single: {
       title: 'Cohort Mean (25 Strictly Unseen Single-Gene Targets)',
@@ -89,7 +89,7 @@
     },
   };
 
-  // Verbatim Lab 05 executed Colab data points (Norman et al., Science 2019 K562 CRISPRa Perturb-seq)
+  // Verbatim Lab 09 executed Colab data points (Norman et al., Science 2019 K562 CRISPRa Perturb-seq)
   const CASES: PertCase[] = [
     {
       id: 'KLF1', kind: 'single', cells: 1641, l2: 4.04,
@@ -211,7 +211,7 @@
     },
     {
       id: 'CBFA2T3+FEV', kind: 'combo', cells: 153, l2: 8.98,
-      blurb: 'Headline non-additive synergistic pair in Lab 05 (‖Δμ_obs‖₂ / ‖Δμ₁ + Δμ₂‖₂ = 1.69×). Co-activating CBFA2T3 and FEV triggers super-additive synergy on glycophorins (GYPA +0.95 vs +0.17 sum; GYPB +1.19 vs +0.30 sum) and PIM1 (+1.24 vs +0.52). Zero-parameter Additive Superposition reaches Top-50 trans-DEG Δr = 0.8879, while the 705K-param PyTorch Epistasis Net captures part of the erythroid synergy (Δr = 0.9404).',
+      blurb: 'Headline non-additive synergistic pair in Lab 09 (‖Δμ_obs‖₂ / ‖Δμ₁ + Δμ₂‖₂ = 1.69×). Co-activating CBFA2T3 and FEV triggers super-additive synergy on glycophorins (GYPA +0.95 vs +0.17 sum; GYPB +1.19 vs +0.30 sum) and PIM1 (+1.24 vs +0.52). Zero-parameter Additive Superposition reaches Top-50 trans-DEG Δr = 0.8879, while the 705K-param PyTorch Epistasis Net captures part of the erythroid synergy (Δr = 0.9404).',
       metrics: { ctrl: [0.9529, 0.0000, 0.0000], ridge: [0.9839, 0.8492, 0.8879], nn: [0.9881, 0.8976, 0.9404] },
       pts: [
         { g: 'SH3BGRL3', deg: true, cis: false, c: 0.974, o: 2.486, do: 1.512, dr: 1.550, dn: 1.374 },

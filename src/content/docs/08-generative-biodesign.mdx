@@ -1,0 +1,182 @@
+---
+title: "Generative Biodesign & Virtual Screening: RFdiffusion, ProteinMPNN & Funnels"
+description: "De novo protein binder design with RFdiffusion, BindCraft, ProteinMPNN, SolubleMPNN, and ESMFold scRMSD filtering, plus multi-stage small-molecule virtual screening."
+---
+
+import ColabBadge from '../../components/ColabBadge.astro';
+import BiodesignFunnelExplorer from '../../components/BiodesignFunnelExplorer.astro';
+
+<ColabBadge
+  notebook="lab08_inverse_folding_filter.ipynb"
+  title="Lab 08: ProteinMPNN & SolubleMPNN Inverse Folding + ESMFold Self-Consistency (scRMSD) Funnel"
+  gpu="Colab Pro L4 / A100 (T4 FAST_MODE)"
+  runtime="~2.5 min (L4)"
+  status="ready"
+/>
+
+Up to this point, every model we have studied worked in the **forward** direction: hand it an existing protein or drug molecule, and it predicts what shape it folds into or whether a mutation breaks it. Real therapeutic engineering flips the problem backward: given a disease protein on the surface of a cancer cell or virus, **invent a brand-new molecule that grabs onto it and shuts it down**—and narrow millions or billions of computer-generated ideas down to the 20 or 50 you can actually afford to test in a wet lab.
+
+Whether you are designing a brand-new mini-protein binder from scratch or searching through 10 billion purchasable drug chemicals, successful Bio × AI teams use the exact same systems pattern you see in large-scale search and recommender engines: **generate candidates cheaply, then filter them ruthlessly through progressively stricter, independent physical checks**.
+
+For custom protein binders, instead of guessing 1D amino acid letters blindly, we first generate a 3D backbone shape sculpted against the target surface, next solve for amino acid sequences that lock into that shape, and finally check with an independent folding model whether those sequences genuinely fold as intended without exposing greasy patches that clump together in water. For small-molecule pills, we cascade fast sub-millisecond retrieval into 3D co-folding and heavy physics simulations so our GPU budget goes purely to plausible winners.
+
+:::note[What This Unlocks in the Real World]
+Inverting structure prediction with RFdiffusion, SolubleMPNN, and multi-stage virtual screening turns molecular design from lucky discovery into programmable manufacturing:
+- **Heat-stable snakebite antivenoms & pandemic blockers:** Compiling compact, hyper-stable *de novo* miniproteins that neutralize lethal cobra and viper neurotoxins or viral spike proteins—cheap enough to ferment in bacteria and ship globally without cold-chain freezers.
+- **Animal-free dairy & functional food proteins:** Engineering soluble, heat-tolerant recombinant caseins, egg-white proteins, and clean-label emulsifiers that give precision-fermented cheese and plant-based foods real melt, stretch, and texture.
+- **PFAS ("forever chemical") & oil-spill remediation:** Sculpting custom all-atom binding pockets that selectively capture per- and polyfluoroalkyl substances (PFAS), toxic heavy metals, and petroleum aromatics out of contaminated water.
+:::
+
+---
+
+## 1. Decoupling 3D Geometry from Sequence: The 3-Stage *De Novo* Protein Binder Pipeline
+
+Why not prompt an autoregressive protein language model to emit a 1D amino acid string that binds an arbitrary cancer receptor? Two physical realities make direct 1D sequence generation brittle:
+1. **No Paired Evolutionary Signal:** Natural sequence databases contain zero examples of a synthetic miniprotein or antibody binding an arbitrary chosen surface patch (**epitope**) on a human target (as we saw for somatic antibody loops in [Chapter 3](/03-evolution-and-msas/)).
+2. **Extreme Sensitivity in Sequence Space:** Mutating 3 buried core residues can destroy a fold completely, whereas two sequences sharing only 35% identity can fold to the exact same sub-Ångström 3D geometry.
+
+High-hit-rate *de novo* protein binder design therefore splits the generative problem into three decoupled stages:
+
+$$
+\text{Target Epitope} \xrightarrow{\text{Stage 1: } P(X_{\text{bb}} \mid \text{hotspots})} \text{3D Backbone} \xrightarrow{\text{Stage 2: } P(s \mid X_{\text{bb}})} \text{Candidate Sequences} \xrightarrow{\text{Stage 3: Forward Fold + Biophysics}} \text{Wet-Lab Orders}
+$$
+
+### Stage 1 — Target Hotspot-Conditioned 3D Structure Generation
+
+Instead of searching $20^L$ discrete sequences blindly, Stage 1 generates 3D backbone coordinates directly against 3 to 6 user-selected hydrophobic or polar **hotspot residues** on the target surface:
+
+- **RFdiffusion (Rigid-Body $SE(3)$ Backbone Diffusion):** Parameterizes each residue $i$ as a 3D Special Euclidean rigid-body frame $T_i = (R_i, \vec{t}_i) \in SE(3)$ (rotation matrix + $C_\alpha$ translation vector). Starting from Gaussian coordinate noise and uniform 3D rotations in the special orthogonal group $SO(3)$ placed beside the target hotspots, a fine-tuned RoseTTAFold denoising network iteratively steps backward into a sterically clean $\alpha$-helical or $\beta$-sheet binder scaffold matching the target's surface shape.
+- **RFdiffusion All-Atom:** Extends backbone-only diffusion to explicit all-atom context, allowing the denoiser to sculpt protein pockets directly around small-molecule ligands, heme cofactors, nucleic acids, or catalytic metal ions rather than just polypeptide chains.
+- **BindCraft (Differentiable Folding Hallucination):** Replaces separate diffusion sampling with direct gradient backpropagation through frozen AlphaFold 2 multimer weights—optimizing continuous sequence logits end-to-end to maximize **interface predicted Template Modeling score (ipTM)**, minimize inter-chain **Predicted Aligned Error (PAE)**, and satisfy target hotspot contacts simultaneously before handing the resulting backbone to inverse folding for final sequence redesign.
+- **Antibody & Nanobody CDR-H3 Loop Generation:** Because single-domain camelid **nanobodies** ($V_{HH}$) and monoclonal antibodies bind targets via hypervariable **Complementarity-Determining Region (CDR)** loops—above all the structurally diverse **CDR-H3** loop—modern flow-matching and diffusion variants hold the conserved immunoglobulin framework fixed while jointly denoising CDR loop backbone geometry directly against the antigen epitope.
+
+### Stage 2 — Inverse Folding: P(sequence | backbone)
+
+A generated backbone is a hollow wire frame of $(N, C_\alpha, C, O)$ coordinates. **Inverse folding** assigns 20-letter amino acid identities that pack the interior core tightly while keeping the exterior water-soluble:
+
+- **ProteinMPNN:** An $SE(3)$-invariant **message-passing Graph Neural Network (GNN)** operating on a $k$-nearest-neighbor spatial graph ($k = 48$) whose edge features encode pairwise inter-atomic distances across $(N, C_\alpha, C, O, C_\beta)$. An autoregressive decoder samples amino acids in a random permutation order from softmax logits scaled by sampling temperature $T$:
+  $$
+  P_T(s_t = a \mid s_{<t}, X_{\text{bb}}) = \frac{\exp(\ell_{t,a} / T)}{\sum_{b=1}^{20} \exp(\ell_{t,b} / T)}
+  $$
+  Because ProteinMPNN conditions strictly on 3D local geometry rather than evolutionary homology, it runs in milliseconds per backbone and achieves > 5× higher wet-lab expression and crystallization success rates than classical Rosetta energy-function sequence design.
+- **LigandMPNN:** Augments ProteinMPNN's protein graph with explicit atomic nodes for non-protein context—small-molecule ligands, nucleotides, and metal ions—so side chains lining an active site preserve exact hydrogen-bond donors/acceptors and metal coordination geometry.
+- **SolubleMPNN:** Vanilla ProteinMPNN trains on the entire Protein Data Bank (PDB), including transmembrane proteins whose exteriors are coated in hydrophobic leucine, isoleucine, and valine residues that sit comfortably inside lipid bilayers. On *de novo* backbones, vanilla weights occasionally paint hydrophobic patches onto solvent-exposed surfaces—causing engineered proteins to crash out as insoluble **inclusion bodies** when expressed in *Escherichia coli* (*E. coli*). **SolubleMPNN** retrains the exact same architecture strictly on soluble (non-membrane) PDB chains, pushing exterior residues toward polar and charged side chains while preserving hydrophobic core packing.
+
+**The Sampling Temperature $T$ Tradeoff:**
+- **Low temperature ($T = 0.1\text{–}0.2$):** Sharpens the conditional distribution around geometrically optimal core packing—maximizing forward-folding self-consistency, but generating tightly clustered sequences with high within-batch identity (~70%–75%).
+- **Moderate temperature ($T = 0.5$):** Broadens exploration across distinct sequence neighborhoods (~45%–50% within-batch identity) while preserving sub-Ångström foldability on well-conditioned backbones.
+- **High temperature ($T \ge 1.0$):** Flattens logits toward high entropy—introducing buried polar mismatches, core steric clashes, and hydrophobic exterior patches that collapse structural fidelity.
+
+### Stage 3 — Orthogonal Forward-Folding Self-Consistency & Biophysical Developability
+
+**Golden rule of generative biodesign:** never select candidates using the generative model's own log-likelihood alone. Every inverse-folded sequence must be **forward-folded independently from 1D sequence alone**—zero structural templates and zero Multiple Sequence Alignments (MSAs)—using an orthogonal structure predictor (**ESMFold** at ~1–2 s/sequence for fast monomer screening, followed by **AlphaFold 2** or **Boltz-2** for target-bound complex verification):
+
+1. **Self-Consistency Backbone RMSD (scRMSD < 2.0 Å):** Compute the exact $SO(3)$ Kabsch-aligned $C_\alpha$ root-mean-square deviation between the intended Stage 1 backbone and the Stage 3 refolded structure. If the sequence does not autonomously refold within 2.0 Å of its blueprint, discard it immediately.
+2. **Local & Interface Confidence (pLDDT, ipTM, PAE, BSA):**
+   - Monomer **predicted Local Distance Difference Test (pLDDT)** > 80 (0–100 scale) ensures a rigid, well-ordered fold rather than an intrinsically disordered ensemble.
+   - For binder-target complexes, require **ipTM** > 0.75–0.80, inter-chain **PAE** < 5–7 Å across the interface block, and sufficient **Buried Surface Area (BSA)** (typically 1,000–2,000 Å² of complementary contact).
+3. **Solvent-Exposed Surface Hydropathy:** Compute per-residue **Solvent Accessible Surface Area (SASA)** via the Shrake-Rupley rolling-sphere algorithm on the refolded all-atom structure. A folded protein should exhibit a stark hydropathy inversion—strongly hydrophobic buried core (positive **Kyte-Doolittle (KD)** hydropathy score) wrapped in a polar solvent-exposed shell (negative KD score). Exposed hydrophobic patches drive sticky non-specific aggregation and zero soluble yield.
+4. **Buffer Charge Margin & Isoelectric Point ($pI$):** Proteins have minimal electrostatic repulsion—and precipitate out of solution most readily—when ambient buffer pH equals their **isoelectric point ($pI$, net charge = 0)**. Production filters require $|pI - 7.4| > 0.8\text{–}1.0$ so candidates remain cleanly soluble at physiological pH 7.4.
+5. **Chemical Sequence Liabilities & Immunogenicity:** Even a perfectly folded 0.7 Å design can fail downstream manufacturing or clinical dosing if it embeds chemically unstable or immunogenic motifs:
+   - **Unpaired Cysteines (`C`):** Free thiol groups oxidize in aerobic buffer to form covalent scrambled dimers and multimeric aggregates.
+   - **Deamidation (`NG`, soft `NS`) & Isomerization (`DG`):** Asparagine-Glycine (`NG`) sites spontaneously hydrolyze into isoaspartate/aspartate over weeks of storage, mutating surface electrostatics inside the vial.
+   - **Unintended N-Linked Glycosylation (`N[^P][ST]`):** When expressed in eukaryotic **Chinese Hamster Ovary (CHO)** mammalian cells (standard for therapeutic antibodies), any `N-X-S` or `N-X-T` motif (where `X` is not Proline) gets decorated with bulky sugar chains that sterically block binding.
+   - **Human T-Cell Immunogenicity:** For injected biologics, candidate peptides are additionally screened against human **Major Histocompatibility Complex class II (MHC-II)** presentation predictors (such as NetMHCIIpan) to avoid triggering anti-drug antibodies in patients.
+
+---
+
+## 2. Interactive Explorer: Biodesign Funnel & Virtual Screening Calculator
+
+Use **Tab 1** below to interactively slice the **32 real Lab 08 Colab GPU designs** (ProteinMPNN across $T \in \{0.1, 0.5, 1.0\}$ plus SolubleMPNN at $T = 0.1$ on the 92-residue *de novo* Top7 backbone)—drag the scRMSD, pLDDT, and exposed hydropathy sliders or toggle hard liability gates to watch funnel yield and DNA synthesis spend update live. Then switch to **Tab 2** to explore the compute economics of ultra-large small-molecule virtual screening across $10^{10}$ Enamine REAL compounds:
+
+<BiodesignFunnelExplorer />
+
+---
+
+## 3. Systems Bridge: Small-Molecule Virtual Screening as Multi-Stage Retrieval & Pareto Ranking
+
+If you have designed web-scale two-tower recommender systems serving 100M+ items under tight latency and compute budgets, ultra-large small-molecule virtual screening across **Enamine REAL ($10^{10}+$ make-on-demand synthesizable compounds)** maps directly onto a **four-stage, cost-asymmetric retrieval and Pareto re-ranking funnel**.
+
+Running an accurate all-atom co-folding model like Boltz-2 (~3 GPU-seconds per ligand) directly across $10^{10}$ compounds would burn roughly **951 GPU-years** (**~\$12.5 million** in cloud compute at \$1.50/GPU-hr). Instead, modern hit-discovery systems cascade four progressively heavier physical models, shrinking the pool by $10^2\text{–}10^4\times$ at every handoff:
+
+| Funnel Stage | Candidate Pool | Unit Compute Cost | Models, Algorithms & Physical Gates |
+| :--- | :--- | :--- | :--- |
+| **0. Chemical Hygiene & PAINS Gate** | $10^{10} \rightarrow 10^9$ | ~1 µs / mol (CPU) | Strip **Pan-Assay Interference Compounds (PAINS)**—reactive Michael acceptors, redox cyclers, metal chelators, and colloidal aggregators that covalently or physically trick wet-lab assays—plus Lipinski/Veber oral permeability bounds and synthetic feasibility rules. |
+| **1. Fast Candidate Retrieval** | $10^9 \rightarrow 10^5\text{–}10^6$ | ~10–100 µs / mol | Combinatorial **synthon tree search** (docking building-block fragments before enumerating full reactions), 2D **Extended-Connectivity Fingerprint (ECFP4)** similarity, or **two-tower 3D pocket × ligand contrastive embeddings** queried via Approximate Nearest Neighbor (ANN) inner-product search. |
+| **2. All-Atom Co-Folding & Docking** | $10^5 \rightarrow 10^3$ | ~1–15 GPU-sec / mol | **Boltz-2** all-atom co-folding + joint binding affinity / binder probability head + mandatory **PoseBusters** physical geometry checks (chiral stereochemistry, aromatic ring planarity, zero steric clashes, bounded internal ligand strain energy). |
+| **3. Alchemical Physics & ADMET Pareto** | $10^3 \rightarrow 50\text{–}100$ | ~1–4 GPU-hr / mol | Explicit-solvent **Molecular Dynamics (MD)** pocket stability + **Free Energy Perturbation (FEP)** alchemical relative binding free energy ($\Delta\Delta G$) across congeneric analogs + multi-objective **Absorption, Distribution, Metabolism, Excretion, Toxicity (ADMET)** Pareto selection (aqueous solubility, liver **Cytochrome P450 / CYP450** clearance, cardiac **human Ether-à-go-go-Related Gene / hERG** channel safety) before wet-lab synthesis and **Surface Plasmon Resonance (SPR)** / **Biolayer Interferometry (BLI)** testing. |
+
+Notice the compute ratio in **Tab 2** of the explorer above: running the exact same $10^{10} \rightarrow 50$ search through a 4-stage cascade consumes **~2,100 GPU-hours** (~33 wall-clock hours on a 64-GPU cluster, **~\$3,150** of cloud compute)—nearly a **4,000× speedup** (**3,968×**) over brute-force co-folding!
+
+:::caution[Where the Digital Recommender Analogy Breaks Down]
+Recommender intuition explains retrieval-to-ranking compute allocation cleanly, but breaks down sharply at three biological realities:
+1. **Zero Real-Time Click Feedback (3-Week Batch Latency):** Web recommenders observe millions of clicks per minute and update online bandits continuously. In chemistry, synthesizing 50–100 molecules and measuring SPR/BLI binding curves takes **2 to 4 weeks** and \$5,000–\$30,000 per round—making every false-positive recall leak wildly expensive.
+2. **Non-Smooth Activity & Toxicity Cliffs:** Collaborative filtering thrives on smooth item neighborhoods. In medicinal chemistry, adding a single methyl group or fluorine atom can shift binding affinity (dissociation constant $K_d$) by $100\times$ ($\sim 2.8\text{ kcal/mol}$) via a steric clash or water displacement, or suddenly plug the cardiac hERG ion channel.
+3. **Hard Physical Vetoes, Not Additive Scalar Scores:** Ranking pipelines routinely combine clicks, watch-time, and diversity in a weighted linear sum. In therapeutics, a picomolar binder that precipitates in blood buffer or triggers fatal cardiac arrhythmia has **zero** utility—downstream developability and safety filters act as multiplicative hard gates, never soft tie-breakers.
+:::
+
+---
+
+## 4. Hands-On Code & Colab Lab 08 Results
+
+In `notebooks/lab08_inverse_folding_filter.ipynb`, we execute a complete, self-contained inverse-folding and self-consistency verification funnel on a live Google Colab **L4** GPU (23.7 GB VRAM, PyTorch 2.14, Transformers 5.24).
+
+Our target blueprint is **Top7 (PDB `1QYS`, Chain A, 92 residues)**—the landmark first *de novo* globular $\alpha/\beta$ protein fold not found in nature. During PDB sanitization, we explicitly normalize X-ray multi-wavelength anomalous diffraction phasing **selenomethionine (`MSE`, residue 37)** back to canonical **Methionine (`MET`)**, yielding 92 contiguous residues with max peptide-bond $C\text{–}N$ distance 1.34 Å and zero chain breaks.
+
+We then sample **32 total designs** using official open-weight **ProteinMPNN** (`v_48_020.pt`, 8 sequences each at $T \in \{0.1, 0.5, 1.0\}$) plus **SolubleMPNN** (`soluble_model_weights/v_48_020.pt`, 8 sequences at $T = 0.1$), and independently forward-fold every sequence (plus native Top7 as a positive control) with `facebook/esmfold_v1` in **57.6 seconds total** (**1.74 s/sequence**, **8.58 GB peak VRAM**).
+
+### Exact SO(3) Kabsch SVD Alignment (scRMSD)
+
+Rather than delegating structural alignment to an opaque binary, Lab 08 implements exact closed-form Kabsch **Singular Value Decomposition (SVD)** rigid-body superposition in NumPy—explicitly enforcing $\det(R) = +1$ so mirror reflections ($O(3) \setminus SO(3)$) are never falsely rewarded:
+
+```python
+import numpy as np
+
+def kabsch_align_and_rmsd(P: np.ndarray, Q: np.ndarray):
+    """Exact SO(3) Kabsch rigid-body alignment mapping mobile CA coords P onto target Q."""
+    p_mean, q_mean = P.mean(axis=0), Q.mean(axis=0)
+    P_c, Q_c = P - p_mean, Q - q_mean
+    U, _, Vt = np.linalg.svd(P_c.T @ Q_c)
+    d = np.linalg.det(Vt.T @ U.T)
+    D = np.diag([1.0, 1.0, -1.0 if d < 0.0 else 1.0])  # Prevent improper mirror reflection
+    R = U @ D @ Vt
+    P_aligned = P_c @ R + q_mean
+    rmsd = float(np.sqrt(np.mean(np.sum((P_aligned - Q) ** 2, axis=1))))
+    return rmsd, R, p_mean, q_mean, P_aligned
+```
+
+### Verified Colab L4 Multi-Stage Funnel Benchmark (PDB `1QYS` Top7)
+
+Applying our sequential funnel—scRMSD < 2.0 Å, pLDDT > 80, exposed surface Kyte-Doolittle hydropathy < −0.50, buffer charge margin $|pI - 7.4| > 0.80$, and zero hard chemical liabilities (`C`, `NG`, `N[^P][ST]`)—produces four crystal-clear engineering observations:
+
+| Inverse Folding Group ($n = 8$ each) | Mean Native Recovery | Within-Group Pairwise ID | Mean scRMSD (Å) | Mean pLDDT | Exposed Surface KD | Hydr. Surface (%) | scRMSD < 2 Å & pLDDT > 80 | Full Funnel Pass |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| *Native Top7 Control (`1QYS`)* | *100.0%* | *—* | *0.73* | *86.5* | *−2.07* | *—* | *1/1* | *0/1 (2 liab)* |
+| **ProteinMPNN ($T = 0.1$)** | 44.8% | 74.9% | **0.77** | **93.9** | −2.33 | 12.1% | 8/8 | 4/8 (**50%**) |
+| **ProteinMPNN ($T = 0.5$)** | 39.0% | 47.1% | 0.78 | 92.8 | −2.07 | 14.6% | 8/8 | 4/8 (**50%**) |
+| **ProteinMPNN ($T = 1.0$)** | 27.4% | 21.9% | 3.64 | 64.4 | −1.52 | 22.6% | 1/8 | 0/8 (**0%**) |
+| **SolubleMPNN ($T = 0.1$)** | 43.5% | 73.3% | 0.80 | 92.4 | **−2.40** | **11.9%** | 8/8 | **6/8 (75%)** |
+
+Four concrete lessons stand out immediately from the live Colab run:
+
+1. **Novel Sequences Beat the Native Scaffold in Folding Confidence:** Native Top7 exhibits a clean physical hydropathy inversion (buried core KD +2.15 vs. exposed shell KD −2.07) and refolds to 0.73 Å scRMSD with 86.5 pLDDT—yet carries 2 hard sequence liabilities (`NG` + `N-X-S/T`). At $T = 0.1$, vanilla ProteinMPNN averages only **44.8% sequence identity** to native Top7 while achieving **0.77 Å mean scRMSD** and **93.9 mean pLDDT** (+7.4 points higher than native Top7!). The top survivor `mpnn_T01_05` hits **0.70 Å scRMSD** and **94.1 pLDDT** at just 42.4% native identity with zero hard liabilities.
+2. **Temperature Controls the Diversity–Foldability Cliff:** Stepping from $T = 0.1$ to $T = 0.5$ drops within-batch pairwise sequence identity from **74.9% down to 47.1%** (unlocking far broader sequence diversity for patentability and expression screening) while retaining 8/8 structural foldability (0.78 Å mean scRMSD, 50% full funnel pass). Pushing to $T = 1.0$, however, destroys folding stability: mean scRMSD spikes to **3.64 Å** (worst failures `mpnn_T10_01` and `mpnn_T10_05` collapse to **10.44 Å** and **9.73 Å**), mean pLDDT plunges to **64.4**, and hydrophobic surface residue share nearly doubles to **22.6%**—yielding **0/8** survivors.
+3. **Structure Verification Alone Still Leaks Unmanufacturable Designs:** Inspect candidate `mpnn_T10_06` in the interactive widget above (click **Liability Trap**). It is the *only* $T = 1.0$ sequence that clears both ESMFold geometric gates (**1.14 Å scRMSD**, **86.6 pLDDT**)—yet our downstream biophysical audit exposes **26.4% hydrophobic surface residues** (exposed KD −1.37) and an **unpaired free cysteine (`C`)** ready to cross-link and aggregate in buffer. Even at $T = 0.1$, half of vanilla ProteinMPNN's 0.7 Å folds fail `NG` deamidation or `N-X-S/T` glycosylation checks.
+4. **SolubleMPNN Raises End-to-End Funnel Yield to 75% (6/8):** Switching strictly to `soluble_model_weights/v_48_020.pt` at $T = 0.1$ achieves the most polar solvent-exposed shell (**−2.40 mean exposed KD**, **11.9% hydrophobic surface**, dropping as low as **9.1%** on `sol_T01_05`), eliminates unintended glycosylation motifs across all 8 designs (0/8), and lifts end-to-end funnel survival from 50% to **75% (6/8)** at identical sub-Ångström backbone accuracy (0.80 Å mean scRMSD).
+
+<ColabBadge
+  notebook="lab08_inverse_folding_filter.ipynb"
+  title="Run Lab 08 on Google Colab: ProteinMPNN vs. SolubleMPNN, ESMFold scRMSD & 3D py3Dmol Overlay"
+  gpu="Colab Pro L4 / A100 (T4 FAST_MODE)"
+  runtime="~2.5 min (L4)"
+  status="ready"
+/>
+
+### Key Takeaways for ML Engineers
+
+1. **Decouple geometry, sequence, and verification:** Target-conditioned $SE(3)$ backbone generation (RFdiffusion / BindCraft) followed by message-passing inverse folding (ProteinMPNN / LigandMPNN / SolubleMPNN) and orthogonal forward-folding verification (ESMFold / AlphaFold 2 / Boltz-2) turns an intractable sequence search into a high-yield engineering pipeline.
+2. **Tune sampling temperature and surface priors deliberately:** Sample at $T \in [0.1, 0.5]$ to balance foldability against within-batch sequence diversity, and default to **SolubleMPNN** whenever designing water-soluble binders to suppress inclusion-body aggregation.
+3. **Never ship sequences gated on scRMSD and pLDDT alone:** Always layer SASA surface hydropathy, buffer $|pI - 7.4|$ margins, and hard chemical liability gates (`C`, `NG`, `N[^P][ST]`) before spending wet-lab synthesis budget.
+4. **Treat ultra-large virtual screening as a cost-asymmetric retrieval funnel:** Cascade PAINS hygiene, two-tower/synthon retrieval, Boltz-2 + PoseBusters geometric ranking, and MD + FEP alchemical re-ranking to compress $10^{10}$ make-on-demand molecules into 50 wet-lab orders within thousands—not tens of millions—of dollars of compute.
+
+So far in **Part III**, we have modeled individual molecules and binary binding complexes. In **[Chapter 9: Single-Cell Foundation Models, Perturb-seq & Why Linear Baselines Win](/09-virtual-cells/)**, we zoom out from single proteins to entire living cells—and audit why linear baselines repeatedly challenge hundred-million-parameter "Virtual Cell" Transformers on Perturb-seq benchmarks.
