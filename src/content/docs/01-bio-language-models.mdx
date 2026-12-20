@@ -20,6 +20,14 @@ Out of the box, pure unsupervised token log-likelihood ratios hit **Spearman $\r
 
 Point the same sequence-modeling playbook at whole human DNA genomes and a second set of assumptions shatters: context explodes from ~300 tokens to millions of base pairs, subword tokenizers like **Byte-Pair Encoding (BPE)** corrupt single-base variant scores, and unsupervised perplexity loses to supervised experimental-track predictors on non-coding regulatory DNA. Understanding *why* sequence pre-training compiles 3D physics—and *exactly where* 1D tokens hit a wall—is the foundation of modern Bio × AI engineering.
 
+:::note[What This Unlocks in the Real World]
+Zero-shot sequence scoring compresses months of blind wet-lab mutation screening into seconds on a single GPU:
+
+- **Plastic-eating & oil-spill cleanup enzymes:** Zero-shot scoring (ESM-2, ProGen2) identifies 3–5 surgical point mutations that turn sluggish natural PETase (polyethylene terephthalate hydrolase) or marine alkane-degrading enzymes into heat-stable catalysts digesting polyester bottles or crude oil slicks in hours instead of decades.
+- **Cosmetics & skin-longevity actives:** Predicting stabilizing mutations in recombinant collagen, elastin-protecting enzymes, and peptide skincare actives keeps formulations potent on a warm bathroom shelf without degrading.
+- **Rare-disease diagnosis & climate-hardy crops:** Genomic models (Evo 2, AlphaGenome) flag which single-letter non-coding DNA variant causes a child's undiagnosed epilepsy—or which regulatory tweak helps wheat and rice survive drought and heatwaves.
+:::
+
 ---
 
 ## 1. Why a Vanilla BERT on Protein Strings Recovers 3D Physics

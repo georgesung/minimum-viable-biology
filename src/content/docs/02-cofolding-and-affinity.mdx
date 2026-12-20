@@ -24,6 +24,14 @@ If you stop at the 3D overlay, molecular docking looks completely solved. Inspec
 
 Below, we examine how geometric structure prediction evolved from **AlphaFold 2**'s $O(L^3)$ triangle attention to non-equivariant all-atom diffusion in **AlphaFold 3**, **Chai-1**, and open-weight **Boltz-2**, then run a live programmatic audit on confidence tensors, joint affinity heads, and **PoseBusters** stereochemistry.
 
+:::note[What This Unlocks in the Real World]
+Jointly predicting 3D protein-ligand complexes in seconds lets lean teams engineer selective small molecules across medicine, food, and agriculture:
+
+- **Targeted cancer pills:** Co-folding candidate molecules with AlphaFold 3 or Boltz-2 directly into mutant tumor pockets—like bromodomain protein BRD4 with (+)-JQ1 in this lab—guides oral drugs that shut down oncogenic signaling while sparing healthy organs.
+- **Next-generation flavors & zero-calorie sweeteners:** Co-folding molecules into human T1R2/T1R3 sweet and umami taste receptors—or blocking bitter receptors—unlocks natural-tasting zero-calorie sweeteners and richer plant-based broths without metallic aftertastes.
+- **Bee-safe crop protection:** Screening target selectivity across species enables antifungals and herbicides that bind tightly to a blight-fungus enzyme while maintaining near-zero affinity for pollinators, fish, or humans.
+:::
+
 ---
 
 ## 1. From 1D Attention to 3D Geometry: Evoformer & O(L³) Triangle Updates
