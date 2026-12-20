@@ -6,6 +6,7 @@ description: "Protein folding physics for ML engineers: thermal collisions at 31
 import ColabBadge from '../../components/ColabBadge.astro';
 import MoleculeViewer from '../../components/MoleculeViewer.astro';
 import PeptideChargeExplorer from '../../components/PeptideChargeExplorer.astro';
+import Term from '../../components/Term.astro';
 
 <ColabBadge
   notebook="lab01_peptide_physics.ipynb"
@@ -17,112 +18,125 @@ import PeptideChargeExplorer from '../../components/PeptideChargeExplorer.astro'
 
 If you come from hardware design or software engineering, it is tempting to picture molecules inside a cell—proteins, antibodies, drug compounds—as tiny, rigid LEGO bricks clicking deterministically into place in empty space.
 
-In reality, everything inside a cell happens underwater at body temperature (37 °C), where surrounding water molecules slam into every protein trillions of times per second. A protein is a flexible chain of amino acids that only holds its 3D working shape—and only sticks to a drug or disease target—if the physical forces holding it together beat that nonstop thermal shaking.
+In reality, everything inside a cell happens underwater at body temperature (37 °C / 310 K), where surrounding water molecules slam into every protein trillions of times per second. A protein is a flexible chain of <Term id="amino-acid">amino acids</Term> that only holds its 3D working shape—and only sticks to a drug or disease target—if the physical forces holding it together beat that nonstop thermal shaking.
 
-This chapter builds the physical intuition behind every 3D structure and binding model in the rest of the book: why **oily parts hiding from water** do most of the work of folding a protein, how **acidity (pH)** flips electrical charges on a protein's surface like a physical switch as it moves into different parts of a cell, and why most natural proteins sit on a razor-thin stability margin where a single bad mutation can make them unfold or clump into useless sludge.
+This chapter builds the physical intuition behind every 3D structure and binding model in the rest of the book: why **oily parts hiding from water** do most of the work of folding a protein, how **acidity (<Term id="ph">pH</Term>)** flips electrical charges on a protein's surface like a physical switch as it moves into different parts of a cell, and why most natural proteins sit on a razor-thin stability margin where a single bad mutation can make them unfold or clump into useless sludge.
 
 :::note[What This Unlocks in the Real World]
-Water-driven folding and protonation physics powers targeted medicines, everyday formulations, and environmental biotech:
+Water-driven folding and charge-switching physics powers targeted medicines, everyday formulations, and environmental biotech:
 
-- **Tumor-smart cancer drugs that spare healthy organs:** Engineering **Histidine $pK_a$ switches** (protonation threshold $pK_a \approx 6.0$: neutral in pH 7.4 blood, positively charged in pH 6.0 acidic tumors and endosomes) drives conditionally active oncology antibodies and long-acting cholesterol or autoimmune drugs that recycle for months.
-- **Better-tasting food and smoother cosmetics:** Hydrophobic packing and zero-charge isoelectric point ($pI$) repulsion explain why plant-based milk curdles in hot coffee, why peptide skincare serums glide smoothly instead of clumping, and how food enzymes survive industrial heating.
-- **Biodegradable oil-spill cleanup:** Amphiphilic peptides (oily on one face, water-loving on the other—this chapter's Kyte-Doolittle physics) act as natural biosurfactants, dispersing crude oil slicks into microscopic droplets ocean microbes can digest.
+- **Tumor-smart cancer drugs that spare healthy organs:** Engineering **Histidine <Term id="pka">pKa</Term> switches** (charge-flip threshold $pK_a \approx 6.0$: electrically neutral in pH 7.4 blood, positively charged in pH 6.0 acidic tumors and cellular intake bubbles called endosomes) drives conditionally active oncology antibodies and long-acting cholesterol or autoimmune drugs that recycle for months.
+- **Better-tasting food and smoother cosmetics:** Oily core packing and zero-charge <Term id="isoelectric-point">isoelectric point</Term> ($pI$) repulsion explain why plant-based milk curdles in hot coffee, why peptide skincare serums glide smoothly instead of clumping, and how food enzymes survive industrial heating.
+- **Biodegradable oil-spill cleanup:** Two-faced (amphiphilic) peptides—oily on one side, water-loving on the other, governed by this chapter's Kyte-Doolittle physics—act as natural biosurfactants, dispersing crude oil slicks into microscopic droplets ocean microbes can digest.
 :::
 
 ---
 
 ## 1. Digital Silicon vs. Thermal Wetware
 
-In complementary metal-oxide-semiconductor (CMOS) chip design, a 0.75 V supply rail provides an electrostatic energy barrier orders of magnitude above ambient thermal noise ($k_B T / q \approx 26\text{ mV}$), allowing register-transfer-level (Verilog) abstractions to ignore thermal fluctuations completely.
+In CMOS chip design, a 0.75 V supply rail creates an energy barrier dozens of times larger than room-temperature thermal noise ($k_B T / q \approx 26\text{ mV}$), letting digital logic (Verilog) treat 0 and 1 as deterministic states and ignore thermal jitter completely.
 
-Biomolecules enjoy no such margin:
+Molecules in water enjoy no such margin:
 
-- **Thermal energy quantum at 310 K:** $RT \approx 0.616\text{ kcal/mol}$ ($2.58\text{ kJ/mol}$).
-- **Conformational distributions are Boltzmann ensembles:** A molecule does not occupy a single static coordinate tensor $x^*$; it samples microstates $x_i$ with probability proportional to the Boltzmann weight:
+- **Thermal collision energy at body temperature (310 K):** $RT \approx 0.616\text{ kcal/mol}$ ($2.58\text{ kJ/mol}$). Every non-covalent contact holding a folded protein together is worth only 1 to 5 times this thermal jolt.
+- **3D shapes are probability distributions (Boltzmann ensembles):** A molecule in water never sits frozen at a single static coordinate tensor $x^*$. Instead, it continuously jiggles across 3D arrangements (conformational microstates $x_i$), visiting each state with probability set by its free energy $G(x_i)$:
 
 $$
 p(x_i) = \frac{1}{Z} \exp\!\left(-\frac{G(x_i)}{RT}\right), \qquad \frac{p(x_1)}{p(x_2)} = \exp\!\left(-\frac{\Delta G}{RT}\right)
 $$
 
-where $Z = \sum_j \exp(-G(x_j) / RT)$ is the thermodynamic **partition function** normalizing probabilities across all conformational microstates. When a protein's folded state sits $\Delta G_{\text{fold}} = -7\text{ kcal/mol}$ below its unfolded ensemble ($\approx 11.4 \, RT$), it spends 99.999% of its time folded—yet transiently breathes and flickers into partially unfolded states multiple times per minute.
+where $Z = \sum_j \exp(-G(x_j) / RT)$ is the thermodynamic **partition function** (identical in form to a softmax normalizer with temperature $RT$) summing probabilities across all 3D microstates. When a protein's working folded state sits $\Delta G_{\text{fold}} = -7\text{ kcal/mol}$ below its unfolded state ($\approx 11.4 \, RT$), it spends 99.999% of its time folded—yet still breathes and briefly flickers into partially unfolded shapes multiple times per minute.
 
 ---
 
 ## 2. Covalent Graph Topology vs. Non-Covalent Geometry
 
-Classical biomolecular force fields (such as AMBER and CHARMM) and geometric deep learning models partition atomic interactions into two strictly separated energy regimes:
+Classical molecular physics simulators (force fields such as AMBER and CHARMM) and 3D geometric deep learning models split atomic interactions into two strictly separated energy regimes—permanent **wired bonds** vs. soft **3D contact forces**:
 
 | Interaction Class | Typical Strength (in Water, 310 K) | Distance Scaling & Geometry | Role in Bio × AI Representations |
 | :--- | :--- | :--- | :--- |
-| **Covalent Bonds** (C–C, C–N, C=O, disulfide S–S) | **60–100 kcal/mol** (single bonds; disulfide ~60, C=O double bond ~175 kcal/mol) | Fixed bond lengths (~1.0–1.8 Å; S–S ~2.05 Å) and bond angles | Defines the **static 2D molecular graph topology** ($G = (V, E)$). Only broken by chemical reactions, proteases, or active-site catalysis. |
-| **Steric Repulsion** (Pauli exclusion) | Steep wall (**+10 to +100+ kcal/mol** upon overlap) | $\propto r^{-12}$ (Lennard-Jones repulsive core) | Hard geometric constraint: non-bonded heavy atoms cannot overlap closer than the sum of their van der Waals radii (~3.0–3.5 Å). |
-| **Electrostatics / Salt Bridges** ($\text{Lys}^+ \cdots \text{Asp}^-$) | **0.5–4.0 kcal/mol net** (solvent-exposed); raw Coulombic energy exceeds **10 kcal/mol** in a buried core, though desolvation largely offsets it | Coulomb $\propto \frac{q_1 q_2}{\varepsilon r}$ | Bulk water has a massive dielectric constant ($\varepsilon \approx 74\text{--}78$), screening long-range charges; inside a dry protein core ($\varepsilon \approx 2\text{--}4$), burying an unpaired charge is catastrophically destabilizing! |
-| **Hydrogen Bonds** ($\text{N-H} \cdots \text{O=C}$) | **~0.5–2.5 kcal/mol net** | Directional ($2.7\text{--}3.2\,\text{\AA}$ donor-acceptor, near-linear angle) | Every unfolded amide group already hydrogen-bonds to water! Folding **must satisfy** buried polar donors/acceptors via internal $\alpha$-helix or $\beta$-sheet hydrogen bonds, or pay a steep desolvation penalty. |
-| **Van der Waals Dispersion** | **~0.1–0.3 kcal/mol per atom pair** | $\propto -r^{-6}$ at tight contact | Individually tiny, but across **hundreds of shape-complementary interface atoms**, snug packing yields 10–20 kcal/mol of binding stabilization. |
+| **<Term id="covalent-bond">Covalent Bonds</Term>** (C–C, C–N, C=O, disulfide S–S) | **60–100 kcal/mol** (single bonds; disulfide ~60, C=O double bond ~175 kcal/mol) | Fixed bond lengths (~1.0–1.8 Å; S–S ~2.05 Å) and bond angles | Defines the **static 2D molecular graph** ($G = (V, E)$). Never broken by thermal shaking—only by chemical reactions or specialized cutting enzymes (proteases). |
+| **Steric Repulsion** (electron-cloud overlap / Pauli exclusion) | Steep wall (**+10 to +100+ kcal/mol** upon overlap) | $\propto r^{-12}$ (Lennard-Jones repulsive core) | Hard 3D collision rule: non-bonded heavy atoms cannot be pushed closer than the sum of their van der Waals radii (~3.0–3.5 Å; severe <Term id="steric-clash">steric clash</Term> below ~2.2 Å). |
+| **Electrostatics / Salt Bridges** ($\text{Lys}^+ \cdots \text{Asp}^-$) | **0.5–4.0 kcal/mol net** on the watery surface; raw Coulombic energy exceeds **10 kcal/mol** deep inside, though stripping off water offsets most of it | Coulomb $\propto \frac{q_1 q_2}{\varepsilon r}$ | Bulk water has a huge dielectric constant ($\varepsilon \approx 74\text{--}78$) that dampens long-range electric fields; inside a dry, oily protein core ($\varepsilon \approx 2\text{--}4$), burying an unpaired positive or negative charge is catastrophically destabilizing! |
+| **<Term id="hydrogen-bond">Hydrogen Bonds</Term>** ($\text{N-H} \cdots \text{O=C}$) | **~0.5–2.5 kcal/mol net** | Directional ($2.7\text{--}3.2\,\text{\AA}$ donor-acceptor, near-linear angle) | Every nitrogen and oxygen along an unfolded <Term id="backbone">backbone</Term> already hydrogen-bonds happily to water! Folding **must** pair up buried nitrogens and oxygens internally—via <Term id="alpha-helix">alpha-helix</Term> coils or beta-sheet ribbons—or pay a steep penalty for losing water partners. |
+| **Van der Waals Dispersion** | **~0.1–0.3 kcal/mol per atom pair** | $\propto -r^{-6}$ at tight contact | Individually tiny, but across **hundreds of jigsaw-matched interface atoms**, snug 3D packing adds up to 10–20 kcal/mol of binding stabilization. |
 
 :::caution[The Unsatisfied Buried Polar Trap in Protein Design]
-Beginners often think adding extra hydrogen bonds to a designed binder interface guarantees tighter binding. In water, binding is an **exchange reaction**:
+Beginners often assume that adding extra hydrogen-bonding atoms to a designed binder interface guarantees tighter binding. In water, binding is always a **swap**, not an addition in vacuum:
 $$\text{Protein}\cdots\text{H}_2\text{O} + \text{Ligand}\cdots\text{H}_2\text{O} \rightleftharpoons \text{Protein}\cdots\text{Ligand} + 2\,\text{H}_2\text{O}$$
-If your designed protein buries a polar nitrogen or oxygen atom against a target surface **without** aligning a geometric hydrogen-bond partner, you strip away its favorable water hydrogen bond and get nothing back—incurring a **+3 to +5 kcal/mol penalty** (~500× worse $K_d$!) per unsatisfied buried polar group.
+If your designed protein presses a water-loving (<Term id="polar">polar</Term>) nitrogen or oxygen atom against a target surface **without** lining up a geometric hydrogen-bond partner across the interface, you strip away its existing bond to water and get nothing back—incurring a **+3 to +5 kcal/mol penalty** (~500× worse binding tightness $K_d$!) per unsatisfied buried polar group.
 :::
 
 ---
 
 ## 3. The Hydrophobic Effect: Entropy Drives Protein Folding
 
-If hydrogen bonds barely break even against bulk water, **what force actually drives a 1D chain of amino acids to collapse into a compact 3D fold?**
+If internal hydrogen bonds barely break even against surrounding water, **what force actually drives a floppy 1D chain of amino acids to collapse into a compact 3D fold?**
 
-The primary driver is the **hydrophobic effect**, and it is governed by the **entropy of liquid water**, not attraction between non-polar carbon chains:
+Picture shaking olive oil and water in a jar. Oil droplets do not merge because oil molecules strongly attract one another—they get **pushed** together because water molecules maximize their own freedom (entropy) when they do not have to wrap around oil:
 
-1. Liquid water forms a fluctuating, high-entropy 3D network of hydrogen bonds (~3.5 hydrogen bonds per water molecule at 310 K).
-2. Inserting a non-polar side chain—such as **Leucine (L)**, **Isoleucine (I)**, **Valine (V)**, or **Phenylalanine (F)**—disrupts water hydrogen bonding without offering polar partners. Surrounding water molecules must arrange into rigid, ice-like **clathrate cages** around the non-polar surface, causing a steep drop in water rotational/translational entropy ($\Delta S_{\text{water}} < 0$, so $-T\Delta S > 0$).
-3. When hydrophobic side chains cluster together into a water-excluded **interior core**, those caged water molecules are liberated back into bulk liquid ($\Delta S_{\text{water}} \gg 0$), paying for the conformational entropy lost by pinning the polypeptide chain into a single fold!
+1. Liquid water forms a restless, high-entropy 3D network where molecules constantly swap hydrogen-bond partners (~3.5 hydrogen bonds per water molecule at 310 K).
+2. Inserting an oily, non-polar <Term id="side-chain">side chain</Term>—such as **Leucine (L)**, **Isoleucine (I)**, **Valine (V)**, or **Phenylalanine (F)**—interrupts water's hydrogen-bond network without offering any water-loving partners. Surrounding water molecules must lock into **rigid, ice-like water shells** around that oily surface, causing a steep drop in water's rotational and translational freedom ($\Delta S_{\text{water}} < 0$, which raises free energy by $-T\Delta S > 0$).
+3. When oily side chains cluster together into a dry **interior core**, those trapped water molecules are freed back into bulk liquid ($\Delta S_{\text{water}} \gg 0$), more than paying for the chain-flexibility entropy lost by pinning the protein into a single 3D fold!
 
-Inspect this directly in the real 1.8 Å X-ray crystal structure of **human Ubiquitin** (76 residues) below. Rotate the 3D molecule in **Hydrophobic Core** mode: notice how the amber non-polar side chains pack tightly into the dry center while cyan polar and charged residues face outward toward water.
+Biophysicists call this water-entropy squeeze the **<Term id="hydrophobic">hydrophobic</Term> effect**.
+
+Inspect it directly in the real 1.8 Å X-ray crystal structure of **human Ubiquitin** (76 residues) below. Rotate the 3D molecule in **Hydrophobic Core** mode: notice how the amber oily (non-polar) side chains pack tightly into the dry center while cyan water-loving (polar and charged) residues face outward toward water.
 
 <MoleculeViewer />
 
 ### Engineering Consequence: Solubility vs. Aggregation
 
-Because hydrophobic collapse is indiscriminate, **exposing a large patch of hydrophobic residues on the *exterior* surface** of a designed protein creates an existential wet-lab failure mode: multiple copies of your protein stick their exposed hydrophobic patches together to hide them from water, precipitating out of solution as **insoluble aggregates or bacterial inclusion bodies**. This is why modern design pipelines pair structure-conditioned sequence models (like SolubleMPNN) with explicit surface-hydropathy filters—and why unregularized reinforcement learning rewards regularly fail in the wet lab (explored in [Chapter 8](/08-generative-biodesign/) and [Chapter 10](/10-rlvr-and-bio-agents/)).
+Because water squeezes exposed oily surfaces together indiscriminately, **leaving a large oily patch on the *exterior* surface** of an AI-designed protein creates a classic wet-lab failure mode: multiple copies of your protein glue their exposed oily patches together to hide them from water, crashing out of solution as **useless solid clumps inside cells**—a failure mode known as **<Term id="aggregation">aggregation</Term>**. This is why modern design pipelines pair 3D-to-sequence models (like SolubleMPNN) with explicit surface-oiliness filters—and why unregularized reinforcement learning rewards regularly fail in the wet lab (explored in [Chapter 8](/08-generative-biodesign/) and [Chapter 10](/10-rlvr-and-bio-agents/)).
 
 ---
 
 ## 4. pH, pKa, and Protonation Switches
 
-A protein's atomic graph is not even charge-invariant across compartments of the same body. Ambient proton concentration is measured on a logarithmic scale:
+A protein's atomic graph does not even keep constant electrical charges across different rooms of the same cell. How acidic the surrounding water is—how crowded it is with free protons ($\text{H}^+$)—is measured on a logarithmic scale:
 
 $$
 \text{pH} = -\log_{10}[\text{H}^+]
 $$
 
-Seven of the 20 standard amino acids—plus the protein's N-terminal amine ($\text{-NH}_3^+$) and C-terminal carboxylate ($\text{-COO}^-$)—carry ionizable groups characterized by $pK_a = -\log_{10} K_a$ (the negative base-10 log of the acid dissociation constant $K_a$, equal to the pH at which the group is 50% protonated and 50% deprotonated). From the **Henderson-Hasselbalch equation**, summing the fractional charges of all ionizable groups yields the peptide's **net charge** $Z(\text{pH})$ (distinct from the thermodynamic partition function $Z$ in Section 1):
+Lower pH means **more acidic** (abundant free protons ready to hop onto a protein); higher pH means fewer free protons.
 
-- **Basic (positively charged when protonated) groups** — N-terminus ($pK_a \approx 8.6$), **Histidine / H** ($pK_a \approx 6.0$), **Lysine / K** ($pK_a \approx 10.8$), **Arginine / R** ($pK_a \approx 12.5$):
+Seven of the 20 standard amino acids—plus the **N-terminus** (start of the chain, $\text{-NH}_3^+$) and **C-terminus** (end of the chain, $\text{-COO}^-$)—carry switchable chemical groups that can grab or drop a proton. Each group is defined by its **$pK_a$**: the exact pH threshold where it sits 50% proton-on and 50% proton-off. Drop ambient pH **below** a group's $pK_a$ and protons snap on (shifting charge more positive); raise pH **above** its $pK_a$ and protons pop off (shifting charge more negative). Summing these fractional charges across the sequence gives the protein's **net charge** $Z(\text{pH})$ (distinct from the thermodynamic partition function $Z$ in Section 1).
+
+<details class="mvb-deep-dive">
+<summary>Biochemistry deep dive (optional): Henderson-Hasselbalch charge equations and all 9 switchable pKa values</summary>
+
+Formally, $pK_a = -\log_{10} K_a$ (the negative base-10 log of the acid dissociation constant $K_a$). From the **Henderson-Hasselbalch equation**, each ionizable group contributes a smooth sigmoidal fractional charge as a function of pH:
+
+- **Basic groups (+1 when protonated, 0 when deprotonated)** — N-terminus / chain start ($pK_a \approx 8.6$), **Histidine / H** ($pK_a \approx 6.0$), **Lysine / K** ($pK_a \approx 10.8$), **Arginine / R** ($pK_a \approx 12.5$):
 
 $$
 q_{\text{base}}(\text{pH}) = \frac{+1}{1 + 10^{\,\text{pH} - pK_a}}
 $$
 
-- **Acidic (negatively charged when deprotonated) groups** — C-terminus ($pK_a \approx 3.6$), **Aspartate / D** ($pK_a \approx 3.9$), **Glutamate / E** ($pK_a \approx 4.1$), **Cysteine / C** ($pK_a \approx 8.5$), **Tyrosine / Y** ($pK_a \approx 10.1$):
+- **Acidic groups (0 when protonated, −1 when deprotonated)** — C-terminus / chain end ($pK_a \approx 3.6$), **Aspartate / D** ($pK_a \approx 3.9$), **Glutamate / E** ($pK_a \approx 4.1$), **Cysteine / C** ($pK_a \approx 8.5$), **Tyrosine / Y** ($pK_a \approx 10.1$):
 
 $$
 q_{\text{acid}}(\text{pH}) = \frac{-1}{1 + 10^{\,pK_a - \text{pH}}}
 $$
 
-Look closely at **Histidine (H, $pK_a \approx 6.0$)**—it is the only canonical amino acid whose $pK_a$ straddles physiological compartments:
+Notice that across normal body compartments (pH 5.5–7.4), Lysine ($pK_a \approx 10.8$) and Arginine ($pK_a \approx 12.5$) stay locked near +1, while Aspartate ($pK_a \approx 3.9$) and Glutamate ($pK_a \approx 4.1$) stay locked near −1. Only Histidine straddles the physiological range.
 
-- In **arterial blood or cytosol (pH 7.4)**, Histidine is mostly **neutral** ($q \approx +0.04$).
-- Inside an **acidic endosome (pH 5.5)** after a cell internalizes a receptor, Histidine becomes mostly **positively charged** ($q \approx +0.76$).
+</details>
 
-Therapeutic antibody engineers exploit this exact physics to build **pH-dependent "sweeping" antibodies**: by placing Histidines at the antigen-binding interface, the antibody binds tightly to a disease toxin in blood (pH 7.4), gets pulled into an endosome where pH drops to 5.5, acquires positive Histidine charges that electrostatically repel the antigen into the lysosome for destruction, and recycles the empty antibody back into circulation to grab another target molecule!
+Look closely at **Histidine (H, $pK_a \approx 6.0$)**—it is the only standard amino acid whose $pK_a$ sits right between everyday compartments of the human body:
+
+- In **arterial blood or the cell's watery interior (cytosol, pH 7.4)**, Histidine sits above its $pK_a$ and is mostly **neutral** ($q \approx +0.04$).
+- Inside an **acidic <Term id="endosome">endosome</Term> (pH 5.5)**—the cell's acidic intake bubble formed after swallowing a surface receptor—Histidine drops below its $pK_a$ and flips **positively charged** ($q \approx +0.76$).
+
+Therapeutic antibody engineers exploit this exact physics to build **pH-dependent "sweeping" antibodies**: by placing Histidines at the target-gripping interface, the antibody latches tightly onto a disease toxin (its antigen) in blood (pH 7.4), gets pulled into an acidic endosome where pH drops to 5.5, picks up positive Histidine charges that electrostatically kick the toxin loose into the **<Term id="lysosome">lysosome</Term>** (the cell's acidic recycling shredder) for destruction, and recycles the empty antibody back out into the bloodstream to grab another target molecule!
 
 ### Try It Live: Titration, Isoelectric Point (pI), and Transmembrane Hydropathy
 
 Use the interactive simulator below to test three physical phenomena:
 1. Select **pH-Switch Peptide (His-Rich)** and click between **Blood / Cytosol (7.4)** and **Endosome (5.5)** to watch net charge swing from negative to strongly positive.
-2. Notice the **Isoelectric Point ($pI$)**—the exact pH where net charge crosses $Z(pI) = 0$. Formulating a biologic buffer right at its $pI$ removes intermolecular electrostatic repulsion, dramatically increasing aggregation risk!
-3. Switch to **Rhodopsin TM1 Helix** (the first transmembrane (TM) helix of human visual Rhodopsin) to see its 9-residue sliding-window **Kyte-Doolittle hydropathy** surge well above the **+1.6** dashed line (Kyte & Doolittle's 19-aa TM reference threshold, plotted here for orientation on short peptides).
+2. Notice the **Isoelectric Point ($pI$)**—the exact pH where positive and negative charges cancel out to zero net charge, $Z(pI) = 0$. Storing a protein drug in a buffer right at its $pI$ removes electrostatic repulsion between molecules, dramatically increasing clumping (aggregation) risk!
+3. Switch to **Rhodopsin TM1 Helix** (the first membrane-crossing helix of human visual Rhodopsin) to see its 9-residue sliding-window **Kyte-Doolittle hydropathy** (average oiliness) surge well above the **+1.6** dashed line (Kyte & Doolittle's 19-aa transmembrane reference threshold, plotted here for orientation on short peptides).
 
 <PeptideChargeExplorer />
 
@@ -130,22 +144,35 @@ Use the interactive simulator below to test three physical phenomena:
 
 ## 5. Gibbs Free Energy (ΔG = ΔH − TΔS) and Coupled ATP Disequilibrium
 
-At constant temperature $T$ and pressure $P$, every spontaneous physical process moves downhill in **Gibbs free energy**:
+Sections 2 and 3 introduced a tug-of-war between contact energies and water freedom. Thermodynamics combines both into a single scoreboard—**Gibbs free energy** ($G$). At constant temperature $T$ and pressure $P$, every spontaneous physical process rolls downhill in Gibbs free energy:
 
 $$
 \Delta G = \Delta H - T\Delta S
 $$
 
-- **$\Delta H$ (Enthalpy):** Net change in bond and non-covalent interaction energies (favorable hydrogen bonds, van der Waals contacts, electrostatic attraction yield $\Delta H < 0$).
-- **$T\Delta S$ (Entropic term):** Change in configurational + solvent degrees of freedom. Folding pins one flexible backbone into one conformation ($\Delta S_{\text{chain}} < 0$, unfavorable) while liberating caged water molecules from hydrophobic surfaces ($\Delta S_{\text{water}} > 0$, favorable).
+- **$\Delta H$ (Enthalpy — contact energy):** Net change in bond and non-covalent interaction energies (well-aligned hydrogen bonds, snug van der Waals contacts, and opposite-charge attraction release heat and yield $\Delta H < 0$).
+- **$T\Delta S$ (Entropic term — freedom of motion):** Change in chain + water degrees of freedom. Folding pins one flexible backbone into one 3D shape ($\Delta S_{\text{chain}} < 0$, unfavorable) while freeing trapped water shells from oily surfaces ($\Delta S_{\text{water}} > 0$, favorable).
 
-If $\Delta G < 0$, a reaction proceeds spontaneously toward equilibrium; at $\Delta G = 0$, the system is dead. Living cells avoid equilibrium death by continuously maintaining a massive chemical disequilibrium of **adenosine triphosphate (ATP)** relative to adenosine diphosphate (ADP) and inorganic phosphate ($\text{P}_i$). Under cellular concentrations, hydrolyzing one ATP bond ($\text{ATP} + \text{H}_2\text{O} \rightarrow \text{ADP} + \text{P}_i$) releases **$\Delta G \approx -12\text{ to }-14\text{ kcal/mol}$** (~20 $k_B T$). Molecular motors, chaperones, DNA helicases, and ribosomes mechanically couple uphill, non-spontaneous steps (such as polymerizing messenger RNA or polypeptides!) to ATP or guanosine triphosphate (GTP) hydrolysis so net $\Delta G_{\text{coupled}} < 0$.
+If $\Delta G < 0$, a reaction runs forward on its own toward equilibrium; at $\Delta G = 0$, the system is chemically dead. Living cells avoid equilibrium death by continuously maintaining a huge chemical surplus of **ATP** (the cell's rechargeable energy currency) relative to its spent, discharged form **ADP** and free inorganic phosphate ($\text{P}_i$). Under cellular concentrations, snapping one phosphate bond off ATP ($\text{ATP} + \text{H}_2\text{O} \rightarrow \text{ADP} + \text{P}_i$) releases **$\Delta G \approx -12\text{ to }-14\text{ kcal/mol}$** (~20 $k_B T$), which cellular machines physically couple to uphill assembly work so the combined step moves downhill ($\Delta G_{\text{coupled}} < 0$).
+
+<details class="mvb-deep-dive">
+<summary>Biochemistry deep dive (optional): How molecular machines couple ATP and GTP to uphill assembly</summary>
+
+Left alone in water, stringing RNA letters or amino acids into a long chain is thermodynamically uphill ($\Delta G_{\text{build}} > 0$)—chains naturally break apart faster than they form. Molecular motors, folding-helper chaperones, DNA-unzipping helicases, and protein-printing ribosomes mechanically couple each uphill assembly step to splitting ATP (adenosine triphosphate) or its close cousin **GTP** (guanosine triphosphate) so net free energy stays strongly negative:
+
+$$
+\Delta G_{\text{coupled}} = \Delta G_{\text{build}} + \Delta G_{\text{ATP}} < 0
+$$
+
+As long as metabolism keeps recharging spent ADP back into ATP, cellular assembly lines run irreversibly forward.
+
+</details>
 
 ---
 
 ## 6. Hands-On Code & Colab Lab 01
 
-In `notebooks/lab01_peptide_physics.ipynb`, we implement vector-ready biophysics utilities in pure Python/NumPy without black-box wrappers and run them on full-length **human Rhodopsin** (UniProt `P08100`, 348 residues—an iconic 7-transmembrane G-protein-coupled receptor, or 7-TM GPCR):
+In `notebooks/lab01_peptide_physics.ipynb`, we implement vector-ready biophysics utilities in pure Python/NumPy without black-box wrappers and run them on full-length **human Rhodopsin** (UniProt `P08100`, 348 residues)—the dim-light photon sensor in your retina and an iconic **7-transmembrane <Term id="gpcr">GPCR</Term>** (a cell-surface receptor that weaves back and forth across the oily cell membrane 7 times):
 
 ```python
 import numpy as np
@@ -165,7 +192,7 @@ def sliding_hydropathy(seq: str, window: int = 19) -> tuple[np.ndarray, np.ndarr
     return centers, smoothed
 ```
 
-When convolved with a 19-residue window (matching the ~20-amino-acid length required for an alpha-helix at 1.5 Å axial rise per residue to cross a 30 Å hydrocarbon membrane core), **6 of the 7 transmembrane helices** (TM1–TM6) pop out clearly above the classical +1.6 threshold directly from 1D hydropathy, while **TM7** peaks lower (+1.24) because it buries essential polar and charged functional residues inside the membrane—specifically the covalent retinal attachment site **Lys296** (−3.9) and the conserved **NPxxY** GPCR activation motif—illustrating why 1D hydropathy heuristics alone miss amphipathic functional helices.
+When convolved with a 19-residue window (matching the ~20-amino-acid length required for an alpha-helix at 1.5 Å axial rise per residue to cross a 30 Å oily membrane core), **6 of the 7 transmembrane helices** (TM1–TM6) pop out clearly above the classical +1.6 oiliness threshold directly from 1D hydropathy, while **TM7** peaks lower (+1.24) because it buries essential water-loving (polar and charged) functional residues inside the membrane—specifically **Lys296** (−3.9, the covalent anchor site for light-sensing retinal) and the conserved **NPxxY** GPCR switching motif—illustrating why simple 1D oiliness heuristics alone miss mixed-surface (amphipathic) helices that do active chemical work.
 
 <ColabBadge
   notebook="lab01_peptide_physics.ipynb"
@@ -177,8 +204,8 @@ When convolved with a 19-residue window (matching the ~20-amino-acid length requ
 
 ### Key Takeaways for ML Engineers
 
-1. **Proteins live on a 5–15 kcal/mol razor's edge** at 310 K; burying a single unsatisfied polar donor/acceptor or creating a 1 Å steric clash ruins folding or binding.
-2. **Water entropy drives core packing**—and punishes exposed hydrophobic patches with insoluble aggregation.
+1. **Proteins live on a 5–15 kcal/mol razor's edge** at 310 K; burying a single unpaired water-loving atom or creating a 1 Å atomic overlap (steric clash) ruins folding or binding.
+2. **Water entropy drives core packing**—and punishes exposed oily patches on the exterior with insoluble clumping (aggregation).
 3. **Token identity is not static charge:** ambient pH shifts residue protonation states (especially Histidine at $pK_a \approx 6.0$), meaning binding affinity and solubility depend explicitly on buffer and cellular compartment pH.
 
 Next up: how cells store, splice, regulate, and compile 1D genomic sequences into these 3D polypeptides in **[Chapter 2: DNA, RNA, Alternative Splicing & Gene Regulation for ML Engineers](/02-central-dogma/)**.

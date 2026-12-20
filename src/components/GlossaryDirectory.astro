@@ -1,0 +1,262 @@
+---
+import { GLOSSARY_CATEGORIES, GLOSSARY_TERMS } from '../data/glossary.mjs';
+
+const CHAPTER_LABELS: Record<string, string> = {
+  'bio-101': 'Bio 101',
+  '00-scales-and-modalities': 'Ch 0',
+  '01-wetware-physics': 'Ch 1',
+  '02-central-dogma': 'Ch 2',
+  '03-evolution-and-msas': 'Ch 3',
+  '04-wetlab-io-and-formats': 'Ch 4',
+  '05-3d-structures-and-eval-traps': 'Ch 5',
+  '06-bio-language-models': 'Ch 6',
+  '07-cofolding-and-affinity': 'Ch 7',
+  '08-generative-biodesign': 'Ch 8',
+  '09-virtual-cells': 'Ch 9',
+  '10-rlvr-and-bio-agents': 'Ch 10',
+  '11-where-to-build-next': 'Ch 11',
+};
+
+const grouped = GLOSSARY_CATEGORIES.map((cat) => ({
+  ...cat,
+  entries: GLOSSARY_TERMS.filter((t) => t.category === cat.id),
+}));
+---
+
+<div class="mvb-widget not-content" id="mvb-glossary-app">
+  <div class="mvb-glossary-controls">
+    <input
+      type="search"
+      id="mvb-glossary-search"
+      class="mvb-glossary-input"
+      placeholder="Filter terms (e.g. residue, ligand, Kd, splicing, pLDDT, CRISPR)..."
+      aria-label="Filter glossary terms"
+    />
+    <div class="mvb-btn-group" role="group" aria-label="Filter by category">
+      <button type="button" class="mvb-btn active" data-cat="all">
+        All ({GLOSSARY_TERMS.length})
+      </button>
+      {grouped.map((cat) => (
+        <button type="button" class="mvb-btn" data-cat={cat.id}>
+          {cat.label} ({cat.entries.length})
+        </button>
+      ))}
+    </div>
+    <div class="mvb-glossary-count" id="mvb-glossary-count">
+      Showing {GLOSSARY_TERMS.length} of {GLOSSARY_TERMS.length} terms
+    </div>
+  </div>
+
+  <div id="mvb-glossary-list">
+    {grouped.map((cat) => (
+      <section class="mvb-glossary-section" data-section-cat={cat.id}>
+        <h3 class="mvb-glossary-cat-title">{cat.label}</h3>
+        <p class="mvb-glossary-cat-desc">{cat.description}</p>
+        <div class="mvb-glossary-grid">
+          {cat.entries.map((entry) => (
+            <article
+              class="mvb-glossary-card"
+              id={`term-${entry.id}`}
+              data-cat={entry.category}
+              data-search={`${entry.term} ${entry.short} ${entry.analogy} ${entry.id}`.toLowerCase()}
+            >
+              <div class="mvb-glossary-card-head">
+                <strong class="mvb-glossary-term-name">{entry.term}</strong>
+                {entry.chapter && (
+                  <a class="mvb-glossary-ch-link" href={`/${entry.chapter}/`}>
+                    {CHAPTER_LABELS[entry.chapter] || entry.chapter}
+                  </a>
+                )}
+              </div>
+              <p class="mvb-glossary-short">{entry.short}</p>
+              <p class="mvb-glossary-analogy">
+                <span class="mvb-glossary-kicker">ML lens:</span> {entry.analogy}
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+
+  <p class="mvb-glossary-empty" id="mvb-glossary-empty" hidden>
+    No glossary entries match that filter. Try clearing the search box or switching to All.
+  </p>
+</div>
+
+<style>
+  .mvb-glossary-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+  }
+
+  .mvb-glossary-input {
+    width: 100%;
+    padding: 0.55rem 0.85rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.45rem;
+    background: var(--sl-color-black);
+    color: var(--sl-color-white);
+    font-size: 0.92rem;
+    outline: none;
+  }
+
+  .mvb-glossary-input:focus {
+    border-color: var(--sl-color-gray-3);
+  }
+
+  .mvb-glossary-count {
+    font-size: 0.8rem;
+    color: var(--sl-color-gray-3);
+  }
+
+  .mvb-glossary-section {
+    margin-top: 1.4rem;
+  }
+
+  .mvb-glossary-section:first-child {
+    margin-top: 0;
+  }
+
+  .mvb-glossary-cat-title {
+    margin: 0 0 0.2rem 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--sl-color-white);
+  }
+
+  .mvb-glossary-cat-desc {
+    margin: 0 0 0.85rem 0;
+    font-size: 0.85rem;
+    color: var(--sl-color-gray-3);
+  }
+
+  .mvb-glossary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+    gap: 0.75rem;
+  }
+
+  .mvb-glossary-card {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    background: var(--sl-color-black);
+    padding: 0.85rem 0.95rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    scroll-margin-top: 5rem;
+  }
+
+  .mvb-glossary-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  .mvb-glossary-term-name {
+    font-size: 0.94rem;
+    color: var(--sl-color-white);
+    line-height: 1.3;
+  }
+
+  .mvb-glossary-ch-link {
+    font-size: 0.74rem;
+    color: var(--sl-color-gray-3);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.3rem;
+    padding: 0.1rem 0.4rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .mvb-glossary-ch-link:hover {
+    color: var(--sl-color-white);
+    border-color: var(--sl-color-gray-3);
+  }
+
+  .mvb-glossary-short {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.48;
+    color: var(--sl-color-gray-2);
+  }
+
+  .mvb-glossary-analogy {
+    margin: 0;
+    padding-top: 0.4rem;
+    border-top: 1px solid var(--sl-color-gray-5);
+    font-size: 0.8rem;
+    line-height: 1.42;
+    color: var(--sl-color-gray-3);
+  }
+
+  .mvb-glossary-kicker {
+    font-weight: 600;
+    color: var(--sl-color-gray-2);
+  }
+
+  .mvb-glossary-empty {
+    margin: 1rem 0 0 0;
+    font-size: 0.88rem;
+    color: var(--sl-color-gray-3);
+    text-align: center;
+  }
+</style>
+
+<script>
+  (() => {
+    const app = document.getElementById('mvb-glossary-app');
+    if (!app) return;
+
+    const search = document.getElementById('mvb-glossary-search') as HTMLInputElement;
+    const countEl = document.getElementById('mvb-glossary-count') as HTMLElement;
+    const emptyEl = document.getElementById('mvb-glossary-empty') as HTMLElement;
+    const buttons = Array.from(app.querySelectorAll<HTMLButtonElement>('[data-cat].mvb-btn'));
+    const sections = Array.from(app.querySelectorAll<HTMLElement>('[data-section-cat]'));
+    const cards = Array.from(app.querySelectorAll<HTMLElement>('.mvb-glossary-card'));
+    const total = cards.length;
+
+    let activeCat = 'all';
+
+    function applyFilter() {
+      const q = (search.value || '').trim().toLowerCase();
+      let shown = 0;
+
+      for (const sec of sections) {
+        const secCat = sec.dataset.sectionCat || '';
+        const secCards = Array.from(sec.querySelectorAll<HTMLElement>('.mvb-glossary-card'));
+        let secShown = 0;
+        for (const card of secCards) {
+          const catOk = activeCat === 'all' || secCat === activeCat;
+          const qOk = !q || (card.dataset.search || '').includes(q);
+          const vis = catOk && qOk;
+          card.hidden = !vis;
+          if (vis) {
+            secShown += 1;
+            shown += 1;
+          }
+        }
+        sec.hidden = secShown === 0;
+      }
+
+      countEl.textContent = `Showing ${shown} of ${total} terms`;
+      emptyEl.hidden = shown > 0;
+    }
+
+    search.addEventListener('input', applyFilter);
+
+    for (const btn of buttons) {
+      btn.addEventListener('click', () => {
+        activeCat = btn.dataset.cat || 'all';
+        for (const b of buttons) b.classList.toggle('active', b === btn);
+        applyFilter();
+      });
+    }
+  })();
+</script>

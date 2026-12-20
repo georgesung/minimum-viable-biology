@@ -1,0 +1,197 @@
+---
+interface Props {
+  kind: 'cell' | 'chain';
+}
+
+const { kind } = Astro.props;
+---
+
+{kind === 'cell' ? (
+  <figure class="mvb-widget not-content mvb-diagram-card">
+    <div class="mvb-widget-header">
+      <div class="mvb-widget-title">Visual Map: The Rooms Inside a Human Cell</div>
+      <span class="mvb-diagram-sub">Why small oral pills reach inside, while large antibodies act outside</span>
+    </div>
+    <svg viewBox="0 0 760 330" class="mvb-svg-diagram" role="img" aria-label="Schematic of a human cell showing extracellular space, cell membrane, cytosol, nucleus, ribosome, endosome, and lysosome">
+      {/* Extracellular background label */}
+      <rect x="8" y="8" width="744" height="314" rx="12" fill="none" stroke="var(--sl-color-gray-5)" stroke-dasharray="5 5" />
+      <text x="24" y="32" class="mvb-svg-kicker">EXTRACELLULAR SPACE (Blood / Fluid Outside · pH 7.4)</text>
+
+      {/* Antibody outside */}
+      <g transform="translate(55, 86)">
+        <path d="M 18 42 L 18 22 M 18 22 L 4 8 M 18 22 L 32 8" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" fill="none" />
+        <text x="18" y="60" text-anchor="middle" class="mvb-svg-label">Antibody</text>
+        <text x="18" y="74" text-anchor="middle" class="mvb-svg-muted">~150 kDa (too big</text>
+        <text x="18" y="87" text-anchor="middle" class="mvb-svg-muted">to cross wall)</text>
+      </g>
+
+      {/* Small molecule crossing membrane */}
+      <g transform="translate(155, 224)">
+        <circle cx="10" cy="10" r="6" fill="#f59e0b" />
+        <line x1="20" y1="10" x2="72" y2="10" stroke="#f59e0b" stroke-width="2" stroke-dasharray="3 3" />
+        <polygon points="72,6 80,10 72,14" fill="#f59e0b" />
+        <text x="10" y="32" text-anchor="middle" class="mvb-svg-label">Oral Pill</text>
+        <text x="10" y="46" text-anchor="middle" class="mvb-svg-muted">~0.4 kDa slips in</text>
+      </g>
+
+      {/* Cell outer membrane (lipid bilayer) */}
+      <rect x="200" y="48" width="530" height="252" rx="34" fill="var(--sl-color-black)" stroke="var(--sl-color-gray-3)" stroke-width="5" />
+      <rect x="208" y="56" width="514" height="236" rx="28" fill="none" stroke="var(--sl-color-gray-5)" stroke-width="1.5" stroke-dasharray="4 4" />
+
+      {/* Membrane label */}
+      <text x="465" y="75" text-anchor="middle" class="mvb-svg-kicker">CELL MEMBRANE (Oily ~40 Å Wall) · Inside = CYTOSOL (Watery Factory Floor · pH 7.4)</text>
+
+      {/* Receptor embedded in wall */}
+      <g transform="translate(188, 108)">
+        <rect x="0" y="0" width="26" height="44" rx="8" fill="#10b981" fill-opacity="0.25" stroke="#10b981" stroke-width="2" />
+        <circle cx="0" cy="22" r="5" fill="#10b981" />
+        <text x="38" y="18" class="mvb-svg-label">Receptor</text>
+        <text x="38" y="33" class="mvb-svg-muted">Wall doorbell</text>
+        <text x="38" y="46" class="mvb-svg-muted">(e.g. GPCR)</text>
+      </g>
+
+      {/* Nucleus */}
+      <g transform="translate(345, 96)">
+        <rect x="0" y="0" width="190" height="106" rx="20" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-4)" stroke-width="2" />
+        <text x="95" y="24" text-anchor="middle" class="mvb-svg-label">NUCLEUS (Code Vault)</text>
+        <text x="95" y="44" text-anchor="middle" class="mvb-svg-muted">Stores archival DNA</text>
+        <text x="95" y="60" text-anchor="middle" class="mvb-svg-muted">Copies + splices → mRNA</text>
+        <rect x="40" y="72" width="110" height="20" rx="5" fill="none" stroke="#a78bfa" stroke-width="1.5" />
+        <text x="95" y="86" text-anchor="middle" class="mvb-svg-code">DNA → mRNA</text>
+      </g>
+
+      {/* Arrow from Nucleus to Ribosome */}
+      <line x1="538" y1="148" x2="574" y2="148" stroke="var(--sl-color-gray-3)" stroke-width="2" />
+      <polygon points="574,144 582,148 574,152" fill="var(--sl-color-gray-3)" />
+
+      {/* Ribosome */}
+      <g transform="translate(586, 106)">
+        <rect x="0" y="0" width="122" height="86" rx="14" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-4)" stroke-width="1.5" />
+        <text x="61" y="24" text-anchor="middle" class="mvb-svg-label">Ribosome</text>
+        <text x="61" y="42" text-anchor="middle" class="mvb-svg-muted">Molecular 3D printer</text>
+        <text x="61" y="58" text-anchor="middle" class="mvb-svg-muted">Reads 3 RNA letters</text>
+        <text x="61" y="73" text-anchor="middle" class="mvb-svg-muted">→ 1 amino acid</text>
+      </g>
+
+      {/* Endosome */}
+      <g transform="translate(345, 222)">
+        <rect x="0" y="0" width="168" height="58" rx="14" fill="var(--sl-color-gray-6)" stroke="#f59e0b" stroke-width="1.5" />
+        <text x="84" y="22" text-anchor="middle" class="mvb-svg-label">Endosome (pH ~5.5)</text>
+        <text x="84" y="40" text-anchor="middle" class="mvb-svg-muted">Acidic intake bubble</text>
+      </g>
+
+      {/* Arrow Endosome to Lysosome */}
+      <line x1="516" y1="251" x2="546" y2="251" stroke="var(--sl-color-gray-3)" stroke-width="2" />
+      <polygon points="546,247 554,251 546,255" fill="var(--sl-color-gray-3)" />
+
+      {/* Lysosome */}
+      <g transform="translate(558, 222)">
+        <rect x="0" y="0" width="150" height="58" rx="14" fill="var(--sl-color-gray-6)" stroke="#ef4444" stroke-width="1.5" />
+        <text x="75" y="22" text-anchor="middle" class="mvb-svg-label">Lysosome (pH ~4.8)</text>
+        <text x="75" y="40" text-anchor="middle" class="mvb-svg-muted">Recycling shredder</text>
+      </g>
+    </svg>
+  </figure>
+) : (
+  <figure class="mvb-widget not-content mvb-diagram-card">
+    <div class="mvb-widget-header">
+      <div class="mvb-widget-title">Anatomy of a Protein String: Backbone Wire, Side Chains &amp; Residues</div>
+      <span class="mvb-diagram-sub">Every amino acid shares the same backbone; only its hanging side chain changes</span>
+    </div>
+    <svg viewBox="0 0 760 250" class="mvb-svg-diagram" role="img" aria-label="Diagram of a three-residue protein chain showing the shared N-Calpha-C backbone wire and distinct hydrophobic, positively charged, and negatively charged side chains">
+      {/* Termini labels */}
+      <text x="20" y="66" class="mvb-svg-kicker">N-terminus</text>
+      <text x="20" y="80" class="mvb-svg-muted">(start, idx 0)</text>
+      <text x="740" y="66" text-anchor="end" class="mvb-svg-kicker">C-terminus</text>
+      <text x="740" y="80" text-anchor="end" class="mvb-svg-muted">(end, idx L−1)</text>
+
+      {/* Backbone horizontal wire */}
+      <line x1="100" y1="68" x2="660" y2="68" stroke="var(--sl-color-gray-2)" stroke-width="5" stroke-linecap="round" />
+      <text x="380" y="34" text-anchor="middle" class="mvb-svg-label">SHARED BACKBONE WIRE (repeating N — Cα — C pattern)</text>
+
+      {/* Residue 1: Leucine (Hydrophobic) */}
+      <g transform="translate(135, 48)">
+        <rect x="0" y="0" width="142" height="184" rx="10" fill="none" stroke="var(--sl-color-gray-5)" stroke-dasharray="4 4" />
+        <circle cx="71" cy="20" r="14" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-white)" stroke-width="2" />
+        <text x="71" y="24" text-anchor="middle" class="mvb-svg-code">Cα</text>
+        <line x1="71" y1="34" x2="71" y2="70" stroke="#f59e0b" stroke-width="3" />
+        <rect x="14" y="70" width="114" height="58" rx="8" fill="#f59e0b" fill-opacity="0.16" stroke="#f59e0b" stroke-width="1.5" />
+        <text x="71" y="92" text-anchor="middle" class="mvb-svg-label">Leucine (L)</text>
+        <text x="71" y="109" text-anchor="middle" class="mvb-svg-muted">Oily / hydrophobic</text>
+        <text x="71" y="122" text-anchor="middle" class="mvb-svg-muted">Hides in dry core</text>
+        <text x="71" y="152" text-anchor="middle" class="mvb-svg-kicker">RESIDUE i</text>
+        <text x="71" y="168" text-anchor="middle" class="mvb-svg-muted">(1 token slot)</text>
+      </g>
+
+      {/* Residue 2: Lysine (Positive) */}
+      <g transform="translate(309, 48)">
+        <rect x="0" y="0" width="142" height="184" rx="10" fill="none" stroke="var(--sl-color-gray-5)" stroke-dasharray="4 4" />
+        <circle cx="71" cy="20" r="14" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-white)" stroke-width="2" />
+        <text x="71" y="24" text-anchor="middle" class="mvb-svg-code">Cα</text>
+        <line x1="71" y1="34" x2="71" y2="70" stroke="#38bdf8" stroke-width="3" />
+        <rect x="14" y="70" width="114" height="58" rx="8" fill="#38bdf8" fill-opacity="0.16" stroke="#38bdf8" stroke-width="1.5" />
+        <text x="71" y="92" text-anchor="middle" class="mvb-svg-label">Lysine (K+)</text>
+        <text x="71" y="109" text-anchor="middle" class="mvb-svg-muted">Positively charged</text>
+        <text x="71" y="122" text-anchor="middle" class="mvb-svg-muted">Faces water outside</text>
+        <text x="71" y="152" text-anchor="middle" class="mvb-svg-kicker">RESIDUE i + 1</text>
+        <text x="71" y="168" text-anchor="middle" class="mvb-svg-muted">(1 token slot)</text>
+      </g>
+
+      {/* Residue 3: Aspartate (Negative) */}
+      <g transform="translate(483, 48)">
+        <rect x="0" y="0" width="142" height="184" rx="10" fill="none" stroke="var(--sl-color-gray-5)" stroke-dasharray="4 4" />
+        <circle cx="71" cy="20" r="14" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-white)" stroke-width="2" />
+        <text x="71" y="24" text-anchor="middle" class="mvb-svg-code">Cα</text>
+        <line x1="71" y1="34" x2="71" y2="70" stroke="#f43f5e" stroke-width="3" />
+        <rect x="14" y="70" width="114" height="58" rx="8" fill="#f43f5e" fill-opacity="0.16" stroke="#f43f5e" stroke-width="1.5" />
+        <text x="71" y="92" text-anchor="middle" class="mvb-svg-label">Aspartate (D−)</text>
+        <text x="71" y="109" text-anchor="middle" class="mvb-svg-muted">Negatively charged</text>
+        <text x="71" y="122" text-anchor="middle" class="mvb-svg-muted">Pairs with K+ / water</text>
+        <text x="71" y="152" text-anchor="middle" class="mvb-svg-kicker">RESIDUE i + 2</text>
+        <text x="71" y="168" text-anchor="middle" class="mvb-svg-muted">(1 token slot)</text>
+      </g>
+    </svg>
+  </figure>
+)}
+
+<style>
+  .mvb-diagram-card {
+    margin: 1.5rem 0;
+  }
+
+  .mvb-diagram-sub {
+    font-size: 0.78rem;
+    color: var(--sl-color-gray-3);
+  }
+
+  .mvb-svg-diagram {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .mvb-svg-kicker {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    fill: var(--sl-color-gray-3);
+  }
+
+  .mvb-svg-label {
+    font-size: 13px;
+    font-weight: 700;
+    fill: var(--sl-color-white);
+  }
+
+  .mvb-svg-muted {
+    font-size: 11.5px;
+    fill: var(--sl-color-gray-2);
+  }
+
+  .mvb-svg-code {
+    font-size: 11.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-weight: 700;
+    fill: var(--sl-color-white);
+  }
+</style>

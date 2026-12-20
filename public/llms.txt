@@ -1,6 +1,6 @@
 # Minimum Viable Biology
 
-> A code-first Bio × AI speedrun for machine learning engineers — 12 chapters and 10 Google Colab–executed Jupyter notebooks covering molecular physics, central dogma, MSAs, wet-lab assays, data-leakage traps, ESM-2, Boltz-2, generative protein design, single-cell baselines, and GRPO/RLVR post-training.
+> A code-first Bio × AI speedrun for machine learning engineers — a zero-prerequisite Bio 101 primer, searchable Bio ↔ ML glossary, 12 chapters, and 10 Google Colab–executed Jupyter notebooks covering molecular physics, central dogma, MSAs, wet-lab assays, data-leakage traps, ESM-2, Boltz-2, generative protein design, single-cell baselines, and GRPO/RLVR post-training.
 
 Author: Jou-ching (George) Sung (https://georgesung.com)
 Site: https://bioai.georgesung.com/
@@ -8,8 +8,13 @@ Source: https://github.com/georgesung/minimum-viable-biology
 
 ## Complete AI-Friendly Exports
 
-- [Full Single-File Markdown Dump (minimum-viable-biology.md)](https://bioai.georgesung.com/minimum-viable-biology.md): Overview, Chapters 0–11, and all 10 executed Colab notebooks (code + cleaned captured outputs) in one flat Markdown file.
-- [Organized Markdown Folder ZIP (minimum-viable-biology.zip)](https://bioai.georgesung.com/minimum-viable-biology.zip): All chapters and labs organized into Part folders (`part-1-molecular-foundations/`, `part-2-wetlab-and-eval-traps/`, `part-3-bio-ai-stack/`, `epilogue-going-physical/`) with relative `.md` links.
+- [Full Single-File Markdown Dump (minimum-viable-biology.md)](https://bioai.georgesung.com/minimum-viable-biology.md): Overview, Bio 101 Primer, Bio ↔ ML Glossary, Chapters 0–11, and all 10 executed Colab notebooks (code + cleaned captured outputs) in one flat Markdown file.
+- [Organized Markdown Folder ZIP (minimum-viable-biology.zip)](https://bioai.georgesung.com/minimum-viable-biology.zip): All orientation pages, chapters, and labs organized into folders (`start-here/`, `part-1-molecular-foundations/`, `part-2-wetlab-and-eval-traps/`, `part-3-bio-ai-stack/`, `epilogue-going-physical/`) with relative `.md` links.
+
+## Start Here — Orientation & Glossary
+
+- [Bio 101 in 5 Minutes](https://bioai.georgesung.com/bio-101/)
+- [Bio ↔ ML Glossary & Rosetta Stone](https://bioai.georgesung.com/glossary/)
 
 ## Part I — Molecular & Physical Foundations
 

@@ -5,6 +5,7 @@ description: "Geometric deep learning for structure prediction: Evoformer triang
 
 import ColabBadge from '../../components/ColabBadge.astro';
 import CofoldingDiagnosticsViewer from '../../components/CofoldingDiagnosticsViewer.astro';
+import Term from '../../components/Term.astro';
 
 <ColabBadge
   notebook="lab07_cofolding_diagnostics.ipynb"
@@ -14,17 +15,17 @@ import CofoldingDiagnosticsViewer from '../../components/CofoldingDiagnosticsVie
   status="ready"
 />
 
-Suppose you have the amino acid string of a disease protein and the chemical formula of a candidate drug pill. Will that drug actually fit inside the protein's 3D pocket without colliding with surrounding atoms, and will it stick tightly enough to block the disease?
+Suppose you have the amino acid string of a disease protein and the chemical formula of a candidate drug pill. Will that drug actually fit inside the protein's 3D <Term id="binding-pocket">binding pocket</Term> without colliding with surrounding atoms, and will it stick tightly enough to block the disease?
 
-Until recently, answering those questions required chaining together separate, brittle tools: one neural network (like **AlphaFold 2**) to guess the empty protein's 3D shape, and a classical physics search algorithm to cram flexible drug shapes into that static pocket. Real proteins flex to wrap around drugs, and drug discovery involves more than just proteins—including deoxyribonucleic acid (DNA), ribonucleic acid (RNA), metal ions, and chemical modifications.
+Until recently, answering those questions required chaining together separate, brittle tools: one neural network (like **AlphaFold 2**) to guess the empty protein's 3D shape, and a classical physics search algorithm to cram flexible drug shapes into that static pocket. Real proteins flex to wrap around drugs, and drug discovery involves more than just proteins—including DNA and RNA, metal ions, and chemical tags attached to proteins.
 
-Modern **all-atom co-folding** models (**AlphaFold 3**, **Chai-1**, and open-weight **Boltz-2**) unify everything into a single generative diffusion pass: drop in any mix of protein chains, small-molecule drugs, and nucleic acids, and the network jointly denoises the 3D coordinates of every atom at once—while newer heads in Boltz-2 simultaneously estimate how tightly the drug binds. Below, we trace how the architecture evolved from AlphaFold 2 to all-atom diffusion, and how to read co-folding confidence scores without falling for high-confidence decoys that never actually bind in water.
+Modern **<Term id="cofolding">all-atom co-folding</Term>** models (**AlphaFold 3**, **Chai-1**, and open-weight **Boltz-2**) unify everything into a single generative diffusion pass: drop in any mix of protein chains, small-molecule drugs (compact ~30–50 atom pills), and DNA or RNA strands, and the network jointly denoises the 3D coordinates of every atom at once—while newer heads in Boltz-2 simultaneously estimate how tightly the drug binds. Below, we trace how the architecture evolved from AlphaFold 2 to all-atom diffusion, and how to read co-folding confidence scores without falling for high-confidence decoys that never actually bind in water.
 
 :::note[What This Unlocks in the Real World]
-Jointly predicting 3D protein-ligand complexes in seconds lets lean teams engineer selective small molecules across medicine, food, and agriculture:
+Jointly predicting 3D protein–<Term id="ligand">ligand</Term> complexes in seconds lets lean teams engineer selective small molecules across medicine, food, and agriculture:
 
-- **Targeted cancer pills:** Co-folding candidate molecules with AlphaFold 3 or Boltz-2 directly into mutant tumor pockets—like bromodomain protein BRD4 with (+)-JQ1 in this lab—guides oral drugs that shut down oncogenic signaling while sparing healthy organs.
-- **Next-generation flavors & zero-calorie sweeteners:** Co-folding molecules into human T1R2/T1R3 sweet and umami taste receptors—or blocking bitter receptors—unlocks natural-tasting zero-calorie sweeteners and richer plant-based broths without metallic aftertastes.
+- **Targeted cancer pills:** Co-folding candidate molecules with AlphaFold 3 or Boltz-2 directly into mutant tumor pockets—like BRD4 with (+)-JQ1 in this lab, a cancer-linked gene-switch protein paired with a classic small-molecule inhibitor—guides oral drugs that shut down tumor-growth signaling while sparing healthy organs.
+- **Next-generation flavors & zero-calorie sweeteners:** Co-folding molecules into human sweet and umami taste receptors—or blocking bitter receptors—unlocks natural-tasting zero-calorie sweeteners and richer plant-based broths without metallic aftertastes.
 - **Bee-safe crop protection:** Screening target selectivity across species enables antifungals and herbicides that bind tightly to a blight-fungus enzyme while maintaining near-zero affinity for pollinators, fish, or humans.
 :::
 
@@ -32,10 +33,10 @@ Jointly predicting 3D protein-ligand complexes in seconds lets lean teams engine
 
 ## 1. AlphaFold 2 Primitives: Why Triangle Updates Work
 
-AlphaFold 2 solved monomeric protein folding—and later multimer protein–protein complexes—by maintaining two tightly coupled 2D/3D representation tensors across its 48-block **Evoformer** trunk:
+AlphaFold 2 solved single-chain (**monomer**) protein folding—and later multi-chain (**multimer**) protein–protein complexes—by maintaining two tightly coupled 2D/3D representation tensors across its 48-block **Evoformer** trunk:
 
-- **Multiple Sequence Alignment (MSA) Representation ($m \in \mathbb{R}^{N_{\text{seq}} \times L \times c_m}$):** Evolutionary homolog sequences aligned across length $L$ (as analyzed in [Chapter 3](/03-evolution-and-msas/)), processed with axial row-wise gated self-attention (biased by the pair tensor) and column-wise attention across homologs.
-- **Pair Representation ($z \in \mathbb{R}^{L \times L \times c_z}$):** Directed graph edges encoding geometric and physical relationships (distances, orientations, contacts) between residue $i$ and residue $j$.
+- **<Term id="msa">Multiple Sequence Alignment (MSA)</Term> Representation ($m \in \mathbb{R}^{N_{\text{seq}} \times L \times c_m}$):** Evolutionary cousin sequences (homologs) from different species aligned across sequence length $L$ (as analyzed in [Chapter 3](/03-evolution-and-msas/)), processed with axial row-wise gated self-attention (biased by the pair tensor) and column-wise attention across homologs.
+- **Pair Representation ($z \in \mathbb{R}^{L \times L \times c_z}$):** Directed graph edges encoding geometric and physical relationships (distances, orientations, contacts) between <Term id="residue">residue</Term> $i$ and residue $j$ (individual amino acid slots along the chain).
 
 ### Enforcing 3D Euclidean Geometry via O(L³) Triangle Updates
 
@@ -61,25 +62,25 @@ The Evoformer enforces global 3D geometric self-consistency across the $L \times
 
 ### SE(3)-Equivariant Structure Module, Invariant Point Attention & Iterative Recycling
 
-Once the Evoformer converges on a geometrically coherent pair tensor, AlphaFold 2's **Structure Module** turns representations into 3D coordinates. As shown in [Chapter 5](/05-3d-structures-and-eval-traps/), peptide-bond planarity allows each amino-acid residue $i$'s backbone $(N_i, C_{\alpha,i}, C_i)$ triad to be parameterized as a rigid body frame $T_i = (R_i, \vec{t}_i) \in SE(3)$ (the 3D Special Euclidean group of proper rotations and translations).
+Once the Evoformer converges on a geometrically coherent pair tensor, AlphaFold 2's **Structure Module** turns representations into 3D coordinates. As shown in [Chapter 5](/05-3d-structures-and-eval-traps/), because the chemical links joining amino acids stay stiff and flat (peptide-bond planarity), each amino-acid residue $i$'s three core <Term id="backbone">backbone</Term> atoms $(N_i, C_{\alpha,i}, C_i)$ form a rigid triangle parameterized as a local 3D frame $T_i = (R_i, \vec{t}_i) \in SE(3)$ (the 3D Special Euclidean group of proper rotations and translations).
 
 - **Invariant Point Attention (IPA):** Rather than predicting raw global $(x, y, z)$ coordinates directly, IPA projects learned 3D query and key points $\vec{q}_i^{(p)}, \vec{k}_j^{(p)} \in \mathbb{R}^3$ from each residue's local frame into global coordinates via $T_i(\vec{q}_i^{(p)}) = R_i \vec{q}_i^{(p)} + \vec{t}_i$, computes pairwise squared Euclidean distances $\|T_i(\vec{q}_i^{(p)}) - T_j(\vec{k}_j^{(p)})\|_2^2$ (strictly invariant to any global rigid rotation/translation), and uses those 3D affinities alongside scalar attention and pair bias to update each frame $T_i \leftarrow T_i \circ \Delta T_i$.
-- **Frame Aligned Point Error (FAPE) & Recycling:** Coordinates are supervised with FAPE—measuring predicted vs. true atom error inside every residue's local frame $T_i$ (clamped at 10 Å to prevent distant domain shifts from exploding gradients). Crucially, AlphaFold 2 executes **iterative recycling** (3 recycles by default = **4 total passes** through the 48-block trunk): feeding the refined single/pair states and predicted $C_\beta$ distance map back into the Evoformer input without backpropagating gradients through prior cycles, acting as an effective **192-block** recurrent structural refiner.
+- **Frame Aligned Point Error (FAPE) & Recycling:** Coordinates are supervised with FAPE—measuring predicted vs. true atom error inside every residue's local frame $T_i$ (clamped at 10 Å to prevent distant domain shifts from exploding gradients). Crucially, AlphaFold 2 executes **iterative recycling** (3 recycles by default = **4 total passes** through the 48-block trunk): feeding the refined single/pair states and predicted $C_\beta$ distance map (the first branching carbon of each side chain) back into the Evoformer input without backpropagating gradients through prior cycles, acting as an effective **192-block** recurrent structural refiner.
 
 ---
 
 ## 2. The Architectural Pivot: AlphaFold 3, Chai-1 & Boltz-2
 
-AlphaFold 2's rigid residue-frame formulation worked brilliantly for canonical 20-amino-acid proteins, yet drug discovery requires co-folding **heterogeneous chemical graphs**—small-molecule inhibitors, covalent warheads, post-translational modifications, catalytic metal ions ($\text{Zn}^{2+}, \text{Mg}^{2+}$), DNA, and RNA. A small-molecule heterocycle or macrocycle has no canonical $(N, C_\alpha, C)$ backbone frame, and rigid side-chain torsion parameterizations fail immediately on arbitrary ring systems and non-standard ligands.
+AlphaFold 2's rigid residue-frame formulation worked brilliantly for standard 20-amino-acid proteins, yet drug discovery requires co-folding **mixed molecular graphs**—small-molecule inhibitors, covalent warheads (drugs that weld permanently onto a target), post-translational modifications (chemical tags cells attach to proteins after building them), helper metal ions ($\text{Zn}^{2+}, \text{Mg}^{2+}$), DNA, and RNA. Ring-shaped small molecules or cyclic peptides (heterocycles and macrocycles) have no repeating $(N, C_\alpha, C)$ backbone frame, and rigid <Term id="side-chain">side-chain</Term> torsion-angle parameterizations fail immediately on arbitrary chemical rings and non-standard ligands.
 
 **AlphaFold 3**—followed rapidly by permissive open-weight models including **Chai-1** and MIT-licensed **Boltz-1 / Boltz-2** (`jwohlwend/boltz`)—resolved this bottleneck with three decisive architectural shifts:
 
 | Design Axis | AlphaFold 2 (2021) | AlphaFold 3 / Chai-1 / Boltz-1 & Boltz-2 (2024–2025) | Engineering Impact |
 | :--- | :--- | :--- | :--- |
-| **Molecular Tokenization** | Amino-acid residues only (rigid backbone frames + $\chi$ torsions) | Hybrid tokens: 1 token per amino acid or nucleotide; **1 token per heavy atom** for ligands & ions | Represents proteins, small molecules, DNA/RNA, ions, and covalent modifications inside one unified graph |
+| **Molecular Tokenization** | Amino-acid residues only (rigid backbone frames + $\chi$ torsions) | Hybrid tokens: 1 token per amino acid or DNA/RNA base; **1 token per heavy atom** (any non-hydrogen atom) for ligands & ions | Represents proteins, small molecules, DNA/RNA, ions, and covalent modifications inside one unified graph |
 | **Trunk Architecture** | 48-block **Evoformer** (heavy MSA row/col attention + pair updates) | Lightweight 4-block **MSA Module** + **48-block Pairformer** (AlphaFold 3, Chai-1, Boltz-1) or **64-block Pairformer** (Boltz-2) | Reduces MSA compute footprint; Boltz-2 scales pair-track capacity to 64 blocks for 3D cross-entity geometry |
 | **3D Coordinate Head** | Deterministic **$SE(3)$-equivariant Structure Module** (IPA + rigid frames) | **Non-equivariant All-Atom Cartesian Diffusion Transformer** over raw $(x, y, z) \in \mathbb{R}^{N_{\text{atoms}} \times 3}$ | Scales effortlessly on GPU tensor cores; samples multimodal conformations & flexible ligand poses |
-| **Physical Validity & Affinity** | Amber relaxation post-processing; structure-only outputs | **Boltz-2:** Inference-time **steering potentials** (`--use_potentials`) + **joint binding affinity head** | Eliminates stereochemical inversions/clashes; scores binder probability + half-maximal inhibitory concentration ($\log_{10} IC_{50}$) in one pass |
+| **Physical Validity & Affinity** | Amber relaxation post-processing (a quick classical physics cleanup step to remove tiny atomic collisions); structure-only outputs | **Boltz-2:** Inference-time **steering potentials** (`--use_potentials`) + **joint binding affinity head** | Eliminates <Term id="steric-clash">steric clashes</Term> and stereochemical inversions (flipping a 3D drug into its wrong mirror-image twin); scores binder probability + <Term id="ic50">IC50</Term> potency ($\log_{10} IC_{50}$) in one pass |
 
 ### Why Non-Equivariant Cartesian Diffusion Beat Hard-Coded Equivariance at Scale
 
@@ -91,48 +92,54 @@ Instead of constraining every intermediate layer to commute with 3D rotations, A
 
 Because AlphaFold 3's weights carry academic-only, non-commercial restrictions (and exclude drug-discovery commercial use), MIT-licensed **Boltz-1** and **Boltz-2** (`jwohlwend/boltz`) have become the standard open-weight workhorse for Bio × AI teams. Boltz-2 scales the Pairformer trunk to 64 blocks and introduces two critical capabilities directly tested in Lab 07:
 
-1. **Inference-Time Physical Steering Potentials (`--use_potentials`):** Pure neural Cartesian diffusion occasionally produces subtle physical violations—flipped tetrahedral stereocenters, buckled aromatic rings, or $< 2.0\text{ Å}$ atomic overlaps—especially on out-of-distribution ligands. Boltz-2 adds lightweight differentiable physics-inspired energy gradients during reverse diffusion sampling to steer coordinates strictly onto valid covalent bond lengths, chiral volumes, ring planarity, and non-clashing van der Waals envelopes.
+1. **Inference-Time Physical Steering Potentials (`--use_potentials`):** Pure neural Cartesian diffusion occasionally produces subtle physical violations—flipped 3D mirror-image carbon centers (<Term id="chirality">chirality</Term> inversions), warped chemical rings that should stay flat (aromatic rings), or $< 2.0\text{ Å}$ atomic overlaps—especially on out-of-distribution ligands. Boltz-2 adds lightweight differentiable physics-inspired energy gradients during reverse diffusion sampling to steer coordinates strictly onto valid covalent bond lengths, chiral handedness, ring planarity, and non-overlapping atomic radii (van der Waals envelopes).
 2. **Joint Structure + Binding Affinity Prediction:** Conditioned on the co-folded protein–ligand pair representation and predicted 3D complex, Boltz-2 runs a dedicated multi-model affinity trunk outputting two distinct heads designed for two different drug-discovery stages:
-   - **`affinity_probability_binary`** ($\in [0, 1]$): Trained on active binders versus inactive decoys to separate true hits from non-binders during **virtual screening / hit discovery**.
-   - **`affinity_pred_value`** ($y = \log_{10}(IC_{50} / 1\,\mu\text{M})$): Continuous regression head trained on experimental binding assays—equilibrium dissociation constant ($K_d$), inhibition constant ($K_i$), and $IC_{50}$—to rank Structure-Activity Relationships (SAR) during **lead optimization**, ~1,000× faster than classical alchemical Free Energy Perturbation (FEP). Standard conversions at 298 K map $y$ directly to $\text{pIC}_{50}$ and thermodynamic binding free energy $\Delta G^\circ$:
+   - **`affinity_probability_binary`** ($\in [0, 1]$): Trained on active binders versus inactive decoys to separate true hits from non-binders during **virtual screening / hit discovery** (filtering large candidate libraries down to real binders).
+   - **`affinity_pred_value`** ($y = \log_{10}(IC_{50} / 1\,\mu\text{M})$): Continuous regression head trained on wet-lab binding measurements—equilibrium <Term id="kd">dissociation constant</Term> ($K_d$), inhibition constant ($K_i$), and half-maximal inhibitory concentration ($IC_{50}$, where lower concentration means tighter binding)—to rank chemical tweaks during **lead optimization** (Structure-Activity Relationships, or SAR), ~1,000× faster than classical physics-based molecular simulations (Free Energy Perturbation, or FEP). Standard conversions at room temperature (298 K) map $y$ directly to log-potency $\text{pIC}_{50}$ (higher = tighter) and thermodynamic binding free energy $\Delta G^\circ$ (more negative = tighter):
 
 $$
 \text{pIC}_{50} = 6 - y, \qquad IC_{50}\;(\text{nM}) = 10^{y} \times 1000, \qquad \Delta G^\circ \approx -1.364 \times (6 - y)\;\text{kcal/mol}
 $$
 
-*(Note: Boltz-2's affinity module has a hard 128-atom ligand cap and is calibrated primarily on small molecules up to 56 heavy atoms; macrocycles or large peptides fall outside its core affinity training distribution.)*
+*(Note: Boltz-2's affinity module has a hard 128-atom ligand cap and is calibrated primarily on small molecules up to 56 heavy atoms; larger cyclic macrocycles or long peptides fall outside its core affinity training distribution.)*
 
 ---
 
 ## 3. Reading Co-Folding Diagnostics Like an Expert
 
-Every co-folding checkpoint emits confidence diagnostics alongside 3D coordinates. Misreading these tensors is the single fastest way to burn wet-lab synthesis budget on hallucinated binders.
+Every co-folding checkpoint emits confidence diagnostics alongside 3D coordinates. Misreading these tensors is the single fastest way to burn wet-lab synthesis budget on hallucinated binders—most commonly via the **"folded-monomer vs. real-binder" trap**, where a model predicts a crisp 3D protein and a crisp 3D drug that have zero genuine reason to stick together in water.
+
+Before looking at thresholds or formulas, anchor on the plain-English question each score actually answers:
+
+- **<Term id="plddt">pLDDT</Term> ("Did each piece fold cleanly on its own?"):** Measures local atomic packing confidence (0–100) right around each individual residue or atom. A protein scoring pLDDT > 95 next to a drug scoring pLDDT > 95 **does not prove binding**—it only proves each molecule is internally well-formed.
+- **<Term id="pae">PAE</Term> ("If I hold the protein still, how much does the drug wobble?"):** An $L \times L$ pairwise position-uncertainty matrix in Ångströms. Dark, low-error diagonal blocks only confirm each molecule is internally rigid; you must inspect the **off-diagonal protein–ligand blocks** to see whether the model locked the drug into one unambiguous 3D pose inside the pocket.
+- **<Term id="iptm">ipTM</Term> ("Do the two separate molecules lock across a confident 3D interface?"):** Distills cross-chain docking confidence into a single 0–1 score (> 0.8 indicates a confident geometric fit). Crucially, even ipTM > 0.95 only answers *"how snugly would this ligand pack into the pocket if forced into a crystal together?"*—it **cannot** tell you whether the molecule actually binds in water rather than staying dissolved, which requires a dedicated binding-affinity head or physics assay.
 
 | Diagnostic | Shape & Range | Exact Mathematical Meaning | Classic Failure Mode / Engineering Trap |
 | :--- | :--- | :--- | :--- |
-| **pLDDT** (predicted Local Distance Difference Test) | Per-token / per-atom scalar, **0–100** | Expected local distance agreement within a 15 Å radius around atom/residue $i$ | **Trap 1:** Two domains each scoring pLDDT > 90 can still have a completely wrong relative docking angle!<br/>**Trap 2:** pLDDT < 50 usually marks real physical **Intrinsically Disordered Regions (IDRs)**, not a broken model. |
-| **PAE** (Predicted Aligned Error) | Asymmetric matrix $T \times T$ (**0–30 Å**) | Expected 3D position error at token $j$ when true and predicted structures are superposed on token $i$'s local frame | Ignoring **off-diagonal inter-chain / protein–ligand blocks**, or assuming symmetry: $\text{PAE}(i, j) \neq \text{PAE}(j, i)$! Aligning on a small ligand atom frame and scoring distant protein loops amplifies rotational lever-arm error. |
-| **pTM / ipTM** (interface predicted TM-score) | Complex scalar, **0.0–1.0** | Expected global Template Modeling score (pTM) or strictly **inter-chain / protein–ligand** interface score (ipTM, `ligand_iptm`) | **Trap 1 (Hydrophobic Decoys):** Sticky exposed hydrophobic patches can hallucinate ipTM > 0.8 while aggregating in water.<br/>**Trap 2 (Bound-PDB Prior):** Structural diffusion trained on Protein Data Bank (PDB) complexes can pack *non-binding small molecules* into canonical pockets with ipTM > 0.95! |
-| **PoseBusters Physical Validity** | Deterministic RDKit/3D geometry audit | Valence sanitization, tetrahedral chirality preservation, bond/angle tolerances, ring planarity, and steric clash clearance (official PoseBusters flags atomic overlaps at $d_{ij} < 0.75\,(r_{\text{vdW},i} + r_{\text{vdW},j})$ using van der Waals radii, and Lab 07 also audits severe $< 2.0\text{ Å}$ heavy-atom clashes) | Reporting $< 2.0\text{ Å}$ ligand root-mean-square deviation (RMSD) without checking stereochemistry: a mirror-image (R)/(S) chirality flip often changes biological affinity by > 1,000× while barely budging RMSD! |
+| **pLDDT** (predicted Local Distance Difference Test) | Per-token / per-atom scalar, **0–100** | Expected local distance agreement within a 15 Å radius around atom/residue $i$ | **Trap 1:** Two domains each scoring pLDDT > 90 can still have a completely wrong relative docking angle!<br/>**Trap 2:** pLDDT < 50 usually marks real physical **<Term id="idr">Intrinsically Disordered Regions (IDRs)</Term>**—naturally floppy protein tails or linkers—not a broken model. |
+| **PAE** (Predicted Aligned Error) | Asymmetric matrix $T \times T$ (**0–30 Å**) | Expected 3D position error at token $j$ when true and predicted structures are superposed on token $i$'s local frame | Ignoring **off-diagonal inter-chain / protein–ligand blocks**, or assuming symmetry: $\text{PAE}(i, j) \neq \text{PAE}(j, i)$! Aligning on a tiny ligand atom frame and scoring distant protein loops amplifies rotational lever-arm error. |
+| **pTM / ipTM** (interface predicted TM-score) | Complex scalar, **0.0–1.0** | Expected global Template Modeling score (pTM) or strictly **inter-chain / protein–ligand** interface score (ipTM, `ligand_iptm`) | **Trap 1 (Oily Surface Decoys):** Exposed oily (hydrophobic) patches can hallucinate ipTM > 0.8 while clumping into useless sludge in water.<br/>**Trap 2 (Bound-PDB Prior):** Structural diffusion trained on Protein Data Bank (PDB) complexes can pack *non-binding small molecules* into canonical pockets with ipTM > 0.95! |
+| **PoseBusters Physical Validity** | Deterministic RDKit/3D geometry audit | Chemical bond-count (valence) check, 3D mirror-image chirality preservation, bond/angle tolerances, flat ring planarity, and steric clash clearance (official PoseBusters flags atomic overlaps at $d_{ij} < 0.75\,(r_{\text{vdW},i} + r_{\text{vdW},j})$ using van der Waals radii, and Lab 07 also audits severe $< 2.0\text{ Å}$ heavy-atom clashes) | Reporting $< 2.0\text{ Å}$ ligand root-mean-square deviation (RMSD, average 3D coordinate error) without checking stereochemistry: a mirror-image *(R)/(S)* chirality flip often changes biological affinity by > 1,000× while barely budging RMSD! |
 
 ### Interactive Boltz-2 3D Complex & PAE Diagnostic Explorer
 
-Inspect our real **Boltz-2 (v2.2.1) prediction** of **Human BRD4 Bromodomain 1 (BRD4-BD1, 127 aa)** co-folded with the nanomolar epigenetic inhibitor **(+)-JQ1** (top panel—toggle **pLDDT Confidence**, **Pocket + Ligand Sticks**, and **Secondary Structure**), then explore the real block-averaged **24×24 Lab 07 PAE tensor** alongside two illustrative failure regimes below (click or hover any cell $(i, j)$ to compare $\text{PAE}(i, j)$ against its asymmetric transpose $\text{PAE}(j, i)$):
+Inspect our real **Boltz-2 (v2.2.1) prediction** of **Human BRD4-BD1** (the 127-residue first binding domain of BRD4, a cancer-linked gene-switch protein) co-folded with its nanomolar small-molecule inhibitor **(+)-JQ1** (top panel—toggle **pLDDT Confidence**, **Pocket + Ligand Sticks**, and **Secondary Structure**), then explore the real block-averaged **24×24 Lab 07 PAE tensor** alongside two illustrative failure regimes below (click or hover any cell $(i, j)$ to compare $\text{PAE}(i, j)$ against its asymmetric transpose $\text{PAE}(j, i)$):
 
 <CofoldingDiagnosticsViewer />
 
 :::tip[Notice the Per-Atom pLDDT Gradient Inside the Ligand]
-Switch the 3D viewer above to **pLDDT Confidence** and zoom into the ligand: Boltz-2 assigns **pLDDT 99.0** (deep blue) to the buried triazole and thiophene rings hydrogen-bonded inside the acetyl-lysine pocket, while dropping **pLDDT to 87.4** (cyan) exclusively on the three solvent-exposed *tert*-butyl ester methyl carbons (and at N-terminal `SER1` / C-terminal `GLU127`)—capturing subtle physical side-group mobility inside a single small molecule!
+Switch the 3D viewer above to **pLDDT Confidence** and zoom into the ligand: Boltz-2 assigns **pLDDT 99.0** (deep blue) to the buried core rings (triazole and thiophene) anchored by hydrogen bonds deep inside BRD4's natural binding pocket, while dropping **pLDDT to 87.4** (cyan) exclusively on the three flexible methyl carbons dangling out into surrounding water (the solvent-exposed *tert*-butyl ester tail, as well as the protein's floppy chain ends `SER1` and `GLU127`)—capturing subtle physical tail mobility inside a single small molecule!
 :::
 
 ---
 
 ## 4. Hands-On Code & Live Boltz-2 Colab Lab 07
 
-In `notebooks/lab07_cofolding_diagnostics.ipynb`, we run **Boltz-2** (`boltz==2.2.1`) live on an NVIDIA L4 GPU (`FAST_MODE = False`: 3 recycling steps, 200 sampling steps, 2 diffusion samples, 200 affinity sampling steps, 5 affinity samples, `--use_msa_server`, `--use_potentials`, `--write_full_pae`, `--no_kernels`, seed 42) against **Human BRD4-BD1** (127 modeled residues, 1.60 Å X-ray crystal reference PDB `3MXF`) paired with two small molecules:
+In `notebooks/lab07_cofolding_diagnostics.ipynb`, we run **Boltz-2** (`boltz==2.2.1`) live on an NVIDIA L4 GPU (`FAST_MODE = False`: 3 recycling steps, 200 sampling steps, 2 diffusion samples, 200 affinity sampling steps, 5 affinity samples, `--use_msa_server`, `--use_potentials`, `--write_full_pae`, `--no_kernels`, seed 42) against **Human BRD4-BD1** (127 modeled residues, benchmarked against the experimental 1.60 Å X-ray crystal reference structure PDB `3MXF`) paired with two small molecules:
 
-1. **True Nanomolar Binder — (+)-JQ1:** Active (S)-enantiomer epigenetic bromodomain inhibitor (31 heavy atoms, 1 critical tetrahedral chiral center, 3 aromatic rings; experimental BRD4-BD1 isothermal titration calorimetry (ITC) $K_d \approx 49\text{–}50\text{ nM}$, $\text{p}K_d = 7.30$, $\Delta G^\circ = -9.96\text{ kcal/mol}$; biochemical $IC_{50} = 77\text{ nM}$ for BRD4-BD1 and $33\text{ nM}$ for BRD4-BD2).
-2. **Non-Binding Decoy Control — Aspirin:** Classic cyclooxygenase inhibitor (`CC(=O)Oc1ccccc1C(=O)O`, 13 heavy atoms) that does not bind BRD4-BD1.
+1. **True Nanomolar Binder — (+)-JQ1:** Active left-handed *(S)* mirror-image form of a classic small-molecule inhibitor built for BRD4's gene-switch pocket (31 heavy atoms, 1 critical 3D chiral center, 3 flat aromatic rings; direct heat-of-binding wet-lab measurement via isothermal titration calorimetry, or ITC, gives $K_d \approx 49\text{–}50\text{ nM}$, $\text{p}K_d = 7.30$, $\Delta G^\circ = -9.96\text{ kcal/mol}$; biochemical assay $IC_{50} = 77\text{ nM}$ for BRD4-BD1 and $33\text{ nM}$ for BRD4-BD2).
+2. **Non-Binding Decoy Control — Aspirin:** Everyday painkiller targeting an unrelated inflammation enzyme (cyclooxygenase; SMILES `CC(=O)Oc1ccccc1C(=O)O`, 13 heavy atoms) that does not bind BRD4-BD1.
 
 ```yaml
 # Boltz-2 YAML specification (lab07_work/inputs/brd4_jq1.yaml)
@@ -184,15 +191,15 @@ Below are the exact structural accuracy, confidence, joint affinity, and PoseBus
 
 With `--use_potentials` active, Boltz-2's predicted 3D pose clears all six RDKit chemical and geometric validity checks simultaneously:
 
-- **1. RDKit Valence & Sanitization:** **PASS** — fresh pre-sanitization audit on the raw predicted 3D ligand returns `SanitizeFlags=0` (zero valence or kekulization errors).
-- **2. Tetrahedral Chirality Preservation (`Chem.AssignStereochemistryFrom3D`):** **PASS** — atom-mapped stereocenter `ref#8(S)->pred#16(S)` matches active (+)-JQ1 input (crucial because the mirror-image (R)-enantiomer (-)-JQ1 is inactive at $> 10\,\mu\text{M}$).
-- **3. Covalent Bond Lengths:** **PASS** — maximum deviation $|\Delta d| = 0.037\text{ Å}$ vs. seeded `ETKDGv3` (`randomSeed=42`) + Merck Molecular Force Field 94 static (MMFF94s, `mmffVariant="MMFF94s"`) ideal geometry ($< 0.15\text{ Å}$ threshold).
-- **4. Covalent Bond Angles:** **PASS** — maximum deviation $|\Delta \theta| = 6.50^\circ$ vs. MMFF94s ($< 15^\circ$ threshold).
-- **5. Aromatic Ring Planarity:** **PASS** — maximum out-of-plane atom deviation **0.016 Å** across all 3 aromatic rings (thiophene, triazole, chlorophenyl; $< 0.10\text{ Å}$ threshold).
-- **6. Intermolecular Protein–Ligand Steric Clashes:** **PASS** — **0 severe clashes** ($< 2.0\text{ Å}$); minimum protein–ligand heavy-atom contact is **3.07 Å**, closely matching the experimental `3MXF` crystal minimum distance of **3.15 Å**.
+- **1. RDKit Valence & Sanitization:** **PASS** — fresh pre-sanitization audit on the raw predicted 3D ligand returns `SanitizeFlags=0` (zero impossible bond counts or invalid ring-electron assignments, known as valence or kekulization errors).
+- **2. Tetrahedral Chirality Preservation (`Chem.AssignStereochemistryFrom3D`):** **PASS** — atom-mapped 3D chiral center `ref#8(S)->pred#16(S)` matches active left-handed (+)-JQ1 input (crucial because its right-handed *(R)* mirror-image twin, (-)-JQ1, is biologically inactive even at $> 10\,\mu\text{M}$).
+- **3. Covalent Bond Lengths:** **PASS** — maximum deviation $|\Delta d| = 0.037\text{ Å}$ vs. seeded `ETKDGv3` (`randomSeed=42`) + Merck Molecular Force Field 94 static (MMFF94s, `mmffVariant="MMFF94s"`) ideal classical physics geometry ($< 0.15\text{ Å}$ threshold).
+- **4. Covalent Bond Angles:** **PASS** — maximum deviation $|\Delta \theta| = 6.50^\circ$ vs. MMFF94s ideal angles ($< 15^\circ$ threshold).
+- **5. Aromatic Ring Planarity:** **PASS** — maximum out-of-plane atom deviation **0.016 Å** across all 3 flat aromatic rings (thiophene, triazole, chlorophenyl; $< 0.10\text{ Å}$ threshold).
+- **6. Intermolecular Protein–Ligand Steric Clashes:** **PASS** — **0 severe clashes** ($< 2.0\text{ Å}$); minimum protein–ligand non-hydrogen atom contact is **3.07 Å**, closely matching the experimental `3MXF` crystal minimum distance of **3.15 Å**.
 
 :::caution[The Most Important Empirical Lesson in Lab 07: Structural Confidence ≠ Binding Affinity!]
-Look closely at the **Aspirin** column in the table above: Boltz-2's structural diffusion trunk places Aspirin neatly inside BRD4-BD1's binding pocket with **ipTM = 0.978**, **Ligand pLDDT = 97.65**, and **Pocket→Ligand PAE = 0.62 Å**! Why? Because the structural module is trained almost exclusively on *co-crystallized bound complexes* in the PDB—its learned conditional distribution assumes that any protein + ligand pair handed to it *does* form a complex.
+Look closely at the **Aspirin** column in the table above: Boltz-2's structural diffusion trunk places Aspirin neatly inside BRD4-BD1's binding pocket with **ipTM = 0.978**, **Ligand pLDDT = 97.65**, and **Pocket→Ligand PAE = 0.62 Å**! Why? Because the structural module is trained almost exclusively on *already-bound co-crystallized complexes* in the PDB—its learned conditional distribution assumes that any protein + ligand pair handed to it *does* form a complex.
 
 Only **Boltz-2's dedicated binding-affinity head**—trained explicitly on active binders *and* inactive decoys from experimental wet-lab assays—sees through the geometric mirage, slashing binder probability from **98.8% down to 31.8%** and separating predicted potency by **+3.88 log units (7,534× weaker $IC_{50}$, +5.29 kcal/mol)**. Never rank virtual screening hits by ipTM or pLDDT alone!
 :::
@@ -207,8 +214,8 @@ Only **Boltz-2's dedicated binding-affinity head**—trained explicitly on activ
 
 ### Key Takeaways for Machine Learning Engineers
 
-1. **Triangle updates enforce Euclidean consistency; non-equivariant Cartesian diffusion scales all-atom co-folding:** AlphaFold 2's $O(L^3)$ triangle updates and rigid $SE(3)$ frames solved proteins, while AlphaFold 3, Chai-1, and Boltz-2 generalized to arbitrary ligands, ions, and nucleic acids via unified Pairformer trunks (48 blocks in AlphaFold 3, Chai-1, and Boltz-1; 64 blocks in Boltz-2) + $SE(3)$-augmented all-atom diffusion.
-2. **Always read pLDDT, asymmetric PAE, ipTM, and PoseBusters together:** High per-domain pLDDT does not imply correct inter-chain docking (inspect both `Prot→Lig` and `Lig→Prot` off-diagonal PAE blocks), low pLDDT ($< 50$) typically indicates real physical IDRs, and always verify chirality, ring planarity, and steric clearance before trusting sub-2 Å RMSD.
+1. **Triangle updates enforce Euclidean consistency; non-equivariant Cartesian diffusion scales all-atom co-folding:** AlphaFold 2's $O(L^3)$ triangle updates and rigid $SE(3)$ frames solved proteins, while AlphaFold 3, Chai-1, and Boltz-2 generalized to arbitrary ligands, ions, and DNA/RNA via unified Pairformer trunks (48 blocks in AlphaFold 3, Chai-1, and Boltz-1; 64 blocks in Boltz-2) + $SE(3)$-augmented all-atom diffusion.
+2. **Always read pLDDT, asymmetric PAE, ipTM, and PoseBusters together:** High per-domain pLDDT does not imply correct inter-chain docking (inspect both Protein→Ligand and Ligand→Protein off-diagonal PAE blocks), low pLDDT ($< 50$) typically indicates real physical IDRs (naturally floppy protein segments), and always verify 3D chirality, ring planarity, and steric clearance before trusting $< 2.0\text{ Å}$ RMSD.
 3. **Do not confuse structural confidence (ipTM) with wet-lab affinity:** As proved live on BRD4-BD1 + Aspirin (ipTM = 0.978 vs. `affinity_probability_binary` = 0.318), structural diffusion carries a strong bound-complex prior—always pair co-folding geometry with dedicated affinity/binder heads or orthogonal physics-based scoring.
 
 Now that we can predict 3D complexes and audit structural confidence rigorously, we invert the problem: generating *brand-new* therapeutic proteins and small-molecule binders from scratch in **[Chapter 8: Generative Biodesign & Virtual Screening](/08-generative-biodesign/)**.

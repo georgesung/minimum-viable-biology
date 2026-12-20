@@ -1,0 +1,96 @@
+---
+title: "Bio 101 in 5 Minutes: The Physical Cast of Characters"
+description: "A zero-prerequisite visual primer for ML engineers: cell anatomy, DNA → RNA → protein chains, residues vs. side chains, enzymes, receptors, ligands, antibodies, and key units."
+---
+
+import Bio101Diagrams from '../../components/Bio101Diagrams.astro';
+import Term from '../../components/Term.astro';
+
+If you have not touched biology since high school—or never took it at all—start right here. Almost all of the intimidation in Bio × AI papers comes from about **15 everyday physical objects** hiding behind unfamiliar names.
+
+Read this page once in five minutes. You do not need to memorize anything: throughout the rest of this guide, any core biology word with a subtle dotted underline (like <Term id="residue">residue</Term> or <Term id="ligand">ligand</Term>) can be hovered or tapped for an instant plain-English reminder, and every term lives in the searchable [Bio ↔ ML Glossary](/glossary/).
+
+---
+
+## 1. The Rooms of a Cell
+
+A living cell is a microscopic water-filled factory wrapped in a thin oily wall. Only six locations matter for almost all of Bio × AI:
+
+<Bio101Diagrams kind="cell" />
+
+- **<Term id="cell-membrane">Cell membrane</Term> (the outer wall):** A thin (~4 nm) oily barrier around every cell. Tiny oily drugs (pills) can slip straight through it; huge water-loving proteins like antibodies bounce right off.
+- **<Term id="cytosol">Cytosol</Term> (the factory floor):** The crowded watery interior of the cell (nearly neutral acidity, pH 7.4) where most proteins float around doing chemical work.
+- **<Term id="nucleus">Nucleus</Term> (the code vault):** A locked inner room holding the cell's master **DNA** blueprints.
+- **<Term id="ribosome">Ribosome</Term> (the 3D printer):** A molecular machine on the factory floor that reads copied messages (**mRNA**) three letters at a time and prints out protein chains.
+- **<Term id="endosome">Endosome</Term> and <Term id="lysosome">lysosome</Term> (intake shuttle and recycling bin):** When a cell swallows something from its outer surface, it wraps it inside an acidic bubble (endosome, pH ~5.5) and often routes it to the lysosome (pH ~4.8) to be shredded into parts.
+
+> **Why this matters for ML engineers:** Before you train a model to design a drug, the very first question is *"is my target outside the cell wall or inside it?"* An intracellular target usually needs a tiny oral pill or an RNA delivery bubble; an extracellular or wall-mounted target can be grabbed by an injected antibody.
+
+---
+
+## 2. The Three Molecular Strings: DNA → RNA → Protein
+
+Biology stores information in one 1D string and executes work with another:
+
+1. **<Term id="dna">DNA</Term> (4-letter archival code: `A, C, G, T`):** Two complementary strands twisted into a double helix and stored safely inside the nucleus. Each letter is called a **<Term id="nucleotide">nucleotide</Term>** (or **base**); paired letters across the two strands are counted in **base pairs (bp)**.
+2. **<Term id="rna">RNA</Term> (4-letter working copy: `A, C, G, U`):** When a cell wants to build a protein, it copies one gene from DNA into a temporary single-stranded message (**<Term id="transcription">transcription</Term>**), snips out unused spacer stretches (**<Term id="intron">introns</Term>**), and stitches the kept parts (**<Term id="exon">exons</Term>**) into a clean **<Term id="mrna">mRNA</Term>** tape.
+3. **<Term id="protein">Protein</Term> (20-letter working hardware):** A ribosome reads the mRNA three letters at a time (each 3-letter chunk is a **<Term id="codon">codon</Term>**) and strings together a chain of **20 standard <Term id="amino-acid">amino acids</Term>** (**<Term id="translation">translation</Term>**). That floppy 1D string then crumples into a specific 3D machine.
+
+### Backbone, Side Chain, and "Residue" — Decoded
+
+Biologists constantly say *"residue 182"* or *"side-chain packing"*. All it means is this:
+
+<Bio101Diagrams kind="chain" />
+
+- **<Term id="backbone">Backbone</Term>:** Every one of the 20 amino acids plugs into the exact same repeating chemical wire (`N — Cα — C`), running from the **N-terminus** (start, index 0) to the **C-terminus** (end, index $L - 1$).
+- **<Term id="side-chain">Side chain</Term>:** Hanging off each `Cα` atom is a distinct chemical branch—that branch is the *only* difference between the 20 amino acids. Some side chains are oily, some are positively charged (`+`), some are negatively charged (`−`), some are tiny, and some are bulky.
+- **<Term id="residue">Residue</Term>:** Literally just biologists' shorthand for **one amino acid slot in a chain** (one token position $i$). When a paper mentions "a 300-residue protein", read "a sequence of length 300".
+
+### Why a 1D Chain Folds Into a 3D Machine
+
+Because cells are filled with water, the 20 amino acid side chains split into two opposing camps:
+
+- **<Term id="hydrophobic">Hydrophobic (oily, water-hating)</Term>** side chains (like Leucine `L`, Isoleucine `I`, Valine `V`) hide away from water by packing tightly into the dry center of the protein.
+- **<Term id="polar">Polar and charged (water-loving)</Term>** side chains (like Lysine `K+`, Aspartate `D−`) stay on the outside face interacting with water so the protein stays dissolved instead of clumping into useless solid gunk (**<Term id="aggregation">aggregation</Term>**).
+
+As the chain collapses, its backbone snaps into two recurring geometric building blocks: corkscrew rods called **<Term id="alpha-helix">alpha-helices</Term>** and pleated ribbons called **<Term id="beta-sheet">beta-sheets</Term>**.
+
+---
+
+## 3. The Four Molecular Cast Members in Every Bio × AI Paper
+
+Whenever a paper names a disease target or a medicine, it almost always falls into one of these four roles:
+
+| Cast Member | What It Physically Does | Everyday Analogy | ML Mental Model |
+| :--- | :--- | :--- | :--- |
+| **<Term id="enzyme">Enzyme</Term>** | A protein power tool that grabs a specific input chemical (**<Term id="substrate">substrate</Term>**) inside its **<Term id="active-site">active site</Term>** and converts it into a new molecule millions of times faster than random chance. | A specialized assembly-line machine. | A hardware accelerator for one chemical reaction (e.g., <Term id="kinase">kinases</Term> switch cell signals on/off). |
+| **<Term id="receptor">Receptor</Term>** | A sensor protein—often straddling the cell membrane (like **<Term id="gpcr">GPCRs</Term>**)—that detects an outside molecule and fires a signal inside the cell. | A doorbell mounted on the factory wall. | An event listener / API endpoint (~35% of approved drugs target GPCRs). |
+| **<Term id="ligand">Ligand</Term> / <Term id="small-molecule">Small Molecule</Term>** | Any molecule—usually a compact 30–50 atom drug pill—that plugs snugly into a concave **<Term id="binding-pocket">binding pocket</Term>** on a target protein to block or trigger it. | A physical key fitting into a lock. | A small 2D/3D molecular graph (encoded as a <Term id="smiles">SMILES</Term> text string). |
+| **<Term id="antibody">Antibody</Term> & <Term id="antigen">Antigen</Term>** | A large Y-shaped immune protein (**antibody**) whose flexible fingertips (**<Term id="cdr">CDR loops</Term>**, forming the **<Term id="paratope">paratope</Term>**) latch tightly onto a specific patch (**<Term id="epitope">epitope</Term>**) on a foreign or tumor target (**antigen**). | A custom homing clamp built by your immune system. | A programmable extracellular binder (~150 kDa; single-domain **<Term id="nanobody">nanobodies</Term>** are ~15 kDa mini versions). |
+
+---
+
+## 4. Four Quick Units & Words You Will See Everywhere
+
+1. **<Term id="angstrom">Ångström (Å)</Term>:** Atomic ruler ($1\text{ Å} = 0.1\text{ nm}$). Chemical bonds are ~1.5 Å; two atoms closer than ~2.2 Å without a bond are overlapping (**<Term id="steric-clash">steric clash</Term>**); a typical protein is ~40 Å wide.
+2. **<Term id="dalton">Kilodalton (kDa)</Term>:** Molecular weight. An oral pill is ~0.4 kDa, a typical protein is ~40 kDa, and an antibody is ~150 kDa.
+3. **<Term id="kd">Dissociation constant</Term> ($K_d$):** How tightly two molecules stick together in water. **Smaller = tighter:** 1 µM (micromolar) is a weak starting hit; 10 nM (nanomolar) is clinical drug strength; 10 pM (picomolar) is ultra-tight.
+4. **<Term id="wildtype">Wildtype (WT)</Term> vs. Mutant:** Wildtype is the original natural version of a sequence (`main` branch). A **mutant** or **variant** has one or more letter edits (for example, `M182T` means position 182 changed from Methionine `M` to Threonine `T`).
+
+---
+
+## 5. Quick Bio ↔ ML Rosetta Stone
+
+| When a Bio Paper Says... | Read It As... | Where We Go Deeper |
+| :--- | :--- | :--- |
+| **Residue / Sequence length $L$** | One amino acid token slot in a chain of length $L$ | [Ch 1](/01-wetware-physics/) |
+| **<Term id="ph">pH</Term> and <Term id="pka">pKa</Term>** | Acidity scalar and the threshold where a chemical group flips charge (`+` / `0` / `−`) | [Ch 1](/01-wetware-physics/) |
+| **Exon / Intron / <Term id="isoform">Isoform</Term>** | Kept code blocks / cut-out spacers / compiled protein version | [Ch 2](/02-central-dogma/) |
+| **<Term id="homolog">Homolog</Term> / <Term id="msa">MSA</Term>** | Evolutionary cousin proteins / a table lining up cousins across species | [Ch 3](/03-evolution-and-msas/) |
+| **<Term id="assay">Assay</Term> / <Term id="dms">DMS</Term>** | A wet-lab benchmark experiment / testing thousands of single-letter mutations at once | [Ch 4](/04-wetlab-io-and-formats/), [Ch 6](/06-bio-language-models/) |
+| **<Term id="scrna-seq">scRNA-seq</Term> / <Term id="perturb-seq">Perturb-seq</Term>** | Sparse `cells × genes` mRNA count matrix / same matrix after <Term id="crispr">CRISPR</Term> `do(gene)` edits | [Ch 4](/04-wetlab-io-and-formats/), [Ch 9](/09-virtual-cells/) |
+| **<Term id="xray-crystallography">X-ray</Term> / <Term id="cryo-em">Cryo-EM</Term> / PDB** | Lab cameras that measure 3D atomic coordinates stored in the Protein Data Bank | [Ch 5](/05-3d-structures-and-eval-traps/) |
+| **<Term id="plddt">pLDDT</Term>, <Term id="pae">PAE</Term>, <Term id="iptm">ipTM</Term>** | Local 3D confidence, pairwise alignment uncertainty, and cross-chain docking confidence | [Ch 7](/07-cofolding-and-affinity/) |
+| **<Term id="in-vitro">In silico / In vitro / In vivo</Term>** | On a GPU / in a lab test tube / inside a living organism | [Ch 11](/11-where-to-build-next/) |
+
+Ready for the engineering numbers? Head into **[Chapter 0: Physical Scales & Modalities](/00-scales-and-modalities/)** to calibrate sizes, timescales, binding energy, and drug types—or browse the full **[Bio ↔ ML Glossary](/glossary/)** anytime.

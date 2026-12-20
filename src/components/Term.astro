@@ -1,0 +1,179 @@
+---
+import { GLOSSARY_MAP } from '../data/glossary.mjs';
+
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+const entry = GLOSSARY_MAP.get(id);
+
+if (!entry) {
+  throw new Error(`[Term.astro] Unknown glossary term id "${id}". Add it to src/data/glossary.mjs.`);
+}
+
+const hasSlot = Astro.slots.has('default');
+---
+<span
+  class="mvb-term"
+  tabindex="0"
+  role="button"
+  aria-label={`${entry.term}: ${entry.short}`}
+  data-term={entry.term}
+  data-short={entry.short}
+  data-analogy={entry.analogy}
+  data-id={entry.id}
+>{hasSlot ? <slot /> : entry.term}</span>
+
+<script>
+  (() => {
+    if (typeof window === 'undefined' || (window as any).__mvbTermInit) return;
+    (window as any).__mvbTermInit = true;
+
+    const pop = document.createElement('div');
+    pop.id = 'mvb-term-popover';
+    pop.setAttribute('role', 'tooltip');
+    pop.hidden = true;
+    pop.innerHTML =
+      '<div class="mvb-tip-title"></div>' +
+      '<div class="mvb-tip-body"></div>' +
+      '<div class="mvb-tip-analogy"><span class="mvb-tip-kicker">ML lens:</span> <span class="mvb-tip-analogy-text"></span></div>';
+    document.body.appendChild(pop);
+
+    const titleEl = pop.querySelector('.mvb-tip-title') as HTMLElement;
+    const bodyEl = pop.querySelector('.mvb-tip-body') as HTMLElement;
+    const analogyWrap = pop.querySelector('.mvb-tip-analogy') as HTMLElement;
+    const analogyEl = pop.querySelector('.mvb-tip-analogy-text') as HTMLElement;
+
+    let activeEl: HTMLElement | null = null;
+    let pinned = false;
+    let hideTimer: number | null = null;
+
+    function clearHide() {
+      if (hideTimer !== null) {
+        window.clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+    }
+
+    function positionPopover(target: HTMLElement) {
+      const rect = target.getBoundingClientRect();
+      const pad = 12;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      pop.style.left = '0px';
+      pop.style.top = '0px';
+      pop.hidden = false;
+
+      const tipW = pop.offsetWidth;
+      const tipH = pop.offsetHeight;
+
+      let left = rect.left + rect.width / 2 - tipW / 2;
+      left = Math.max(pad, Math.min(left, vw - tipW - pad));
+
+      let top = rect.top - tipH - 10;
+      if (top < pad) {
+        top = rect.bottom + 10;
+      }
+      if (top + tipH > vh - pad) {
+        top = Math.max(pad, vh - tipH - pad);
+      }
+
+      pop.style.left = `${Math.round(left)}px`;
+      pop.style.top = `${Math.round(top)}px`;
+    }
+
+    function show(target: HTMLElement) {
+      clearHide();
+      activeEl = target;
+      titleEl.textContent = target.dataset.term || '';
+      bodyEl.textContent = target.dataset.short || '';
+      const analogy = target.dataset.analogy || '';
+      if (analogy) {
+        analogyWrap.hidden = false;
+        analogyEl.textContent = analogy;
+      } else {
+        analogyWrap.hidden = true;
+      }
+      positionPopover(target);
+    }
+
+    function hide(immediate = false) {
+      clearHide();
+      if (immediate) {
+        pop.hidden = true;
+        activeEl = null;
+        pinned = false;
+        return;
+      }
+      hideTimer = window.setTimeout(() => {
+        if (!pinned) {
+          pop.hidden = true;
+          activeEl = null;
+        }
+      }, 120);
+    }
+
+    document.addEventListener('mouseover', (e) => {
+      const el = (e.target as HTMLElement | null)?.closest?.('.mvb-term') as HTMLElement | null;
+      if (el) {
+        if (!pinned || activeEl === el) show(el);
+      } else if (activeEl && !pinned && !(e.target as HTMLElement | null)?.closest?.('#mvb-term-popover')) {
+        hide();
+      }
+    });
+
+    pop.addEventListener('mouseenter', clearHide);
+    pop.addEventListener('mouseleave', () => {
+      if (!pinned) hide();
+    });
+
+    document.addEventListener('focusin', (e) => {
+      const el = (e.target as HTMLElement | null)?.closest?.('.mvb-term') as HTMLElement | null;
+      if (el) show(el);
+    });
+
+    document.addEventListener('focusout', (e) => {
+      const el = (e.target as HTMLElement | null)?.closest?.('.mvb-term') as HTMLElement | null;
+      if (el && !pinned) hide();
+    });
+
+    document.addEventListener('click', (e) => {
+      const el = (e.target as HTMLElement | null)?.closest?.('.mvb-term') as HTMLElement | null;
+      if (el) {
+        e.preventDefault();
+        if (pinned && activeEl === el) {
+          hide(true);
+        } else {
+          pinned = true;
+          show(el);
+        }
+        return;
+      }
+      if (!(e.target as HTMLElement | null)?.closest?.('#mvb-term-popover')) {
+        hide(true);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !pop.hidden) {
+        hide(true);
+      }
+    });
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!pop.hidden && activeEl) {
+          if (pinned) positionPopover(activeEl);
+          else hide(true);
+        }
+      },
+      { passive: true }
+    );
+    window.addEventListener('resize', () => {
+      if (!pop.hidden && activeEl) positionPopover(activeEl);
+    });
+  })();
+</script>

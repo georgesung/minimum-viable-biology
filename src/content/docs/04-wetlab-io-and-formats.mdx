@@ -5,6 +5,7 @@ description: "Illumina vs. Nanopore sequencing, droplet scRNA-seq UMI sparsity, 
 
 import ColabBadge from '../../components/ColabBadge.astro';
 import AssayNoiseAndChiralityExplorer from '../../components/AssayNoiseAndChiralityExplorer.astro';
+import Term from '../../components/Term.astro';
 
 <ColabBadge
   notebook="lab04_bio_formats_tour.ipynb"
@@ -18,14 +19,14 @@ When you train a language model on web text or a recommender system on click log
 
 Most high-throughput biological measurements have to break cells open just to count what was inside, amplify tiny traces of molecules millions of times (introducing exponential distortion along the way), and drop 80% to 95% of a single cell's contents on the floor before the sensor ever sees them. Meanwhile, on the drug chemistry side, a standard 1D text string or 2D molecular graph can completely miss 3D mirror-image handedness or acid-base electrical charges—feeding the wrong physical molecule into your neural network.
 
-This chapter gives you an engineer's tour of the actual lab instruments that read deoxyribonucleic acid (DNA), count single-cell gene activity, edit genes with Clustered Regularly Interspaced Short Palindromic Repeats (CRISPR), and represent drug molecules, along with the core file formats (FASTQ, `.h5ad`, mmCIF, and SMILES) you will load into PyTorch tensors.
+This chapter gives you an engineer's tour of the physical lab tests (<Term id="assay">assays</Term>) and instruments that read DNA, count single-cell gene activity, edit genes with <Term id="crispr">CRISPR</Term>, and represent small-molecule drugs—along with the core file formats (FASTQ, `.h5ad`, mmCIF, and SMILES) you will load into PyTorch tensors.
 
 :::note[What This Unlocks in the Real World]
 Modeling sensor noise and 3D molecular handedness directly powers clinical, agricultural, and consumer breakthroughs:
 
 - **Mirror-image chirality saves lives—and controls flavor and scent:** Getting *(S)* vs. *(R)* handedness right is why *(S)*-Ibuprofen relieves pain while its mirror twin sits idle, *(R)*-carvone tastes like fresh spearmint while *(S)*-carvone tastes like caraway bread, and mirror-image fragrances smell like citrus versus pine.
 - **Early cancer liquid biopsies and farm outbreak alerts:** Modeling Phred sequencing error lets diagnostics catch 1-in-10,000 circulating tumor DNA mutations in a blood draw—or detect avian flu in poultry barns days before a flock falls ill.
-- **Precision skincare and gut-health diagnostics:** Accounting for 85%–90% droplet single-cell ribonucleic acid sequencing (scRNA-seq) `.h5ad` dropout separates genuine skin-inflammation or microbiome biomarkers from capture noise.
+- **Precision skincare and gut-health diagnostics:** Accounting for 85%–90% droplet single-cell RNA-seq (scRNA-seq) `.h5ad` dropout separates genuine skin-inflammation or microbiome biomarkers from capture noise.
 :::
 
 ---
@@ -34,30 +35,30 @@ Modeling sensor noise and 3D molecular handedness directly powers clinical, agri
 
 Comparing biological assays to chip bring-up and post-silicon verification clarifies three physical measurement laws:
 
-1. **Destructive Readouts (No Continuous State Trace):** In silicon debugging, Joint Test Action Group (JTAG) scan chains inspect internal flip-flops without destroying the die. Almost every high-throughput molecular assay—bulk ribonucleic acid (RNA) sequencing, single-cell transcriptomics, mass-spectrometry proteomics—**lyses (dissolves) the cell** to extract its molecules. You never observe the *same* cell at $t = 0$ and $t = 6\text{ hours}$; you observe two distinct killed cell samples drawn from an asynchronous population, forcing trajectory models to solve an optimal-transport or population-distribution inference problem.
-2. **Nonlinear Exponential Amplification (PCR Bias):** A single human cell contains only ~10–30 picograms of total RNA (~300,000 messenger RNA, or mRNA, molecules). Detecting picogram inputs requires **Polymerase Chain Reaction (PCR)** cycling, where each thermal cycle duplicates template strands with efficiency $\epsilon \in [0.7, 1.0]$:
+1. **Destructive Readouts (No Continuous State Trace):** In silicon debugging, JTAG scan chains inspect internal flip-flops without destroying the die. Almost every high-throughput molecular assay—bulk RNA sequencing, single-cell gene counting, mass-spec protein profiling—**<Term id="lysis">lyses</Term> (bursts open and dissolves) the cell** to spill out its molecules. You never observe the *same* cell at $t = 0$ and $t = 6\text{ hours}$; you observe two distinct killed cell samples drawn from an asynchronous population, forcing trajectory models to solve an optimal-transport or population-distribution inference problem.
+2. **Nonlinear Exponential Amplification (PCR Bias):** A single human cell contains only ~10–30 picograms of total RNA (~300,000 mRNA transcripts). Detecting picogram traces requires **<Term id="pcr">PCR</Term> amplification**, a heating-and-cooling copying loop where each cycle doubles target strands with efficiency $\epsilon \in [0.7, 1.0]$:
 
 $$
 N_{\text{reads}} = N_0 (1 + \epsilon)^c
 $$
 
-After $c = 25$ cycles, a tiny efficiency difference between an easy-to-melt 50% guanine-cytosine (GC) amplicon ($\epsilon_A = 0.96$) and a hairpin-prone 72%-GC amplicon ($\epsilon_B = 0.84$) distorts their relative abundance by $(1.96 / 1.84)^{25} \approx \mathbf{4.9\times}$!
-3. **Read vs. Write Cost & Latency Asymmetry:** *Reading* DNA costs less than \$2 per gigabase on modern high-throughput flow cells. *Writing* custom 1,000-base-pair gene constructs de novo still takes **5–15 business days** of chemical oligonucleotide synthesis, enzymatic assembly, cloning, and sequence verification.
+After $c = 25$ cycles, a tiny copying-efficiency gap between an easy-to-melt 50% <Term id="gc-content">GC-content</Term> DNA fragment ($\epsilon_A = 0.96$) and a sticky, self-folding 72%-GC fragment ($\epsilon_B = 0.84$) distorts their measured ratio by $(1.96 / 1.84)^{25} \approx \mathbf{4.9\times}$!
+3. **Read vs. Write Cost & Latency Asymmetry:** *Reading* DNA costs less than \$2 per gigabase on modern high-throughput flow cells. *Writing* custom 1,000-base-pair gene constructs from scratch still takes **5–15 business days** of chemical short-strand synthesis, enzymatic stitching, bacterial cloning, and QC sequencing.
 
 ---
 
 ## 2. Reading Nucleic Acids: Short-Read Illumina vs. Long-Read Nanopore
 
-Modern Next-Generation Sequencing (NGS) splits into two complementary physical regimes:
+Modern high-throughput sequencing splits into two complementary physical regimes:
 
 | Instrument Family | Physical Readout Mechanism | Typical Read Length | Per-Base Error Profile & Use Case |
 | :--- | :--- | :--- | :--- |
-| **Illumina (Sequencing-by-Synthesis)** | Bridge-amplifies DNA clusters on a glass flow cell; images fluorescent reversible dye-terminator nucleotides one cycle at a time | **150–300 base pairs (bp)** (paired-end) | **~0.1% substitution error ($Q \ge 30$)**. Workhorse for variant calling, Assay for Transposase-Accessible Chromatin using sequencing (ATAC-seq), and single-cell 3'-tag counting—but **shreds full-length splice isoforms** longer than 300 bp! |
-| **Oxford Nanopore / PacBio (Long-Read)** | **Oxford Nanopore:** threads native DNA/RNA through a protein nanopore (measuring ionic picoampere current shifts). **PacBio:** immobilizes a single DNA polymerase inside a zero-mode waveguide (reading optical fluorescent incorporation pulses). | **10–200+ kilobases (kb)** | **~0.1%–1% error** (modern R10.4 duplex / HiFi, concentrated in homopolymer run lengths like `AAAAAAA`). Resolves **complete multi-exon splice isoforms**, structural rearrangements, and native cytosine-phosphate-guanine (CpG) methylation without PCR! |
+| **Illumina (Sequencing-by-Synthesis)** | Copies each DNA fragment into a tiny glowing spot on a glass chip; photographs fluorescently tagged bases added one letter per cycle | **150–300 base pairs (bp)** (paired-end) | **~0.1% substitution error ($Q \ge 30$)**. Workhorse for mutation calling, ATAC-seq (which maps open, readable DNA), and single-cell 3'-tag counting—but **shreds full-length spliced transcripts** longer than 300 bp! |
+| **Oxford Nanopore / PacBio (Long-Read)** | **Oxford Nanopore:** threads an intact single DNA or RNA strand through a microscopic protein pore (measuring picoampere ionic current shifts). **PacBio:** watches a single copying enzyme inside a nanoscale light well as it incorporates glowing bases in real time. | **10–200+ kilobases (kb)** | **~0.1%–1% error** (modern R10.4 duplex / HiFi, concentrated in single-letter runs like `AAAAAAA`). Reads **complete multi-exon transcripts end to end**, structural rearrangements, and native CpG methylation (chemical on/off tags on C–G sites) without PCR! |
 
 ### Phred Base-Quality Scores (FASTQ)
 
-Raw sequencing reads arrive in **FASTQ** files—four lines per read pairing the nucleotide string with an equal-length American Standard Code for Information Interchange (ASCII) string encoding per-base error probability $P_{\text{err}}$ on the logarithmic **Phred scale**:
+Raw sequencing reads arrive in **FASTQ** files—four lines per read pairing the nucleotide sequence string with an equal-length ASCII string encoding per-base error probability $P_{\text{err}}$ on the logarithmic **<Term id="phred">Phred scale</Term>**:
 
 $$
 Q = -10 \log_{10} P_{\text{err}} \iff P_{\text{err}} = 10^{-Q / 10}
@@ -71,19 +72,19 @@ In standard Sanger/Illumina Phred+33 encoding, each ASCII byte `ch` stores $Q = 
 
 ---
 
-## 3. Single-Cell Transcriptomics (scRNA-seq): Barcodes, Unique Molecular Identifiers (UMIs) & Dropout Zeros
+## 3. Single-Cell Transcriptomics (scRNA-seq): Barcodes, UMIs & Dropout Zeros
 
-Bulk RNA sequencing grinds up 1,000,000 cells together, averaging away distinct cell types (like averaging user embeddings across an entire city). **Droplet-based single-cell RNA sequencing (scRNA-seq, e.g., 10x Genomics Chromium)** isolates individual cells inside nanoliter oil-water droplets alongside a hydrogel bead coated with capture oligonucleotides containing three functional fields:
+Bulk RNA sequencing grinds up 1,000,000 cells together, averaging away distinct cell types (like averaging user embeddings across an entire city). **Droplet-based <Term id="scrna-seq">scRNA-seq</Term>** (single-cell RNA sequencing, e.g., 10x Genomics Chromium) isolates individual cells one by one inside nanoliter oil-water droplets alongside a microscopic gel bead coated with DNA capture hooks carrying three fields:
 
-1. **Poly(dT) Primer (`TTTTTTTT...`):** Grabs the $3'$ poly-A tail of eukaryotic mRNAs upon cell lysis inside the droplet.
-2. **Cell Barcode:** A tag of ~16 nucleotides (nt) identical across all oligos on one bead—identifying which single cell every transcript came from.
-3. **Unique Molecular Identifier (UMI, ~10–12 random nt):** Unique to *each individual capture oligo molecule* before PCR begins! After 20 cycles of PCR amplification and Illumina sequencing, 500 reads sharing the same (Cell Barcode, Gene, UMI) tuple collapse deterministically back to **1 original mRNA molecule**—eliminating exponential PCR duplicate distortion!
+1. **Poly(dT) Capture Tail (`TTTTTTTT...`):** Grabs the matching `AAAA...` tail ($3'$ poly-A tail) of human mRNAs as soon as the cell bursts open inside the droplet.
+2. **Cell Barcode:** A ~16-nucleotide (nt) DNA tag identical across every hook on one bead—identifying which single cell every transcript came from.
+3. **<Term id="umi">Unique Molecular Identifier (UMI)</Term> (~10–12 random nt):** A random per-molecule UUID stamped onto *each individual capture hook* before PCR begins! After 20 cycles of PCR amplification and Illumina sequencing, 500 reads sharing the same (Cell Barcode, Gene, UMI) tuple collapse deterministically back to **1 original mRNA molecule**—eliminating exponential PCR duplicate distortion!
 
 ### Why `.h5ad` Single-Cell Tensors Are 80%–95% Zeros
 
-Despite UMI deduplication, reverse transcription and poly-A capture inside a nanoliter droplet only succeed on **$\eta \approx 5\%\text{ to }20\%$** of the mRNA transcripts physically present in that cell.
+Despite UMI deduplication, capturing mRNAs and copying them into sequenceable DNA inside a nanoliter droplet (reverse transcription) only succeeds on **$\eta \approx 5\%\text{ to }20\%$** of the mRNA transcripts physically present in that cell.
 
-If a key lineage transcription factor (TF) is genuinely active at $m = 5$ mRNA copies inside a cell and your droplet assay captures $\eta = 10\%$ of molecules independently, the probability of observing **zero UMIs** in that cell is $(1 - 0.10)^5 = \mathbf{59.0\%}$! Test this directly in Tab 1 below—and toggle to Tab 2 to inspect the small-molecule stereochemistry trap covered in Section 5:
+If a key lineage <Term id="transcription-factor">transcription factor (TF)</Term> is genuinely active at $m = 5$ mRNA copies inside a cell and your droplet assay captures $\eta = 10\%$ of molecules independently, the probability of observing **zero UMIs**—a false-negative <Term id="dropout">dropout zero</Term>—in that cell is $(1 - 0.10)^5 = \mathbf{59.0\%}$! Test this directly in Tab 1 below—and toggle to Tab 2 to inspect the small-molecule mirror-image trap covered in Section 5:
 
 <AssayNoiseAndChiralityExplorer />
 
@@ -93,18 +94,26 @@ If a key lineage transcription factor (TF) is genuinely active at $m = 5$ mRNA c
 
 ### DNA Synthesis Constraints (Why You Cannot Order Arbitrary Tokens)
 
-Chemical phosphoramidite synthesis builds single-stranded DNA oligos (~60–300 nt) one base at a time with ~99.3%–99.5% step coupling efficiency; longer genes (0.5–5 kb) are stitched together enzymatically from overlapping oligos. Whenever your generative model outputs DNA sequences for physical ordering, synthesis vendors immediately reject designs violating three physical rules:
-- **Extreme Global or Local GC%:** Windows with $< 25\%$ or $> 70\%$ GC fail hybridization assembly or stall polymerases.
-- **Homopolymer Runs:** Poly-G stretches like `GGGGGG` self-associate into intermolecular G-quadruplex structures and aggregates that stall chemical synthesis and polymerases, while long runs like `AAAAAAAAAA` (> 8–10 identical bases) cause polymerase slippage insertions and deletions (indels).
-- **Inverted Repeats / Secondary Hairpins:** Palindromic stems ($\Delta G_{\text{fold}} < -15\text{ kcal/mol}$) fold back on themselves instead of annealing to partner oligos.
+In NLP, any token string from your vocabulary renders cleanly. When your generative bio model outputs a DNA sequence for physical testing, a DNA foundry has to chemically print short single-stranded pieces (~60–300 nt) one base at a time and enzymatically stitch overlapping pieces into full genes (0.5–5 kb). Vendor QC pipelines immediately reject sequences that violate three physical manufacturability rules:
+- **Extreme Global or Local GC%:** Sliding windows with $< 25\%$ or $> 70\%$ GC fail strand-stitching assembly or stall copying enzymes.
+- **Single-Letter Runs (Homopolymers):** Repeated G stretches like `GGGGGG` clump into tangled multi-strand knots that jam chemical printing and copying enzymes, while long runs like `AAAAAAAAAA` (> 8–10 identical bases) make polymerases slip and introduce random insertions and deletions (indels).
+- **Self-Folding Hairpins (Inverted Repeats):** Palindromic stretches ($\Delta G_{\text{fold}} < -15\text{ kcal/mol}$) snap back onto themselves like folded tape instead of pairing with neighbor fragments during assembly.
 
 ### Causal Genetic Perturbations: CRISPRko vs. CRISPRi vs. CRISPRa + Perturb-seq
 
-Observational scRNA-seq measures *correlations* across genes; training causal "Virtual Cell" models ([Chapter 9](/09-virtual-cells/)) requires **interventional `do(gene)` perturbations** via **CRISPR**:
+Observational scRNA-seq only measures *correlations* across genes. Training causal "Virtual Cell" models ([Chapter 9](/09-virtual-cells/)) requires **interventional `do(gene)` perturbations**—physically switching specific genes off or on inside living cells via **CRISPR** (a programmable protein guided to a target DNA address by a 20-nt RNA spacer inside a ~100-nt guide RNA):
 
-- **CRISPR-Cas9 Knockout (CRISPRko):** A 20-nt targeting spacer inside a ~100-nt single-guide RNA (sgRNA) directs Cas9 endonuclease to slice a targeted exon, inducing error-prone repair (Non-Homologous End Joining) that creates random frameshift indels. *(Caveat: ~1/3 of indels are in-frame $3k$ indels that retain partial protein function, and double-strand DNA breaks trigger p53 DNA-damage stress responses!)*
-- **CRISPR Interference (CRISPRi) & Activation (CRISPRa):** Fuses **catalytically dead Cas9 (dCas9)**—which binds DNA without cutting it!—to a transcriptional repressor domain (**Krüppel-associated box, KRAB**, for CRISPRi, cleanly silencing transcription from a promoter without DNA damage) or transcriptional activators (**VP64 / p65 / Rta** for CRISPRa, turning a silent endogenous gene *on*).
-- **Pooled Perturb-seq:** Infects millions of cells in a single flask with a pooled lentiviral library of thousands of distinct sgRNAs at low multiplicity of infection (~0.2 viruses/cell, ensuring almost every infected cell receives **exactly one** genetic perturbation), then captures both the **guide barcode identity** and the **full 20,000-gene transcriptome** per cell in one droplet scRNA-seq run!
+- **CRISPR-Cas9 Knockout (CRISPRko — breaking the gene):** Cas9 acts like molecular scissors, slicing a targeted coding <Term id="exon">exon</Term> so the cell's emergency DNA patch crew introduces random indels that scramble the reading frame. *(ML caveat: ~1/3 of indels add or delete a multiple of $3k$ letters—retaining partial protein function—and double-strand DNA cuts trigger p53 cellular stress alarms that confound downstream expression readouts!)*
+- **CRISPR Interference (CRISPRi) & Activation (CRISPRa — clean dimmer switches):** Disables Cas9's cutting blades (**dead Cas9 / dCas9**) so it parks on DNA without cutting it! Fusing dCas9 to **KRAB** (a gene-silencing tag) creates **CRISPRi**, cleanly muting transcription from a gene's <Term id="promoter">promoter</Term> without DNA-damage stress; fusing it to **VP64/p65/Rta** (gene-activating tags) creates **CRISPRa**, turning a silent gene *on*.
+- **Pooled <Term id="perturb-seq">Perturb-seq</Term> (massively parallel cellular A/B testing):** Infects millions of cells in a single flask with a pooled viral library of thousands of distinct guide RNAs—diluted to ~0.2 viruses/cell so almost every infected cell receives **exactly one** genetic edit—then captures both **which guide RNA landed in the cell** and the **full 20,000-gene transcriptome** per cell in one droplet scRNA-seq run!
+
+<details class="mvb-deep-dive">
+<summary>Wet-lab deep dive (optional): Chemical coupling yields, G-quadruplexes, and NHEJ DNA repair</summary>
+
+- **Why chemical DNA printing caps out around ~300 nt:** Industrial synthesis (phosphoramidite chemistry) adds one nucleotide per cycle at ~99.3%–99.5% step coupling efficiency. Even at 99.5% per step, the fraction of error-free 300-nt strands falls exponentially as $0.995^{300} \approx 22\%$, forcing longer genes to be stitched enzymatically from short overlapping oligos. Nearby `GGGG` runs also lock into planar 4-strand **G-quadruplex** stacks that crash out of solution.
+- **Methods-section terms for CRISPRko & Perturb-seq:** Biology papers refer to the ~100-nt guide carrier as a **single-guide RNA (sgRNA)**, the error-prone cellular DNA repair pathway that introduces frameshift indels after a Cas9 cut as **Non-Homologous End Joining (NHEJ)**, and the ~0.2-viruses/cell lentiviral Poisson dilution as low **Multiplicity of Infection (MOI)**.
+
+</details>
 
 ---
 
@@ -112,12 +121,20 @@ Observational scRNA-seq measures *correlations* across genes; training causal "V
 
 When your Bio × AI pipeline crosses from proteins into small-molecule drugs (Chapters 5, 7, and 8), three chemical subtleties routinely trip up computer scientists:
 
-1. **3D Chirality (Tetrahedral Stereocenters):** A saturated $sp^3$ carbon atom bonded to four *different* chemical groups cannot be superimposed on its mirror image—forming left-handed **$(S)$** and right-handed **$(R)$** **enantiomers** (encoded in isomeric **Simplified Molecular-Input Line-Entry System, SMILES**, strings via `@` and `@@`, e.g., (S)-Ibuprofen in Tab 2 above). An undirected 2D graph $G = (V, E)$ or unchiral fingerprint assigns both enantiomers the **exact same representation**, even though asymmetric 3D protein pockets (built exclusively from L-amino acids!) routinely bind one enantiomer 100–1,000× tighter than its mirror twin.
-2. **Protonation States & Tautomers at Physiological pH 7.4:** Public chemical databases (ChEMBL, ZINC, PubChem) frequently store neutral SMILES strings (`CC(=O)O` carboxylic acid or `CCN` neutral primary amine). In 310 K blood at **pH 7.4**, carboxylic acids deprotonate to **anionic $-\text{COO}^-$** and aliphatic amines protonate to **cationic $-\text{NH}_3^+$**, completely inverting electrostatic hydrogen-bond donor vs. acceptor behavior! Similarly, **tautomers** shift a mobile proton and double bond across ring nitrogens within milliseconds in water.
+1. **3D <Term id="chirality">Chirality</Term> (Mirror-Image Left-Hand vs. Right-Hand Drugs):** Just as a left glove never fits a right hand no matter how you rotate it in 3D space, a carbon atom wired to four *different* chemical neighbors comes in non-superimposable left-handed **$(S)$** and right-handed **$(R)$** mirror-image twins (**enantiomers**, flagged in isomeric <Term id="smiles">SMILES</Term> strings via `@` and `@@`, e.g., (S)-Ibuprofen in Tab 2 above). An undirected 2D graph $G = (V, E)$ or chirality-blind fingerprint assigns both mirror twins the **exact same representation**, even though asymmetric 3D protein <Term id="binding-pocket">binding pockets</Term> (built exclusively from L-amino acids!) routinely bind one twin 100–1,000× tighter than the other.
+2. **Charge States & <Term id="tautomer">Tautomers</Term> in Blood (pH 7.4):** Public chemical databases (ChEMBL, ZINC, PubChem) frequently store molecules as electrically neutral text strings (`CC(=O)O` or `CCN`). Dropped into 310 K human blood at **pH 7.4**, acidic groups shed a proton to become **negatively charged ($-\text{COO}^-$)** and basic nitrogen groups grab a proton to become **positively charged ($-\text{NH}_3^+$)**, completely inverting which atoms act as electrostatic hydrogen-bond donors vs. acceptors! Meanwhile, **tautomers**—rapidly flickering states where a mobile proton and a double bond hop across ring nitrogens within milliseconds in water—cause one physical molecule to hash to multiple distinct raw SMILES strings unless canonicalized.
 3. **String vs. Graph vs. Fingerprint Representations:**
-   - **Isomeric SMILES:** Compact depth-first-search (DFS) graph-traversal strings with ring-closure digits and `@`/`@@` tetrahedral and `/`/`\` cis–trans stereochemical markers; invalid syntax is possible when sampling character-by-character.
-   - **SELFIES (Self-Referencing Embedded Strings):** Formal grammar guaranteeing that **100% of token strings decode to valence-valid molecular graphs**—useful for unconstrained discrete generators.
-   - **Morgan / Extended-Connectivity Fingerprints (ECFP4):** Hashes local circular atom neighborhoods out to radius $r = 2$ bonds (diameter 4) into fixed 2,048-bit vectors (`includeChirality=True` in RDKit distinguishes $R/S$ centers!). Still a strong baseline that regularly matches complex Graph Neural Networks (GNNs) on small potency datasets.
+   - **Isomeric SMILES:** Compact depth-first-search (DFS) graph-traversal strings with ring-closure digits plus `@`/`@@` (3D handedness) and `/`/`\` (double-bond geometry) markers; invalid syntax is possible when sampling character-by-character.
+   - **SELFIES (Self-Referencing Embedded Strings):** Formal token grammar guaranteeing that **100% of token strings decode to chemically valid molecular graphs**—useful for unconstrained discrete generators.
+   - **Morgan / Extended-Connectivity Fingerprints (ECFP4):** Hashes local circular atom neighborhoods out to radius $r = 2$ bonds (diameter 4) into fixed 2,048-bit vectors (`includeChirality=True` in RDKit distinguishes $R/S$ mirror twins!). Still a strong baseline that regularly matches complex Graph Neural Networks (GNNs) on small potency datasets.
+
+<details class="mvb-deep-dive">
+<summary>Chemistry deep dive (optional): Tetrahedral sp³ carbons and acid/base pKa switches at pH 7.4</summary>
+
+- **Why carbon creates 3D handedness:** A single-bonded ($sp^3$) carbon arranges its four neighbors at the corners of a rigid 3D tetrahedron (~109.5° apart). Whenever all four attached groups differ, swapping any two corners yields a non-superimposable mirror isomer assigned an *(R)* or *(S)* priority label (reported as `CIP` stereocenters in RDKit) based on neighbor atomic numbers.
+- **Neutral database strings vs. blood at pH 7.4:** Carboxylic acids (`CC(=O)O`, $\text{p}K_a \approx 4.5$) sit well below blood pH 7.4 and therefore shed their proton to become anionic $-\text{COO}^-$, whereas primary amines (`CCN`, $\text{p}K_a \approx 10.5$) sit well above pH 7.4 and hold onto an extra proton as cationic $-\text{NH}_3^+$. Skipping pH 7.4 protonation feeds opposite partial charges into docking and GNN scoring functions.
+
+</details>
 
 ---
 
@@ -125,14 +142,14 @@ When your Bio × AI pipeline crosses from proteins into small-molecule drugs (Ch
 
 | File Format | Canonical Tensor / Schema | Primary Python Loader | Key Production Gotcha |
 | :--- | :--- | :--- | :--- |
-| **FASTA** (`.fa`, `.fasta`) | `>id description` + raw 1D sequence string | `Bio.SeqIO` | Zero quality metadata; watch out for non-canonical ambiguity codes (`N`, `X`, `B`, `Z`, `U` selenocysteine). |
+| **FASTA** (`.fa`, `.fasta`) | `>id description` + raw 1D sequence string | `Bio.SeqIO` | Zero quality metadata; watch out for non-canonical ambiguity codes (`N`, `X`, `B`, `Z`, `U` rare amino acid selenocysteine). |
 | **FASTQ** (`.fastq.gz`) | 4 lines/read: ID, sequence, `+`, ASCII Phred+33 string | `Bio.SeqIO` (`"fastq"`) | $Q = -10\log_{10} P_{\text{err}}$; 3' read ends degrade in quality and require adapter/quality trimming. |
-| **Variant Call Format, VCF** (`.vcf.gz`) | 1-based `(CHROM, POS, REF, ALT, QUAL, INFO)` table | `pysam` / `cyvcf2` | **1-based inclusive** coordinates (whereas Browser Extensible Data, **BED**, files are **0-based half-open** `[start, end)`—off-by-one minefield!). |
+| **VCF** (`.vcf.gz`, variant calls) | 1-based `(CHROM, POS, REF, ALT, QUAL, INFO)` table | `pysam` / `cyvcf2` | **1-based inclusive** coordinates (whereas **BED** genomic-interval files are **0-based half-open** `[start, end)`—off-by-one minefield!). |
 | **`AnnData`** (`.h5ad`) | Compressed Sparse Row (CSR) matrix `adata.X` (`cells × genes`), `.obs`, `.var`, `.obsm` | `anndata` / `scanpy` | Always check whether `adata.X` holds raw integer UMI counts or `log1p` counts-per-million normalized floats before training count models! |
-| **Macromolecular Crystallographic Information File, mmCIF** (`.cif`) vs. **Protein Data Bank, PDB** (`.pdb`) | Structured relational loop tables of chains, residues, $(x, y, z)$, B-factors | `Bio.PDB.MMCIFParser` / `gemmi` | Legacy 80-column PDB crashes above **99,999 atoms** or **62 chains**; AlphaFold 3, Boltz-2, and large ribosomes use **mmCIF**. |
-| **SMILES / Structure-Data File, SDF** (`.sdf`) | 1D graph string (SMILES) vs. explicit 3D $(x, y, z)$ multi-conformer file (`.sdf`) | `rdkit.Chem` | Always sanitize, canonicalize tautomers/protonation for pH 7.4, and pass `includeChirality=True` when hashing Morgan fingerprints! |
+| **mmCIF** (`.cif`, modern replacement for legacy **PDB** `.pdb`) | Structured relational tables of chains, residues, $(x, y, z)$, B-factors | `Bio.PDB.MMCIFParser` / `gemmi` | Legacy 80-column PDB crashes above **99,999 atoms** or **62 chains**; AlphaFold 3, Boltz-2, and large ribosomes use **mmCIF**. |
+| **SMILES / SDF** (`.sdf`, 3D molecule structures) | 1D graph string (SMILES) vs. explicit 3D $(x, y, z)$ multi-conformer file (`.sdf`) | `rdkit.Chem` | Always sanitize, canonicalize tautomers/protonation for pH 7.4, and pass `includeChirality=True` when hashing Morgan fingerprints! |
 
-In `notebooks/lab04_bio_formats_tour.ipynb`, we construct and parse every format above live on Google Colab—computing FASTQ Phred base-error curves, profiling a Negative-Binomial sparse `AnnData` (`.h5ad`) single-cell UMI matrix, parsing the Cyclooxygenase-2 (COX-2) + Ibuprofen crystal complex (`4PH9.cif`) in modern **mmCIF** format via `MMCIFParser`, and embedding an MMFF94-relaxed 3D conformer (`ETKDGv3` distance geometry) of **(S)-Ibuprofen** alongside its exact mirror-image **(R)-Ibuprofen** enantiomer in RDKit to verify Cahn–Ingold–Prelog (CIP) stereocenters and watch unchiral vs. chirality-aware ECFP4 fingerprints and symmetry-aware proper 3D special orthogonal rotation group SO(3) heavy-atom root-mean-square deviation (RMSD) diverge:
+In `notebooks/lab04_bio_formats_tour.ipynb`, we construct and parse every format above live on Google Colab—computing FASTQ Phred base-error curves, profiling a Negative-Binomial sparse `AnnData` (`.h5ad`) single-cell UMI matrix, and parsing the COX-2 pain-enzyme + Ibuprofen crystal structure (`4PH9.cif`) in **mmCIF** format (the modern replacement for legacy PDB files) via `MMCIFParser`. Finally, we embed an MMFF94-relaxed 3D conformer (`ETKDGv3` distance geometry) of **(S)-Ibuprofen** alongside its exact mirror-image **(R)-Ibuprofen** twin in RDKit to verify *(S)* vs. *(R)* chiral centers (`CIP` labels in RDKit) and watch chirality-blind vs. chirality-aware ECFP4 fingerprints and 3D rigid-rotation (SO(3), rotations only—no mirror flips) heavy-atom <Term id="rmsd">RMSD</Term> diverge:
 
 ```python
 from rdkit import Chem, DataStructs
@@ -156,8 +173,8 @@ print("2D Tanimoto (chirality=True): ", DataStructs.TanimotoSimilarity(fp_chiral
 | :--- | :--- | :--- | :--- |
 | **1. FASTQ Phred+33 Calibration** | 500 simulated Illumina reads × 150 cycles | Cycles 1–50: **Q = 37.0** (**0.023%** error)<br/>Cycles 121–150: **Q = 26.0** (**0.425%** error)<br/>Median read burden: **0.17** errors / 150 bp | Per-base error jumps **18.5×** at the 3' tail; summing $10^{-Q_i/10}$ avoids logarithmic mean-Q distortion. |
 | **2. `.h5ad` CSR Sparsity** | 600 cells × 3,000 genes (Negative-Binomial $r = 2.0$, $\eta = 10\%$ capture) | True biological zeros: **46.5%** $\rightarrow$ Observed UMI zeros: **83.6%**<br/>Dense int32: **7.20 MB** vs. CSR: **2.36 MB** (**3.1×** compression)<br/>False-zero dropout (true mRNA > 0): **70.6%** (low-copy TFs, 2–5 copies) vs. **3.3%** (housekeeping, 50–150 copies) | Microfluidic 10% capture inflates zeros by **+37.1 percentage points** and drops **70.6%** of expressing low-copy TF cells (vs. **3.3%** for housekeeping); CSR compression scales past **10×** on 95%-sparse 20,000-gene atlases. |
-| **3. mmCIF Complex Parsing** | `4PH9.cif` (COX-2 bound to Ibuprofen) | **5** chains: **2** COX-2 protein homodimer chains (`A`, `B`: 551 amino acids [aa] each = **1,102** aa) + **3** N-linked glycan chains (`C`–`E`), **1,127** waters, **7** hetero-ligand types (`AKR`, `BOG`, `EDO`, `HEM`, `IBP`, `MAN`, `NAG`) | Relational mmCIF cleanly separates homodimer protein chains, heme cofactors (`HEM`), acrylic acid crystallization additive (`AKR`), detergents/cryoprotectants (`BOG`, `EDO`), glycans (`MAN`, `NAG`), and drug (`IBP`). |
-| **4. 3D Chirality & SO(3) Alignment** | (S)- vs. (R)-Ibuprofen ($-\text{COO}^-$, pH 7.4) | Verified CIP centers: `s_ibu=[(8, 'S')]`, `r_ibu=[(8, 'R')]`<br/>ECFP4 Tanimoto (`includeChirality=False`): **1.000**<br/>ECFP4 Tanimoto (`includeChirality=True`): **0.733**<br/>Proper SO(3) mirror-image RMSD (`GetBestRMS`): **0.65 Å** | Unchiral 2D graphs treat mirror enantiomers as identical (**1.000**); symmetry-aware proper special orthogonal rotation group SO(3) superposition (determinant +1, no mirror reflection) of an MMFF94-relaxed conformer onto its exact mirror image exposes a **0.65 Å** irreducible steric mismatch. |
+| **3. mmCIF Complex Parsing** | `4PH9.cif` (COX-2 bound to Ibuprofen) | **5** chains: **2** COX-2 protein homodimer chains (`A`, `B`: 551 amino acids [aa] each = **1,102** aa) + **3** N-linked glycan chains (`C`–`E`), **1,127** waters, **7** hetero-ligand types (`AKR`, `BOG`, `EDO`, `HEM`, `IBP`, `MAN`, `NAG`) | Relational mmCIF cleanly separates the twin COX-2 protein chains, heme cofactors (`HEM`), crystallization additives/detergents (`AKR`, `BOG`, `EDO`), attached sugar chains (`MAN`, `NAG`), and drug (`IBP`). |
+| **4. 3D Chirality & SO(3) Alignment** | (S)- vs. (R)-Ibuprofen ($-\text{COO}^-$, pH 7.4) | Verified CIP centers: `s_ibu=[(8, 'S')]`, `r_ibu=[(8, 'R')]`<br/>ECFP4 Tanimoto (`includeChirality=False`): **1.000**<br/>ECFP4 Tanimoto (`includeChirality=True`): **0.733**<br/>Proper SO(3) mirror-image RMSD (`GetBestRMS`): **0.65 Å** | Chirality-blind 2D graphs treat mirror twins as identical (**1.000**); aligning an MMFF94-relaxed 3D conformer onto its exact mirror image via 3D rigid rotation (SO(3), rotations only—no mirror flips) exposes a **0.65 Å** irreducible shape mismatch. |
 
 <ColabBadge
   notebook="lab04_bio_formats_tour.ipynb"
@@ -170,7 +187,7 @@ print("2D Tanimoto (chirality=True): ", DataStructs.TanimotoSimilarity(fp_chiral
 ### Key Takeaways for Machine Learning Engineers
 
 1. **Know your assay's physical bottleneck:** Exponential PCR skews un-barcoded counts, and ~10% droplet capture inflates technical dropout zeros in `.h5ad` tensors (from 46.5% true biological zeros to 83.6% observed zeros in Lab 04—with 70.6% false-zero dropout on expressing low-copy transcription factors vs. 3.3% on housekeeping genes—and 85%–95% in full human atlases).
-2. **Watch 0-based vs. 1-based and PDB vs. mmCIF:** BED files and Python slices are 0-based half-open; VCF, General Feature Format (GFF), and Ensembl coordinates are 1-based inclusive; modern all-atom co-folding pipelines require mmCIF.
-3. **Never strip stereochemistry or physiological charge states:** Always enable `includeChirality=True` and pH 7.4 protonation before feeding small molecules into fingerprints, GNNs, or co-folding models.
+2. **Watch 0-based vs. 1-based and PDB vs. mmCIF:** BED files and Python slices are 0-based half-open; VCF, GFF, and Ensembl coordinates are 1-based inclusive; modern all-atom co-folding pipelines require mmCIF.
+3. **Never strip stereochemistry or blood-pH charge states:** Always enable `includeChirality=True` and pH 7.4 protonation before feeding small molecules into fingerprints, GNNs, or co-folding models.
 
 Next: how 3D protein geometry and thermodynamic binding assays work—and how **batch confounders and homology/scaffold/pocket data leakage** silently invalidate most naive Bio × AI benchmarks—in **[Chapter 5: 3D Biomolecular Structure, Binding, and ML Evaluation Traps](/05-3d-structures-and-eval-traps/)**.

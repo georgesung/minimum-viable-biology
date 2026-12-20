@@ -118,7 +118,14 @@ export default defineConfig({
         },
       ],
       sidebar: [
-        { label: 'Overview', slug: 'index' },
+        {
+          label: 'Start Here',
+          items: [
+            { label: 'Overview & Roadmap', slug: 'index' },
+            { label: 'Bio 101 in 5 Minutes', slug: 'bio-101' },
+            { label: 'Bio ↔ ML Glossary', slug: 'glossary' },
+          ],
+        },
         {
           label: 'Part I — Molecular Foundations',
           items: [

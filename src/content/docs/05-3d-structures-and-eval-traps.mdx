@@ -5,6 +5,7 @@ description: "Protein backbone Ramachandran angles, X-ray vs. Cryo-EM artifacts,
 
 import ColabBadge from '../../components/ColabBadge.astro';
 import StructureAndLeakageExplorer from '../../components/StructureAndLeakageExplorer.astro';
+import Term from '../../components/Term.astro';
 
 <ColabBadge
   notebook="lab05_pdb_geometry_and_leakage.ipynb"
@@ -16,62 +17,73 @@ import StructureAndLeakageExplorer from '../../components/StructureAndLeakageExp
 
 If you read only one chapter before training or trusting a Bio × AI benchmark, make it this one.
 
-When experienced machine learning (ML) engineers move into structural biology and drug discovery, two invisible traps routinely ruin months of work:
+When experienced ML engineers move into structural biology and drug discovery, two invisible traps routinely ruin months of work:
 
-1. **Mistaking static lab measurements for clean ground truth:** Published 3D protein structures often come from molecules packed into frozen crystals (complete with missing flexible loops and chemical buffer additives sitting inside the drug pocket), while scraped "drug potency" numbers mix incompatible lab assay setups that cannot be combined into one regression target.
-2. **Using random 80/20 train/test splits:** In vision or natural language processing (NLP), holding out 20% of rows at random is a reasonable starting sanity check. In biology, nature reuses the same 3D protein fold across cousins that share only 25% of their sequence letters, and medicinal chemists synthesize dozens of nearly identical variants of the same drug core. A random split puts near-clones in both train and test—inflating your accuracy by **10 to 30 percentage points** through pure memorization while failing completely on a genuinely new target.
+1. **Mistaking static lab measurements for clean ground truth:** Published 3D protein structures often come from molecules packed into frozen solid crystals (complete with missing flexible loops and crystallization buffer additives sitting right inside the drug pocket), while scraped "drug potency" columns mix incompatible wet-lab setups that cannot be combined into one regression target.
+2. **Using random 80/20 train/test splits:** In vision or NLP, holding out 20% of rows at random is a reasonable starting sanity check. In biology, evolution reuses the exact same 3D protein fold across cousin proteins (<Term id="homolog">homologs</Term>) that share only 25% of their sequence letters, and medicinal chemists synthesize dozens of nearly identical variants around the same drug core. A random split puts near-clones in both train and test—inflating your accuracy by **10 to 30 percentage points** through pure memorization while failing completely on a genuinely new target.
 
 Below, we unpack how 3D protein geometry and drug binding affinity are actually measured, why lab batch artifacts act as shortcut features for deep networks, and how to split proteins, small molecules, and 3D protein-drug complexes honestly.
 
 :::note[What This Unlocks in the Real World]
 Honest split discipline, clean affinity metrics, and artifact filters directly power real-world discovery:
 
-- **Shipping medicines that survive clinical trials:** Catching scaffold and pocket leakage—and modeling equilibrium dissociation constants (Kd) over noisy half-maximal inhibitory concentrations (IC50)—distinguishes fragile paper claims from Alzheimer's, obesity, and antibiotic drugs that clear human Absorption, Distribution, Metabolism, Excretion, and Toxicity (ADMET) gates in patients.
-- **Safer cosmetics, sunscreens, and food additives:** Out-of-distribution cardiac human Ether-à-go-go-Related Gene (hERG) and liver cytochrome P450 (CYP450) screening ensures new ultraviolet (UV) filters, hair-growth compounds, and flavor molecules never trigger liver injury or heart arrhythmias across millions of consumers.
-- **Avoiding wasted millions in synthesis:** Spotting crystal-packing artifacts and decoy shortcuts before ordering wet-lab assays saves biotech teams months of dead-end chemistry.
+- **Shipping medicines that survive clinical trials:** Catching scaffold and pocket leakage—and modeling direct <Term id="kd">dissociation constants</Term> ($K_d$) instead of noisy, assay-dependent <Term id="ic50">IC50</Term> values—separates fragile paper claims from Alzheimer's, obesity, and antibiotic drugs that clear human <Term id="admet">ADMET</Term> delivery and safety gates in patients.
+- **Safer cosmetics, sunscreens, and food additives:** Out-of-distribution screening against **hERG** (a heart-rhythm ion channel) and **CYP450** (liver drug-clearing enzymes) ensures new UV filters, hair-growth compounds, and flavor molecules never trigger heart arrhythmias or liver injury across millions of consumers.
+- **Avoiding wasted millions in synthesis:** Spotting crystal-packing artifacts and plate-layout shortcuts before ordering wet-lab assays saves biotech teams months of dead-end chemistry.
 :::
 
 ---
 
-## 1. 3D Polypeptide Geometry: Backbone Frames, (φ, ψ), and Disordered Ensembles
+## 1. 3D Protein Geometry: Rigid Plates, (φ, ψ) Hinges, and Floppy Tails
 
-Every residue $i$ in a polypeptide chain contributes four heavy backbone atoms—amide nitrogen ($N_i$), alpha-carbon ($C_{\alpha,i}$), carbonyl carbon ($C_i$), and carbonyl oxygen ($O_i$)—plus a variable side chain branching off $C_{\alpha,i}$ (starting at beta-carbon $C_{\beta,i}$ for every canonical amino acid except Glycine).
+Mechanically, a protein <Term id="backbone">backbone</Term> acts like **a chain of rigid flat plates connected by two swivel hinges per <Term id="residue">residue</Term>, called $\phi$ (phi) and $\psi$ (psi)**.
+
+Every residue $i$ contributes four heavy backbone atoms—nitrogen ($N_i$), the central alpha-carbon ($C_{\alpha,i}$), carbonyl carbon ($C_i$), and carbonyl oxygen ($O_i$)—plus a variable chemical <Term id="side-chain">side chain</Term> branching off $C_{\alpha,i}$ (starting at beta-carbon $C_{\beta,i}$ for every standard amino acid except Glycine).
 
 ### Why Backbone Degrees of Freedom Collapse to (φ, ψ)
 
-With three covalent bonds per residue along the main chain ($N_i\text{–}C_{\alpha,i}$, $C_{\alpha,i}\text{–}C_i$, and the peptide bond $C_i\text{–}N_{i+1}$), you might expect three free continuous torsion angles per residue. Instead:
+Each residue has three covalent bonds along the main chain ($N_i\text{–}C_{\alpha,i}$, $C_{\alpha,i}\text{–}C_i$, and the peptide bond $C_i\text{–}N_{i+1}$ linking it to the next residue), so you might expect three free rotation angles per residue. Instead, quantum chemistry locks one of them flat:
 
-- **Resonance Planarity of the Peptide Bond ($\omega_i \approx 180^\circ$):** Lone-pair electrons on the amide nitrogen delocalize into the adjacent carbonyl $\text{C=O}$ $\pi$-bond, giving the $C_i\text{–}N_{i+1}$ peptide bond ~40% double-bond character (~20 kcal/mol rotational barrier). Over **99.95% of non-Proline peptide bonds lock strictly planar in the *trans* state ($\omega \approx 180^\circ$)** (~99.7% overall across all residues, because Proline's cyclic ring narrows the *trans*/*cis* energy gap and allows ~5% *cis*-Proline $\omega \approx 0^\circ$ kinks).
-- **Rigid Local Residue Frames:** Because covalent bond lengths and bond angles fluctuate by $< 0.03\text{ Å}$ and $< 3^\circ$ at 310 K, each residue's $(N_i, C_{\alpha,i}, C_i)$ triad defines a **3D Special Euclidean rigid-body frame** $T_i = (R_i, \vec{t}_i) \in SE(3)$—the exact geometric parameterization behind AlphaFold 2's Structure Module and RFdiffusion!
-- **Ramachandran Dihedrals ($\phi_i, \psi_i$) & Side-Chain Rotamers ($\chi_1 \dots \chi_4$):** Main-chain conformation reduces to two torsion angles per residue:
-  - $\phi_i$: rotation around $N_i\text{–}C_{\alpha,i}$ (dihedral $C_{i-1}\text{–}N_i\text{–}C_{\alpha,i}\text{–}C_i$)
-  - $\psi_i$: rotation around $C_{\alpha,i}\text{–}C_i$ (dihedral $N_i\text{–}C_{\alpha,i}\text{–}C_i\text{–}N_{i+1}$)
-  - Side chains populate discrete low-energy staggered torsion wells (**rotamers**, typically $\pm 60^\circ$ and $180^\circ$) across $\chi_1 \dots \chi_4$.
+- **The Peptide Bond Locks Flat ($\omega_i \approx 180^\circ$):** Over **99.95% of non-Proline peptide bonds lock strictly planar** in the *trans* state ($\omega_i \approx 180^\circ$, ~99.7% across all residues once Proline's ~5% *cis* $\omega \approx 0^\circ$ kinks are included). That rigid flat plate connects $C_{\alpha,i}$ to $C_{\alpha,i+1}$.
+- **Two Swivel Hinges (<Term id="ramachandran">Ramachandran Angles</Term> $\phi_i, \psi_i$) & Discrete Side-Chain <Term id="rotamer">Rotamers</Term> ($\chi_1 \dots \chi_4$):** Main-chain flexibility collapses to just two continuous torsion angles per residue:
+  - **$\phi_i$ (phi):** rotation around the $N_i\text{–}C_{\alpha,i}$ bond.
+  - **$\psi_i$ (psi):** rotation around the $C_{\alpha,i}\text{–}C_i$ bond.
+  - Branching off $C_{\alpha,i}$, side chains do not spin uniformly; they snap into discrete low-energy staggered twist wells (**rotamers**, typically near $\pm 60^\circ$ and $180^\circ$) across angles $\chi_1 \dots \chi_4$.
+- **Rigid Local 3D Frames ($SE(3)$):** Because covalent bond lengths and bond angles jitter by $< 0.03\text{ Å}$ and $< 3^\circ$ at body temperature (310 K), each residue's $(N_i, C_{\alpha,i}, C_i)$ atom triad forms a rigid triangle—defining a **3D rigid-body coordinate frame** $T_i = (R_i, \vec{t}_i) \in SE(3)$ (a $3 \times 3$ rotation plus a 3D translation). That exact rigid-frame representation powers AlphaFold 2's Structure Module and RFdiffusion.
+
+<details class="mvb-deep-dive">
+<summary>Biochemistry deep dive (optional): Why the peptide bond locks flat (ω ≈ 180°)</summary>
+
+- **Amide $\pi$-resonance planarity:** Lone-pair electrons on the amide nitrogen ($N_{i+1}$) delocalize into the adjacent carbonyl $\text{C=O}$ $\pi$-bond, giving the $C_i\text{–}N_{i+1}$ peptide bond ~40% double-bond character with an ~20 kcal/mol rotational barrier. That energy wall locks over **99.95%** of non-Proline peptide bonds flat in the *trans* configuration ($\omega_i \approx 180^\circ$, placing consecutive $C_\alpha$ atoms on opposite sides).
+- **Why Proline allows ~5% *cis* kinks ($\omega \approx 0^\circ$):** Proline's five-membered ring loops back onto its own backbone nitrogen, adding local crowding in the *trans* state that narrows the *trans*/*cis* energy gap and allows ~5% *cis*-Proline kinks ($\omega \approx 0^\circ$, yielding the ~99.7% proteome-wide *trans* rate).
+- **Exact four-atom dihedral definitions:** Formally, $\phi_i$ is the dihedral torsion across the atom quad $C_{i-1}\text{–}N_i\text{–}C_{\alpha,i}\text{–}C_i$, $\psi_i$ is the dihedral across $N_i\text{–}C_{\alpha,i}\text{–}C_i\text{–}N_{i+1}$, and $\omega_i$ is the dihedral across $C_{\alpha,i}\text{–}C_i\text{–}N_{i+1}\text{–}C_{\alpha,i+1}$.
+
+</details>
 
 ### Steric Basins, Glycine/Proline Outliers, and Intrinsically Disordered Regions (IDRs)
 
-In 1963, G. N. Ramachandran showed using hard-sphere van der Waals radii alone that **> 75% of the $(\phi, \psi) \in [-180^\circ, +180^\circ]^2$ torus is physically forbidden** due to severe local atomic collisions ($O_{i-1} \cdots N_{i+1}$, $O_{i-1} \cdots O_i$, or $C_{\beta,i} \cdots N_{i+1}$). Allowed conformations cluster into two dominant secondary-structure basins:
+In 1963, G. N. Ramachandran showed using hard-sphere atomic radii (van der Waals radii) alone that **> 75% of the $(\phi, \psi) \in [-180^\circ, +180^\circ]^2$ angle grid is physically forbidden**—twisting the hinges into those zones jams nearby atoms into severe local collisions ($O_{i-1} \cdots N_{i+1}$, $O_{i-1} \cdots O_i$, or $C_{\beta,i} \cdots N_{i+1}$). Collision-free conformations cluster into two dominant 3D building blocks, plus two special-case residues and flexible tails:
 
-1. **Right-Handed $\alpha$-Helices ($\phi \approx -57^\circ, \psi \approx -47^\circ$):** Coiled rods where every $C_i\text{=O}$ hydrogen-bonds internally to $N_{i+4}\text{–H}$.
-2. **$\beta$-Sheets ($\phi \approx -139^\circ$ to $-119^\circ, \psi \approx +113^\circ$ to $+135^\circ$):** Extended strands pairing laterally via inter-strand backbone hydrogen bonds.
-3. **Two Crucial Special Cases:**
-   - **Glycine (`G`):** Replaces the bulky $C_\beta$ carbon with a single hydrogen atom, unlocking positive-$\phi$ space ($\phi > 0^\circ$) needed for tight reverse $\beta$-turns.
-   - **Proline (`P`):** Fuses its side chain covalently back onto its own backbone amide nitrogen—locking $\phi \approx -63^\circ \pm 15^\circ$ and **eliminating its amide $\text{N–H}$ hydrogen-bond donor** (making Proline a classic "helix breaker").
-4. **Intrinsically Disordered Regions (IDRs):** Roughly **30%–40% of human proteome residues** (enriched in polar/charged Ser, Gln, Glu, Lys, Pro and depleted in hydrophobic Ile, Leu, Val, Trp) **never fold into a single 3D structure** in isolation. They function as flexible entropic linkers, signaling tails, or liquid-liquid phase-separation scaffolds—and rightly receive predicted Local Distance Difference Test (pLDDT) confidence scores below 50 in AlphaFold!
+1. **Right-Handed <Term id="alpha-helix">Alpha-Helices</Term> ($\phi \approx -57^\circ, \psi \approx -47^\circ$):** Coiled rods stabilized by internal backbone hydrogen bonds between every carbonyl ($C_i\text{=O}$) and the amide four slots ahead ($N_{i+4}\text{–H}$).
+2. **<Term id="beta-sheet">Beta-Sheets</Term> ($\phi \approx -139^\circ$ to $-119^\circ, \psi \approx +113^\circ$ to $+135^\circ$):** Extended strands lining up side by side and stitching together via cross-strand backbone hydrogen bonds.
+3. **Two Crucial Outlier Amino Acids:**
+   - **Glycine (`G`, the ultra-flexible hinge):** Replaces the bulky $C_\beta$ side-chain carbon with a single hydrogen atom, unlocking positive-$\phi$ territory ($\phi > 0^\circ$) needed for tight hairpin reverse turns.
+   - **Proline (`P`, the rigid helix breaker):** Fuses its side chain covalently back onto its own backbone nitrogen—locking $\phi \approx -63^\circ \pm 15^\circ$ and **removing its backbone $\text{N–H}$ hydrogen-bond donor** so a smooth helix cannot continue cleanly.
+4. **<Term id="idr">Intrinsically Disordered Regions (IDRs)</Term>:** Roughly **30%–40% of human proteome residues** (enriched in water-loving polar/charged Ser, Gln, Glu, Lys, and Pro; depleted in oily Ile, Leu, Val, and Trp) **never fold into one static 3D structure** on their own. They act as flexible tethers, signaling tails, or dynamic droplet scaffolds in water—and rightly receive <Term id="plddt">pLDDT</Term> confidence scores **< 50** in AlphaFold (reflecting real physical motion, not model failure).
 
 ---
 
 ## 2. Structural Ground Truth & Its Experimental Artifacts
 
-Before training a generative model with root-mean-square deviation (RMSD) loss against the Protein Data Bank (PDB), remember what those $(x, y, z)$ coordinates actually represent:
+**Why ML engineers care:** Before training a 3D generative or docking network with <Term id="rmsd">RMSD</Term> coordinate loss against the **Protein Data Bank (PDB)**, realize that a `.pdb` file is *not* a direct snapshot of a protein floating naturally in a cell. Every structure is a mathematical model fitted to noisy physics measurements, and each experimental instrument injects specific traps into your training set:
 
 | Experimental Method | Share of PDB & Physical Setup | Key Artifacts That Trick ML Models |
 | :--- | :--- | :--- |
-| **X-Ray Crystallography** | ~80% of PDB · Coaxes purified protein at ultra-high concentration + salt/polyethylene glycol (PEG) precipitants into a 3D repeating crystal lattice; fits atomic models to X-ray diffraction electron density | **1. Crystal-packing contacts:** Non-biological dimer interfaces & loop conformations forced by neighboring unit cells.<br/>**2. Buffer artifacts in pockets:** PEG, glycerol, sulfate, tartrate, or acetate molecules from the crystallization cocktail sitting inside active sites—frequently mistaken for "true ligands" by naive PDB scrapers!<br/>**3. Missing disordered loops:** Flexible regions vanish from electron density and are **omitted entirely** from coordinate records. |
-| **Cryo-Electron Microscopy (Cryo-EM)** | ~14% of PDB (and growing rapidly in annual depositions; dominant for large membrane receptors & complexes) · Flash-freezes single particles in vitreous ice and reconstructs 3D density from $10^5\text{–}10^6$ noisy 2D electron projections | **Variable local resolution:** A "3.1 Å global resolution" map often has 2.6 Å clarity in the rigid core and **5–7 Å blur** across exterior binding loops where side-chain rotamer assignments are pure force-field guesses. |
-| **Solution Nuclear Magnetic Resonance (NMR)** | ~6% of PDB (with ~1% from other or integrative methods) · Measures nuclear spin couplings of small proteins tumbling freely in liquid water | Outputs a **20-to-40-conformer ensemble** rather than a single static structure. |
+| **<Term id="xray-crystallography">X-Ray Crystallography</Term>** | ~80% of PDB · Packs purified protein at ultra-high concentration with salt and polyethylene glycol (PEG) additives into a repeating 3D solid crystal; fits atomic coordinates to X-ray diffraction maps | **1. Crystal-packing contacts:** Fake dimer interfaces and bent surface loops forced by neighboring copies in the solid crystal lattice.<br/>**2. Buffer junk inside pockets:** PEG, glycerol, sulfate, tartrate, or acetate molecules from the crystallization recipe sitting inside active sites—routinely scraped as "true drug ligands" by naive PDB loaders!<br/>**3. Missing disordered loops:** Floppy segments blur out of the X-ray density and are **silently omitted** from coordinate files. |
+| **<Term id="cryo-em">Cryo-EM</Term> (Cryo-Electron Microscopy)** | ~14% of PDB (growing rapidly; dominant for large membrane receptors and multi-chain complexes) · Flash-freezes individual particles in thin glass-like ice and reconstructs a 3D volume from $10^5\text{–}10^6$ noisy 2D electron snapshots | **Uneven local blur:** A map labeled "3.1 Å global resolution" often has crisp 2.6 Å detail in its rigid core but **5–7 Å blur** across outer binding loops—where side-chain rotamer coordinates in the file are pure physics-force-field guesses. |
+| **Solution NMR (Nuclear Magnetic Resonance)** | ~6% of PDB (plus ~1% from other or hybrid methods) · Measures atomic nuclear spin couplings while small proteins tumble freely in liquid water | **Ensemble rather than a point estimate:** Outputs a **20-to-40-conformer bundle** of compatible 3D snapshots rather than one static coordinate frame. |
 
-- **Resolution & B-Factors:** Always filter training structures by **resolution** ($\le 2.5\text{ Å}$ where water molecules and side-chain rotamers are unambiguous; above $3.5\text{ Å}$, only the $C_\alpha$ backbone trace is reliable) and inspect per-atom **B-factors** ($B = \frac{8\pi^2}{3}\langle u^2 \rangle$, where $\langle u^2 \rangle$ is the 3D mean-square atomic displacement quantifying local thermal smear and positional uncertainty).
+- **Practical data-loader filters (Resolution & B-Factors):** Filter training structures to **resolution $\le 2.5\text{ Å}$** whenever side-chain rotamers or bound water molecules matter (beyond $3.5\text{ Å}$, only the coarse $C_\alpha$ backbone trace is reliable). Also inspect per-atom **B-factors**—a positional uncertainty column in every PDB file measuring local thermal wiggle and blur ($B = \frac{8\pi^2}{3}\langle u^2 \rangle$, where $\langle u^2 \rangle$ is 3D mean-square atomic displacement)—so your loss function does not penalize models on poorly resolved surface atoms.
 
 ---
 
@@ -79,29 +91,35 @@ Before training a generative model with root-mean-square deviation (RMSD) loss a
 
 ### Why Pooling Raw ChEMBL IC50 Values Injects Massive Label Noise
 
-In [Chapter 0](/00-scales-and-modalities/), we introduced the thermodynamic **equilibrium dissociation constant** $K_d = \frac{[P][L]}{[PL]} = \frac{k_{\text{off}}}{k_{\text{on}}}$ ($\Delta G^\circ = RT \ln K_d$, measured directly on purified target + binder via **Surface Plasmon Resonance, SPR**, or **Biolayer Interferometry, BLI**).
+**Why ML engineers care:** Public medicinal-chemistry databases like **ChEMBL** contain millions of bioactivity rows, tempting ML teams to merge **Kd**, **Ki**, and **IC50** rows into a single regression label. Doing so injects **10× or more of pure experimental-setup variance** directly into your ground truth.
 
-However, most public medicinal-chemistry rows in ChEMBL report functional **half-maximal inhibitory concentration ($IC_{50}$)**—the inhibitor concentration required to cut an enzyme's reaction velocity by 50% in the presence of competing substrate $[S]$. For a competitive inhibitor with intrinsic thermodynamic inhibition constant $K_i$, the **Cheng-Prusoff equation** dictates:
+In [Chapter 0](/00-scales-and-modalities/), we introduced the thermodynamic **dissociation constant** $K_d = \frac{[P][L]}{[PL]} = \frac{k_{\text{off}}}{k_{\text{on}}}$ ($\Delta G^\circ = RT \ln K_d$), measured directly on purified target + drug via **SPR and BLI** (optical sensors that measure real-time binding on a chip). Because $K_d$ (and its enzyme-kinetics counterpart $K_i$) reflects intrinsic two-body binding energy, it stays consistent across labs.
+
+Most ChEMBL rows, however, report functional **IC50** (half-maximal inhibitory concentration)—the drug concentration needed to cut an enzyme's reaction speed by 50% *while competing against the enzyme's natural input molecule* (<Term id="substrate">substrate</Term>, present at concentration $[S]$). For a competitive inhibitor with intrinsic binding constant $K_i$, the **Cheng-Prusoff equation** governs what the lab actually measures:
 
 $$
 IC_{50} = K_i \!\left(1 + \frac{[S]}{K_m}\right)
 $$
 
-where $K_m$ is the enzyme's Michaelis constant for the substrate. **If Lab A runs an assay at $[S] = 0.1 K_m$ and Lab B runs the same enzyme at $[S] = 10 K_m$, the exact same molecule's measured $IC_{50}$ shifts by $10\times$ ($\Delta \text{pIC}_{50} = 1.0\text{ log unit}$)!** Furthermore, experimental potency is best modeled on the logarithmic $\text{p}K_d = -\log_{10}(K_d / 1\text{ M})$ scale (so $1\text{ nM} \mapsto \text{p}K_d = 9.0$, $1\,\mu\text{M} \mapsto 6.0$), where thermal measurement noise is approximately homoscedastic ($\sigma_{\text{exp}} \approx \pm 0.3\text{ log units}$, or $\pm 0.4\text{ kcal/mol}$).
+where the Michaelis constant $K_m$ is **the substrate concentration at half-max enzyme speed**.
+
+- **The 10× label trap:** **If Lab A runs an assay at $[S] = 0.1 K_m$ ($IC_{50} = 1.1 K_i$) and Lab B runs the exact same enzyme at $[S] = 10 K_m$ ($IC_{50} = 11 K_i$), the exact same molecule's measured $IC_{50}$ shifts by $10\times$ ($\Delta \text{pIC}_{50} = 1.0\text{ log unit}$)!** Never pool raw $IC_{50}$ values across different assay protocols without normalizing or modeling assay conditions.
+- **Always train on log-potency ($\text{p}K_d$, $\text{p}K_i$, $\text{pIC}_{50}$):** Convert Molar values to $\text{p}K_d = -\log_{10}(K_d / 1\text{ M})$, so $1\text{ nM} \mapsto 9.0$ and $1\,\mu\text{M} \mapsto 6.0$. On a log scale, wet-lab measurement noise stays **roughly constant across orders of magnitude** ($\sigma_{\text{exp}} \approx \pm 0.3\text{ log units}$, or $\pm 0.4\text{ kcal/mol}$)—setting the physical noise floor for any honest affinity predictor.
 
 ### Downstream ADMET: Why Picomolar Binders Still Fail
 
-Target affinity is **necessary, never sufficient**. Small-molecule and biologic candidates must simultaneously clear **ADMET** (**Absorption, Distribution, Metabolism, Excretion, Toxicity**) gates:
-- **Aqueous Solubility & Aggregation:** Sticky lipophilic molecules ($\log P > 5$) show fake potency in biochemical assays by forming sub-micron **colloidal aggregates** that non-specifically sequester the target enzyme!
-- **Membrane Permeability & Efflux:** Crossing intestinal epithelium (and avoiding P-glycoprotein efflux pumps, especially across the blood-brain barrier).
-- **Metabolic Clearance (CYP450):** Liver Cytochrome P450 (CYP450) monooxygenases (CYP3A4, CYP2D6) oxidize exposed metabolic soft spots, clearing unstable drugs within minutes.
-- **Off-Target hERG Cardiotoxicity:** Promiscuous basic/hydrophobic amines plug the **human Ether-à-go-go-Related Gene (hERG)** cardiac potassium channel, causing potentially fatal QT-interval arrhythmia (mandatory US Food and Drug Administration, FDA, cardiac safety screen).
+**Why ML engineers care:** Optimizing binding affinity alone is like minimizing training loss while ignoring memory and latency crashes in production. Tight target binding is **necessary, never sufficient**—every oral pill or biologic candidate must simultaneously clear **ADMET** (**Absorption, Distribution, Metabolism, Excretion, and Toxicity**) gates:
+
+- **Water Solubility & Fake-Hit Clumping:** Overly oily molecules (oil-water partition $\log P > 5$) clump together in water into microscopic soap-like droplets (**colloidal aggregates**) that wrap around and smother the target enzyme—creating **fake nanomolar potency** in test-tube screens!
+- **Membrane Crossing & Cellular Efflux Pumps:** Oral pills must pass through intestinal cell walls and evade **P-glycoprotein efflux pumps**—molecular bouncers in cell membranes that actively spit foreign drugs back out (especially across the blood-brain barrier).
+- **Rapid Liver Breakdown (CYP450):** **CYP450** (liver drug-clearing enzymes, led by CYP3A4 and CYP2D6) chemically oxidize exposed weak spots on drug molecules, flushing unstable candidates out of the bloodstream within minutes.
+- **Off-Target Heart Toxicity (hERG):** Sticky positively charged/oily amines can accidentally plug **hERG** (a heart-rhythm potassium ion channel), delaying the heart's electrical reset (QT-interval arrhythmia). Clearing an early hERG safety screen is a mandatory FDA gate before human trials.
 
 ---
 
 ## 4. Interactive Explorer: Ramachandran Sterics & Evaluation Leakage
 
-Probe steric dihedral basins in **Tab 1**, then switch to **Tab 2** to inspect how evaluation performance collapses across small molecules, proteins, and protein-ligand complexes once train/test leakage is removed:
+Probe allowed $(\phi, \psi)$ hinge basins in **Tab 1**, then switch to **Tab 2** to inspect how evaluation metrics collapse across small molecules, proteins, and 3D protein-drug complexes once train/test leakage is removed:
 
 <StructureAndLeakageExplorer />
 
@@ -111,33 +129,34 @@ Probe steric dihedral basins in **Tab 1**, then switch to **Tab 2** to inspect h
 
 ### ML Trap 1 — Batch Effects as High-Capacity Shortcut Features
 
-Biological wet-lab data carries pervasive non-biological variance:
-- **Plate & Spatial Effects:** Outer wells of a 384-well plate evaporate faster over a 48-hour incubation ("edge effect"), shifting cell density and fluorescence intensity systematically. If positive treatments sit in rows B–D and dimethyl sulfoxide (DMSO) negative controls sit in column 1, a deep network achieves 99% accuracy from plate coordinates alone.
-- **Donor, Center & Lot Confounders:** In The Cancer Genome Atlas (TCGA) and multi-hospital single-cell ribonucleic acid (RNA) sequencing (scRNA-seq) cohorts, tissue preservation protocol, RNA extraction kit lot, and sequencing instrument signature easily dominate subtle disease signals. **Always hold out entire donors, experimental batches, or clinical sites** in validation splits, and check whether a linear probe predicts `batch_id` from your learned latent embeddings!
+Wet-lab measurements carry strong non-biological fingerprints that neural networks effortlessly memorize:
 
-### ML Trap 2 — Evolutionary Homology, Chemical Scaffold & 3D Pocket Leakage
+- **Plate & Spatial Layout Shortcuts:** Outer border wells of a 384-well plastic assay plate evaporate faster over a 48-hour incubation ("edge effect"), shifting cell density and fluorescence brightness systematically. If active treatments sit in rows B–D and negative-control solvent (**DMSO**, dimethyl sulfoxide) always sits in column 1, a deep model hits 99% accuracy from plate coordinates alone.
+- **Donor, Hospital & Reagent-Lot Confounders:** In multi-hospital cancer cohorts (**TCGA**) and single-cell RNA sequencing (**scRNA-seq**) studies, tissue freezing protocol, reagent kit batch, and sequencing machine signatures easily swamp subtle disease biology. **Always hold out entire donors, experimental plates, or clinical sites** in validation splits, and check whether a simple linear probe can still predict `batch_id` from your learned embeddings!
 
-Random independent and identically distributed (i.i.d.) `train_test_split(X, y, test_size=0.2)` is **scientifically invalid** across virtually all molecular modalities:
+### ML Trap 2 — Evolutionary Cousins, Drug Scaffolds & 3D Pocket Leakage
+
+Random i.i.d. `train_test_split(X, y, test_size=0.2)` is **scientifically invalid** across virtually all molecular modalities—you must enforce a family-aware <Term id="scaffold-split">scaffold or homology split</Term>:
 
 1. **Protein Sequence & Fold Leakage ("The 30% Twilight Zone"):**
-   Two proteins sharing **only 25%–30% sequence identity** routinely share the **exact same 3D topology** (Template Modeling score, **TM-score > 0.5**, where TM-score $\in (0, 1]$ measures length-normalized structural similarity and $> 0.5$ indicates identical global fold).
-   - *Required Fix:* Cluster all dataset sequences first using **MMseqs2** at $\le 30\%$ sequence identity (`--min-seq-id 0.3 -c 0.8 --cluster-mode 1`)—and for remote-homology structure/function benchmarks, cluster 3D structures via **Foldseek**—placing entire connected components exclusively into train or test.
+   Two evolutionary cousin proteins sharing **only 25%–30% sequence identity** routinely share the **exact same 3D fold** (**TM-score > 0.5**, where Template Modeling score $\in (0, 1]$ measures length-normalized 3D structural similarity and $> 0.5$ indicates an identical global topology).
+   - *Required Fix:* Cluster all sequences first using **MMseqs2** at $\le 30\%$ sequence identity (`--min-seq-id 0.3 -c 0.8 --cluster-mode 1`)—and for remote-homology structure or function tasks, cluster 3D folds directly via **Foldseek**—placing entire connected components exclusively into train or test.
 2. **Small-Molecule Analog & Scaffold Leakage:**
-   Medicinal chemistry datasets consist of tight **congeneric series** (dozens of derivatives sharing one multi-ring core).
-   - *Required Fix:* Extract **Bemis-Murcko ring scaffolds** (`MurckoScaffold.MurckoScaffoldSmiles` in RDKit: strips terminal side chains, keeping ring systems and inter-ring linkers) to group identical cores—and go further with **greedy Taylor-Butina Tanimoto fingerprint clustering** over Extended-Connectivity Fingerprints of diameter 4 (ECFP4), which sharply lowers median nearest-neighbor similarity across held-out clusters while keeping balanced cluster sizes. Note the mathematical distinction: because greedy Butina only bounds each molecule's distance to its cluster centroid, edge compounds in different clusters can still exceed the threshold; enforcing a **strict worst-case upper bound** $\max S_{ij} \le \tau$ across all test-to-train pairs requires **single-linkage connected-component clustering** (at a threshold that avoids giant-component chaining) or explicit similarity pruning.
+   Medicinal chemistry datasets consist of tight **congeneric series**—dozens of near-identical test variants built by swapping small outer groups on one shared multi-ring core.
+   - *Required Fix:* Extract **Bemis-Murcko ring scaffolds** (`MurckoScaffold.MurckoScaffoldSmiles` in RDKit: strips terminal side chains, keeping ring systems and inter-ring linkers) to group identical cores—and go further with **greedy Taylor-Butina Tanimoto fingerprint clustering** over **ECFP4** (radius-2 circular chemical fingerprints), which sharply lowers median nearest-neighbor similarity across held-out folds while keeping balanced cluster sizes. Note the mathematical distinction: because greedy Butina only bounds each molecule's distance to its cluster center, boundary compounds in *different* clusters can still exceed the cutoff; enforcing a **strict worst-case upper bound** $\max S_{ij} \le \tau$ across all test-to-train pairs requires **single-linkage connected-component clustering** (at a threshold $\tau$ that avoids chaining the dataset into one giant component) or explicit cross-split pruning.
 3. **Protein-Ligand Co-Folding & Docking Leakage (PDBbind $\rightarrow$ PoseBusters + PLINDER):**
-   For years, deep learning docking and affinity papers trained on PDBbind (~19,000 complexes pre-2019) and evaluated on Comparative Assessment of Scoring Functions 2016 (CASF-2016) or a post-2019 **temporal split**—claiming massive wins over physics-based AutoDock Vina. Two devastating audits reset the field:
-   - **PoseBusters (Buttenschoen et al.):** Showed that over half of "sub-2 Å RMSD" poses from early deep diffusion dockers contained severe **intramolecular/intermolecular steric clashes, non-planar aromatic rings, or inverted tetrahedral stereocenters** because models lacked physical bond/repulsion constraints.
-   - **PLINDER (Durairaj et al.):** Showed that post-2019 PDB structures are dominated by **new inhibitors co-crystallized inside the exact same kinase, protease, and SARS-CoV-2 pockets already present thousands of times in pre-2019 training data**! **PLINDER** constructs leakage-free splits by jointly clustering 3D binding-pocket local structural alignment (Local Distance Difference Test, lDDT, and pocket similarity) *and* ligand similarity simultaneously.
+   For years, deep learning docking and affinity papers trained on **PDBbind** (~19,000 complexes pre-2019) and evaluated on **CASF-2016** or a post-2019 **temporal split**—claiming dramatic wins over physics-based AutoDock Vina. Two landmark audits reset the field:
+   - **PoseBusters (Buttenschoen et al.):** Showed that over half of "sub-2 Å RMSD" poses from early diffusion dockers contained physically impossible **atomic overlaps (steric clashes), bent aromatic rings, or flipped 3D chiral centers** because models lacked physical bond and repulsion constraints.
+   - **PLINDER (Durairaj et al.):** Showed that post-2019 PDB releases are dominated by **new inhibitors crystallized inside the exact same kinase, protease, and SARS-CoV-2 pockets already present thousands of times in pre-2019 training data**! **PLINDER** constructs leakage-free splits by jointly clustering 3D binding-pocket geometry (using local distance difference test, **lDDT**, and pocket structural alignment) *and* ligand chemical similarity simultaneously.
 
 ---
 
 ## 6. Hands-On Code & Colab Lab 05
 
-In `notebooks/lab05_pdb_geometry_and_leakage.ipynb`, we run both structural geometry analysis and a live leakage audit on **human Beta-Secretase 1 (BACE-1)**—a prominent Alzheimer's aspartyl-protease drug target:
+In `notebooks/lab05_pdb_geometry_and_leakage.ipynb`, we run both 3D geometry analysis and a controlled leakage audit on **human Beta-Secretase 1 (BACE-1)**—a prominent Alzheimer's protease enzyme target:
 
-- **Part A (3D Backbone Geometry, $C_\alpha$ Distogram & Pocket Contacts on `4DJW.pdb`):** Download the human BACE-1 co-crystal structure (`4DJW.pdb`, Chain A, **390** resolved backbone residues yielding **388** contiguous internal $(\phi, \psi, \omega)$ torsions across unbroken peptide bonds $\le 2.0\text{ Å}$). Pure NumPy Praxeolitic dihedral projection confirms **98.97%** planar *trans* peptide bonds ($|\omega| > 150^\circ$) with **4** *cis* bonds ($|\omega| < 30^\circ$, **3** preceding Proline), cyclic **Proline** locking at $\phi = -66.5^\circ \pm 10.9^\circ$, and **24** residues occupying positive-$\phi$ turn space ($\phi > +20^\circ$)—of which **58.3%** (14/24) are achiral **Glycine**. The $390 \times 390$ **$C_\alpha$ distogram** spans **64.24 Å** (mean pairwise distance **27.04 Å**) with **884** long-range tertiary contacts ($< 8.0\text{ Å}$ at $|i - j| \ge 12$; **1,016** at $|i - j| \ge 6$). Scanning Chain A non-water `HETATM` records (< 4.5 Å) separates the true co-crystallized inhibitor **`0KP`** (26 heavy atoms; **19** pocket residues and **126** heavy-atom contact pairs, closest to catalytic aspartates `ASP93` at **2.67 Å** and `ASP289` at **2.72 Å**) from the crystallization buffer additive **`TLA`** (L-tartaric acid, 10 heavy atoms; **6** surface residues, **53** pairs)—a live example of the buffer artifact warned about in Section 2.
-- **Part B (Controlled 5-Fold Cross-Validation Leakage Audit on 1,513 BACE-1 Inhibitors):** Load the public MoleculeNet `bace.csv` experimental inhibitor dataset (**1,513** valid assayed compounds, **45.7%** active inhibitors with $IC_{50} < 100\text{ nM}$, spanning **671** unique Bemis-Murcko scaffolds), featurize every molecule with chirality-aware 2,048-bit Morgan ECFP4 fingerprints (`includeChirality=True`), and evaluate the **exact same 300-tree `RandomForestClassifier`** via **5-fold cross-validation (CV)**—comparing random stratified splits against **Stratified Group K-Fold (SGKF)** splits across scaffolds and chemical clusters. Evaluating every compound out-of-fold keeps the test active prevalence balanced at **45.7%** across all four regimes—eliminating single-split class-prevalence confounders so both Area Under the Receiver Operating Characteristic Curve (ROC-AUC) and Area Under the Precision-Recall Curve (PR-AUC) remain strictly comparable:
+- **Part A (3D Backbone Geometry, $C_\alpha$ Distogram & Pocket Contacts on `4DJW.pdb`):** Download the human BACE-1 co-crystal structure (`4DJW.pdb`, Chain A, **390** resolved backbone residues yielding **388** contiguous internal $(\phi, \psi, \omega)$ torsions across unbroken peptide bonds $\le 2.0\text{ Å}$). Pure NumPy dihedral geometry confirms **98.97%** planar *trans* peptide bonds ($|\omega| > 150^\circ$) with **4** *cis* bonds ($|\omega| < 30^\circ$, **3** preceding Proline), cyclic **Proline** locking at $\phi = -66.5^\circ \pm 10.9^\circ$, and **24** residues occupying positive-$\phi$ turn space ($\phi > +20^\circ$)—of which **58.3%** (14/24) are side-chain-free **Glycine**. The $390 \times 390$ **$C_\alpha$ distogram** (pairwise distance matrix) spans **64.24 Å** (mean pairwise distance **27.04 Å**) with **884** long-range 3D contacts ($< 8.0\text{ Å}$ at $|i - j| \ge 12$; **1,016** at $|i - j| \ge 6$). Scanning Chain A non-water `HETATM` records ($< 4.5\text{ Å}$) separates the true co-crystallized drug inhibitor **`0KP`** (26 heavy atoms; **19** pocket residues and **126** heavy-atom contact pairs, closest to catalytic residues `ASP93` at **2.67 Å** and `ASP289` at **2.72 Å**) from the crystallization buffer additive **`TLA`** (L-tartaric acid, 10 heavy atoms; **6** surface residues, **53** pairs)—a live example of the buffer artifact from Section 2.
+- **Part B (Controlled 5-Fold Cross-Validation Leakage Audit on 1,513 BACE-1 Inhibitors):** Load the public MoleculeNet `bace.csv` experimental inhibitor dataset (**1,513** valid assayed compounds, **45.7%** active inhibitors with $IC_{50} < 100\text{ nM}$, spanning **671** unique Bemis-Murcko scaffolds), featurize every molecule with chirality-aware 2,048-bit Morgan ECFP4 fingerprints (`includeChirality=True`), and evaluate the **exact same 300-tree `RandomForestClassifier`** via **5-fold cross-validation (CV)**—comparing random stratified splits against **Stratified Group K-Fold (SGKF)** splits across scaffolds and chemical clusters. Evaluating every compound out-of-fold keeps the test active prevalence balanced at **45.7%** across all four regimes—eliminating single-split class-balance confounders so both **ROC-AUC** and **PR-AUC** remain strictly comparable:
 
 ```python
 from scipy.sparse import csr_matrix
@@ -159,7 +178,7 @@ Below are the exact 5-fold CV mean ± standard deviation (SD) ROC-AUC, PR-AUC, t
 | Split Discipline (5-Fold CV, N = 1,513) | Test Active Rate | Test→Train NN Tanimoto (Med / 95th / Max) | Test ROC-AUC (Mean ± SD) | Test PR-AUC (Mean ± SD) | Audit Verdict vs. Random Split |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **1. Random 5-Fold Stratified CV** | **45.7% ± 0.1%** | **0.80 / 0.92 / 1.00** | **0.905 ± 0.025** | **0.870 ± 0.034** | **Illusory benchmark:** 50% of test ligands have a $\ge 0.80$-Tanimoto training analog |
-| **2. Bemis-Murcko Scaffold 5-Fold SGKF** | **45.7% ± 1.2%** | **0.73 / 0.89 / 1.00** | **0.887 ± 0.026** | **0.856 ± 0.025** | **−0.018 ROC-AUC / −0.014 PR-AUC:** ring-size or bioisosteric swaps still leave median NN = 0.73 |
+| **2. Bemis-Murcko Scaffold 5-Fold SGKF** | **45.7% ± 1.2%** | **0.73 / 0.89 / 1.00** | **0.887 ± 0.026** | **0.856 ± 0.025** | **−0.018 ROC-AUC / −0.014 PR-AUC:** ring-size or single-atom swaps still leave median NN = 0.73 |
 | **3. Butina Cluster ($\tau = 0.40$) 5-Fold SGKF** | **45.7% ± 0.2%** | **0.50 / 0.79 / 0.96** | **0.698 ± 0.062** | **0.684 ± 0.067** | **−0.207 ROC-AUC / −0.186 PR-AUC:** lowers median NN to 0.50, though cross-cluster edge pairs still reach 0.96 |
 | **4. Connected Comp. ($\tau = 0.60$) 5-Fold SGKF** | **45.7% ± 0.6%** | **0.44 / 0.56 / 0.60** | **0.666 ± 0.165** | **0.587 ± 0.118** | **−0.239 ROC-AUC / −0.283 PR-AUC:** strict mathematical guarantee $\max S_{ij} \le 0.60$ across every pair |
 
