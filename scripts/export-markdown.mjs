@@ -27,10 +27,10 @@ const COLAB_BASE =
 const BUNDLE = 'minimum-viable-biology';
 
 const PARTS = [
-  { id: 'part-1-molecular-foundations', title: 'Part I — Molecular & Physical Foundations', maxCh: 3 },
-  { id: 'part-2-wetlab-and-eval-traps', title: 'Part II — Wet-Lab I/O & Evaluation Pitfalls', maxCh: 5 },
-  { id: 'part-3-bio-ai-stack', title: 'Part III — The Bio × AI Architecture Stack', maxCh: 10 },
-  { id: 'epilogue-going-physical', title: 'Epilogue — Going Physical', maxCh: Infinity },
+  { id: 'part-1-bio-ai-stack', title: 'Part I — The Bio × AI Stack Today', maxCh: 5 },
+  { id: 'part-2-evals-and-data-reality', title: 'Part II — Why Your Evals & Data Lie', maxCh: 7 },
+  { id: 'part-3-wetware-under-the-hood', title: 'Part III — Opening the Hood: Wetware Biology', maxCh: 10 },
+  { id: 'part-4-going-physical', title: 'Part IV — Closing the Loop: Going Physical', maxCh: Infinity },
 ];
 
 const NOISY_LINE_RE =
@@ -143,7 +143,7 @@ function cleanMdxOutsideCode(text, item, mode, slugMap, nbMap) {
       }
       return `> **Companion Colab Lab:** [${title}](${colabUrl})`;
     })
-    .replace(/<([A-Z]\w*)\s*\/>/g, (_, name) => `> *[Interactive widget \`${name}\` on ${pageUrl}]*`)
+    .replace(/<([A-Z]\w*)(?:\s+[\s\S]*?)?\/>/g, (_, name) => `> *[Interactive widget \`${name}\` on ${pageUrl}]*`)
     .replace(/(\]\()(\/[^)\s]*)(\))/g, (_, open, target, close) => {
       const [rawPath, anchor] = target.split('#');
       const slug = rawPath.replace(/^\/+|\/+$/g, '') || 'index';

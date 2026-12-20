@@ -29,7 +29,7 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
     </div>
     <div class="mvb-cf-legend" data-mol-legend></div>
     <p class="mvb-cf-caption">
-      Real Boltz-2 (v2.2.1) prediction from Lab 07 (Human BRD4-BD1, 127 aa + (+)-JQ1, aligned to PDB 3MXF: global backbone Cα RMSD 0.28 Å, pocket Cα RMSD 0.12 Å, pocket-aligned ligand RMSD 0.24 Å, global-aligned ligand RMSD 0.19 Å). Drag to rotate · Scroll to zoom.
+      Real Boltz-2 (v2.2.1) prediction from Lab 02 (Human BRD4-BD1, 127 aa + (+)-JQ1, aligned to PDB 3MXF: global backbone Cα RMSD 0.28 Å, pocket Cα RMSD 0.12 Å, pocket-aligned ligand RMSD 0.24 Å, global-aligned ligand RMSD 0.19 Å). Drag to rotate · Scroll to zoom.
     </p>
   </div>
 
@@ -38,7 +38,7 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
   <div class="mvb-widget-header mvb-cf-subheader">
     <p class="mvb-widget-title">PAE &amp; Confidence Regime Explorer (Click or Hover Any Cell i, j)</p>
     <div class="mvb-btn-group">
-      <button type="button" class="mvb-btn active" data-pae-mode="locked">1. Locked Complex (Real Lab 07)</button>
+      <button type="button" class="mvb-btn active" data-pae-mode="locked">1. Locked Complex (Real Lab 02)</button>
       <button type="button" class="mvb-btn" data-pae-mode="floating">2. Floating Decoy (Illustrative)</button>
       <button type="button" class="mvb-btn" data-pae-mode="idr">3. Disordered Tail / IDR (Illustrative)</button>
     </div>
@@ -111,7 +111,7 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
       '<span class="cf-dot" style="background:#f59e0b"></span> <b>CPK/Amber sticks:</b> (+)-JQ1',
   };
 
-  // Real block-averaged 24x24 PAE matrix directly from Lab 07 pae_brd4_jq1_model_0.npz (158x158 -> 18 protein bins + 6 ligand atom bins)
+  // Real block-averaged 24x24 PAE matrix directly from Lab 02 pae_brd4_jq1_model_0.npz (158x158 -> 18 protein bins + 6 ligand atom bins)
   const LOCKED_BIN_LABELS: string[] = [
     'Residues 1–8 (PDB 42–49)',
     'Residues 9–15 (PDB 50–56)',
@@ -178,7 +178,7 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
 
   const REGIMES: Record<string, RegimeMeta> = {
     locked: {
-      desc: 'Real Lab 07 Boltz-2 PAE Tensor (pae_brd4_jq1_model_0.npz, 158×158 block-averaged to 24×24): Deep-green intra-protein (1.23 Å) and Prot→Lig (1.34 Å; Pocket→Lig 0.47 Å) blocks contrast sharply with the brighter Lig→Prot bottom band (9.23 Å), demonstrating real PAE(i, j) ≠ PAE(j, i) rotational lever-arm asymmetry.',
+      desc: 'Real Lab 02 Boltz-2 PAE Tensor (pae_brd4_jq1_model_0.npz, 158×158 block-averaged to 24×24): Deep-green intra-protein (1.23 Å) and Prot→Lig (1.34 Å; Pocket→Lig 0.47 Å) blocks contrast sharply with the brighter Lig→Prot bottom band (9.23 Å), demonstrating real PAE(i, j) ≠ PAE(j, i) rotational lever-arm asymmetry.',
       splitIdx: 18,
       labelA: 'BRD4-BD1 (Res 1–127)',
       labelB: '(+)-JQ1 (Atoms 1–31)',

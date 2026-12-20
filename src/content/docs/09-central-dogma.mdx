@@ -1,0 +1,193 @@
+---
+title: "DNA, RNA, Alternative Splicing & Gene Regulation"
+description: "Reverse-engineering biology's compiler and runtime: 5' to 3' directional tape, reverse-complement indexing, intron splicing, triplet codon decoding, NMD garbage collection, and 3D chromatin enhancer loops."
+---
+
+import ColabBadge from '../../components/ColabBadge.astro';
+import GeneSplicingExplorer from '../../components/GeneSplicingExplorer.astro';
+
+<ColabBadge
+  notebook="lab09_gene_splicing_translation.ipynb"
+  title="Lab 09: Eukaryotic Gene Splicing, Alternative Isoforms & Clinical Mutation Analysis"
+  gpu="CPU / Free Colab"
+  runtime="~2 min"
+  status="ready"
+/>
+
+Three architectural puzzles from Part I still need a physical root cause:
+
+1. **The Context-Window Mystery:** A typical 350-residue human protein requires barely **1.1 kilobases (kb)** of coding text. Why did **Borzoi** and **Evo 2** in [Chapter 1](/01-bio-language-models/) need **524 kb to 1 megabase (Mb)** context windows just to predict whether a human gene turns on?
+2. **The Non-Coding Knockout Mystery:** How can flipping a single letter inside a *non-coding* region of human `TP53` (`c.559+1G>A`) completely wipe out the cell's master tumor-suppressor protein without touching a single amino-acid codon?
+3. **The Identical-Genome Cascade Mystery:** A neuron in your eye and a liver cell (hepatocyte) carry the **exact same 6.4-billion-letter diploid deoxyribonucleic acid (DNA) genome** (two ~3.2-gigabase haploid copies), yet they build completely different proteins—and why did activating one transcription factor in [Chapter 5](/05-virtual-cells/)'s **Perturb-seq** screens fire nonlinear multi-gene cascades in leukemia cells while failing completely in fibroblasts?
+
+If you picture a genome as a flat directory of clean source files where one gene maps 1-to-1 to one protein, none of those behaviors make sense. Instead, reverse-engineer the eukaryotic cell as a **multi-stage compiler and runtime**:
+
+- **A directional, antiparallel tape** whose chemical polarity forces every polymerase to write strictly 5′ → 3′ across a reverse-complement double helix—setting up the #1 silent indexing bug in genomic machine learning (ML).
+- **A co-transcriptional preprocessor (splicing)** that excises vast non-coding **introns** and stitches tiny **exons** together in different combinations to compile modular protein isoforms from a single genomic locus.
+- **A modulo-3 opcode decoder and runtime garbage collector**, where the ribosome steps three letters at a time (so any 1-letter insertion or deletion corrupts every downstream opcode) and **Nonsense-Mediated Decay (NMD)** destroys transcripts that halt prematurely—unless the stop lands past the final splice seam.
+- **3D chromatin pointer dereferencing**, where molecular motors extrude 100 kb+ DNA loops so distant regulatory enhancers physically collide with target promoters in 3D space.
+
+---
+
+## 1. The Directional Tape: 5′ → 3′ Polymerization and the Reverse-Complement Bug
+
+Deoxyribonucleic acid (DNA) and ribonucleic acid (RNA) are linear polymers of nucleotides. Each nucleotide monomer combines a five-carbon sugar ring (carbons numbered 1′ through 5′), a phosphate group at the 5′ carbon, and one of four nitrogenous bases at the 1′ carbon:
+
+- **Purines (two fused rings):** Adenine (**A**) and Guanine (**G**).
+- **Pyrimidines (single ring):** Cytosine (**C**) and Thymine (**T** in DNA) or Uracil (**U** in RNA).
+
+### Why Polymerases Only Write 5′ → 3′
+
+Adjacent nucleotides link through a covalent **phosphodiester bond** joining the 3′ hydroxyl (3′-OH) of nucleotide $i$ to the 5′ α-phosphate of incoming nucleotide $i + 1$, cleaving off pyrophosphate from the incoming 5′ nucleoside triphosphate to supply the thermodynamic drive for chain elongation. Because the two ends are chemically distinct, every nucleic acid strand has strict directional polarity—written left-to-right from its **5′ phosphate end to its 3′ hydroxyl end** (5′ → 3′). Every known biological DNA and RNA polymerase appends nucleotides exclusively in the 5′ → 3′ direction.
+
+### Antiparallel Pairing, GC Base-Stacking, and Assay Dropouts
+
+In chromosomal DNA, two strands wind into an **antiparallel** right-handed double helix (~10.5 base pairs per helical turn, ~3.4 Å axial rise per base pair):
+
+- **A pairs with T** via **two** Watson-Crick hydrogen bonds.
+- **G pairs with C** via **three** Watson-Crick hydrogen bonds plus stronger π-stacking enthalpy between adjacent aromatic base planes.
+
+That third hydrogen bond and tighter base stacking explain two wet-lab bottlenecks we encountered in [Chapter 7](/07-wetlab-io-and-formats/): DNA windows with high **Guanine-Cytosine (GC) content** (> 65% GC) exhibit sharply elevated thermal melting temperatures ($T_m$) and fold into stubborn intramolecular hairpins that stall polymerases—driving exponential Polymerase Chain Reaction (PCR) coverage dropouts in `FASTQ` sequencing libraries and automatic rejection by commercial gene-synthesis foundries.
+
+### Archival Flash vs. Volatile RAM: Why RNA Self-Destructs
+
+RNA differs chemically from DNA in two positions: Uracil replaces Thymine (dropping one carbon-5 methyl group), and the ribose sugar retains a reactive **2′-OH hydroxyl group** where *deoxy*ribose carries an inert 2′-H. In water—accelerated by alkaline pH or divalent $\text{Mg}^{2+}$ cations—that 2′-OH nucleophilically attacks its own adjacent phosphodiester backbone, cleaving the RNA chain via intramolecular transesterification.
+
+That single oxygen atom separates hardware storage tiers inside the cell. Chemically inert **DNA** serves as multi-decade archival storage, whereas self-cleaving **messenger RNA (mRNA)** acts as ephemeral runtime memory: human mRNAs have median half-lives of minutes to hours so a cell can shut off protein production quickly. It also dictates why clinical mRNA therapeutics require cold-chain storage and modified nucleosides like $N^1$-methylpseudouridine (which suppresses Toll-like receptor 7/8, TLR7/8, innate immune sensors while boosting translational yield and transcript stability).
+
+:::danger[The #1 Silent Bug in Genomic ML Pipelines: Reverse-Complement Coordinate Slicing]
+Suppose a reference chromosome `chrom_seq` has length `L`, and a gene sits on the **minus (reverse) strand** spanning 0-indexed half-open reference coordinates `[start, end)`.
+- Forward reference slice (+1 strand): `5'-ATGCGAA-3'`
+- Complementary bases paired antiparallel (3′ ← 5′): `3'-TACGCTT-5'`
+- Canonical 5′ → 3′ string of the minus strand (**reverse complement**): **`5'-TTCGCAT-3'`** (you must both complement each base *and* reverse the index order; taking the base complement alone produces `TACGCTT`, which reads backwards 3′ → 5′).
+
+In Python, extracting a minus-strand interval `[start, end)` in canonical 5′ → 3′ transcript orientation is:
+```python
+COMP = str.maketrans("ACGTNacgtn", "TGCANtgcan")
+
+def reverse_complement(seq: str) -> str:
+    return seq.translate(COMP)[::-1]
+
+# Slice reference first, THEN reverse-complement:
+minus_strand_5to3 = reverse_complement(chrom_seq[start:end])
+```
+If you reverse-complement the entire chromosome first, the interval `[start, end)` moves to `[L - end, L - start)`. Forgetting strand polarity scrambles splice junctions (`GT...AG` turns into `CT...AC`) across ~50% of human genes—which is why stranded RNA-seq `FASTQ` pipelines in [Chapter 7](/07-wetlab-io-and-formats/) track read orientation and why sequence-to-track models like Enformer and Borzoi in [Chapter 1](/01-bio-language-models/) enforce **reverse-complement equivariance** (or reverse-complement test-time averaging).
+:::
+
+---
+
+## 2. The Preprocessor: Transcription and Eukaryotic Alternative Splicing
+
+In bacteria (*Escherichia coli*), protein-coding genes are contiguous, uninterrupted blocks of DNA packed shoulder-to-shoulder—frequently co-transcribed as multi-gene **operons**, which let **Evo 2** generate functional Clustered Regularly Interspaced Short Palindromic Repeats (CRISPR)-Cas systems in [Chapter 1](/01-bio-language-models/) and let co-folding pipelines pair interacting paralogs by chromosomal adjacency in [Chapter 8](/08-evolution-and-msas/)—with ribosomes translating mRNA while transcription is still underway.
+
+Eukaryotic human genes pass through an elaborate nuclear **preprocessor** before a ribosome ever sees the code:
+
+1. **Exon Islands in an Intron Ocean:** Protein-coding codons account for **< 1.5%** of the 3.2-gigabase haploid human genome. Across a typical human gene locus (median genomic footprint ~25–30 kb, stretching up to 2.3 Mb for Dystrophin), the retained coding blocks (**exons**, median length ~145 base pairs, bp) are tiny islands separated by sprawling non-coding **introns** thousands to hundreds of thousands of base pairs long. That geometric expansion is the *first* reason a ~1.1 kb protein coding sequence spans tens of kilobases on disk.
+2. **Pre-mRNA Synthesis:** **RNA Polymerase II** unwinds the DNA duplex, reads the 3′ → 5′ **template (antisense) strand**, and polymerizes a single-stranded 5′ → 3′ **pre-messenger RNA (pre-mRNA)** identical in sequence to the **coding (sense) DNA strand** with `U` substituted for `T`.
+3. **Three Co-Transcriptional Compiler Passes:**
+   - **5′ Capping:** Enzymes attach a modified 7-methylguanosine ($m^7\text{G}$) cap through an inverted 5′-5′ triphosphate bridge—shielding the transcript from 5′ exonucleases and serving as the hardware docking header for ribosomes.
+   - **Spliceosome Intron Excision:** A megadalton ribonucleoprotein complex (**spliceosome**) recognizes conserved boundary tokens—almost universally **`GU`** at the 5′ splice donor (`GT` in sense DNA), an internal **branchpoint Adenine**, a polypyrimidine tract, and **`AG`** at the 3′ splice acceptor—cuts out the intron as a lariat loop, and ligates the flanking exons together.
+   - **3′ Cleavage & Polyadenylation:** Downstream of an `AAUAAA` polyadenylation motif, the nascent RNA is cleaved and appended with ~150–250 Adenosines (**poly-A tail**)—the exact 3′ anchor that droplet **single-cell RNA sequencing (scRNA-seq)** `poly(dT)` capture oligos grab in [Chapter 7](/07-wetlab-io-and-formats/) to build `.h5ad` Unique Molecular Identifier (UMI) count matrices.
+
+### Alternative Splicing: Modular Domain Compilation
+
+Because splice-site motif strength varies and tissue-specific RNA-binding proteins mask or recruit the spliceosome at specific junctions, ~95% of multi-exon human genes undergo **alternative splicing** (cassette exon skipping, mutually exclusive exons, alternative 5′/3′ splice boundaries, or intron retention). Roughly **20,000 human protein-coding genes** compile into **> 100,000 distinct protein isoforms**—explaining why 150–300 bp Illumina short reads in [Chapter 7](/07-wetlab-io-and-formats/) shred multi-exon isoform connectivity while long-read Nanopore and PacBio recover full-length transcripts end-to-end.
+
+Notice the modular arithmetic invariant governing protein architecture: whenever an optional cassette exon has nucleotide length $L_{\text{exon}} \equiv 0 \pmod 3$ (**symmetric exon phase**), toggling that exon in or out acts like a clean compile-time `#ifdef`—inserting or removing an entire folded protein domain **without corrupting the modulo-3 reading frame** of downstream exons.
+
+---
+
+## 3. The Opcode Decoder and Garbage Collector: Translation, Frameshifts, and NMD
+
+Once exported through the nuclear pore into the cytosol, the **ribosome** docks at the 5′ cap, scans across the 5′ untranslated region (5′ UTR) until locking onto the start codon **`AUG`** (encoding **Methionine** inside a favorable Kozak consensus motif `GCCRCCAUGG`, where `R` denotes purine `A` or `G`), and steps strictly **three nucleotides (one codon)** per cycle—matching each mRNA triplet against the complementary anticodon of an aminoacyl-**transfer RNA (tRNA)** carrying its cognate amino acid.
+
+### Error-Correcting Topology of the 64-Codon Table
+
+Decoding a 4-letter alphabet in non-overlapping 3-letter opcodes produces $4^3 = 64$ codons mapped onto **20 canonical amino acids + 3 Stop signals** (`UAA`, `UAG`, `UGA`, recognized by protein release factors rather than tRNAs):
+
+- **Fault-Tolerant Code Layout:** The genetic code is structured like a physical error-mitigating code rather than a random hash table. Most degeneracy sits at the **3′ wobble position** (for example, `GGU`, `GGC`, `GGA`, and `GGG` all decode to Glycine), and single-base point mutations overwhelmingly preserve either the identical amino acid or its hydropathy class. Every single codon with **`U` at the middle position** (all 16 `NUN` triplets: `UUU`, `UUC`, `UUA`, `UUG`, `CUU`–`CUG`, `AUU`–`AUG`, `GUU`–`GUG`) encodes a **non-polar hydrophobic** residue (Phe, Leu, Ile, Met, Val)—protecting the hydrophobic core packing that drives 3D folding in [Chapter 10](/10-wetware-physics/).
+- **Frameshift Corruption:** Because mRNA carries zero delimiter bytes between triplets, inserting or deleting $k \not\equiv 0 \pmod 3$ nucleotides inside an open reading frame shifts the modulo-3 phase of **every downstream opcode**, translating gibberish until hitting an out-of-frame stop signal (the exact biological counterpart to the Byte-Pair Encoding tokenization phase shift we debugged in [Chapter 1](/01-bio-language-models/)).
+- **Synonymous Codon Optimization:** Different host organisms maintain sharply different tRNA pools for synonymous codons. Expressing a human therapeutic antibody in Chinese Hamster Ovary (CHO) cells or *Escherichia coli*—or designing a synthetic mRNA vaccine—requires choosing high-throughput synonymous codons while co-optimizing GC content and mRNA secondary-structure folding energy ($\Delta G_{\text{mRNA}}$) without changing a single residue of the protein.
+
+### Interactive Splicing & Mutation Compiler
+
+Toggle **Isoform A vs. Isoform B** and inject each of the five canonical mutation classes below to watch how splice-site disruptions and reading-frame shifts propagate from genomic DNA into the translated amino-acid chain:
+
+<GeneSplicingExplorer />
+
+### Runtime Bounds Checking: Nonsense-Mediated Decay (NMD)
+
+Inspect the **Nonsense (`CAG → UAG`)** and **Splice-Donor (`GT → AT`)** mutations in the compiler above—they solve our second opening mystery (`TP53` `c.559+1G>A`). Whenever the spliceosome ligates two exons in the nucleus, it deposits a protein clamp called an **Exon Junction Complex (EJC)** ~20–24 nucleotides (nt) upstream of the spliced exon-exon seam. During the pioneer pass of translation, the advancing ribosome knocks off every EJC in its path:
+
+- **`NMD-TRIGGERED` (Transcript Garbage Collection):** If a premature stop codon—whether created directly by a coding nonsense mutation, shifted into frame by an indel, or exposed inside a retained intron after a splice-donor mutation—halts the ribosome **> 50–55 nt upstream of the final exon-exon junction**, one or more EJCs remain stranded downstream on the mRNA. Cellular surveillance machinery detects those unstripped EJCs and shreds the transcript via **Nonsense-Mediated Decay (NMD)**, collapsing steady-state protein output toward zero.
+- **`NMD-ESCAPE` (Truncated Protein Execution):** If a premature stop falls inside the **final exon** (or within the final 50–55 nt of the penultimate exon), the ribosome has already cleared every EJC before halting. The mRNA **escapes NMD** and translates into a stable, C-terminally truncated protein that often causes severe **dominant-negative** disease (for example, assembling into a multi-subunit complex and poisoning healthy wildtype copies). Protein-only language models like ESM-2 in [Chapter 1](/01-bio-language-models/) never receive exon-junction coordinates, making them structurally blind to this 55-nt physical cliff.
+
+---
+
+## 4. 3D Chromatin Pointer Dereferencing: Long-Context Genomic Models and Perturb-seq Cascades
+
+We now have all the pieces to resolve our remaining Part I mysteries: how a neuron and a hepatocyte run completely different programs off the exact same 6.4-billion-bp diploid genome, why **Borzoi** and **Evo 2** require 524 kb – 1 Mb windows, and how **Perturb-seq** interventions trigger cell-type-specific cascades.
+
+1. **Chromatin Access Control (Euchromatin vs. Heterochromatin):** Inside a 6 µm nucleus, 2 meters of genomic DNA spool around octamers of **histone proteins** (~147 bp per nucleosome). Densely compacted **heterochromatin** physically blocks transcription factors and RNA Polymerase II from reading the tape; open **euchromatin** exposes accessible regulatory DNA (measured genome-wide by **Assay for Transposase-Accessible Chromatin using sequencing, ATAC-seq**). Covalent state bits on histone tails—such as **H3K27ac** on active enhancers and **H3K4me3** on active promoters (assayed via **Chromatin Immunoprecipitation with sequencing, ChIP-seq**)—alongside **cytosine-phosphate-guanine (CpG) methylation** gate which memory blocks are readable in each cell lineage.
+2. **Promoters vs. Distal Enhancers:**
+   - **Core and Proximal Promoters:** The **core promoter** sits within ~±40–50 bp of a gene's **Transcription Start Site (TSS)** to dock basal RNA Polymerase II, flanked by **proximal promoter** binding sites (~100–1,000 bp upstream).
+   - **Distal Enhancers:** Compact (200–1,000 bp) clusters of **Transcription Factor (TF)** binding motifs positioned **50,000 to > 500,000 bp away** in 1D sequence coordinates—upstream, downstream, or buried inside an unrelated neighboring gene's introns.
+3. **3D Loop Extrusion (Hardware Pointer Dereferencing):** Ring-shaped **cohesin** motors burn adenosine triphosphate (ATP) to extrude DNA loops through their lumen until arrested by convergently oriented **CCCTC-binding factor (CTCF)** boundary motifs, partitioning chromosomes into insulated **200 kb – 1 Mb Topologically Associating Domains (TADs)**. Inside a TAD loop, an enhancer sitting 180 kb away along the 1D string collides directly against its target promoter in 3D space—delivering bound transcription factors and Mediator co-activators to switch transcription on.
+
+### Connecting cis Chromatin Loops to trans Perturb-seq Cascades
+
+Distinguishing local **cis regulation** (DNA elements modulating a gene on the *same* physical chromosome molecule via 3D TAD looping) from global **trans regulation** (diffusible protein or RNA products acting across *all* chromosomes in the nucleus) unifies genomic foundation models and single-cell virtual cells:
+
+- **Why Borzoi, AlphaGenome, and Evo 2 need 200 kb – 1 Mb context ([Chapter 1](/01-bio-language-models/)):** Over **90% of disease-associated human variants** discovered by Genome-Wide Association Studies (GWAS) fall in **non-coding** DNA—predominantly distal *cis* enhancers and splice elements. A 4,096-nt Transformer cannot even hold a promoter and its 180 kb enhancer inside the same attention window. Long-context architectures—**Enformer** (197 kb), **Borzoi** (524 kb), **AlphaGenome** (1 Mb), and **Evo 2** (1 Mb)—exist specifically to span full CTCF-bounded TAD loops, while supervised tissue-specific ATAC-seq, ChIP-seq, and RNA-seq tracks teach sequence-to-track models *which* enhancers are physically open in hepatocytes versus cortical neurons ($\Delta \hat{y} = f_\theta(x^{\text{alt}}) - f_\theta(x^{\text{ref}})$).
+- **Why Perturb-seq CRISPRa fires nonlinear, cell-type-gated cascades ([Chapter 5](/05-virtual-cells/)):** When a CRISPR activation (CRISPRa) guide recruits transcriptional activators to a transcription factor gene's promoter in *cis*, ribosomes translate thousands of copies of that TF protein. Those proteins diffuse back into the nucleus in *trans* and bind matching sequence motifs across dozens of enhancers genome-wide—firing a nonlinear multi-gene cascade, **but only at target enhancers that already sit in open euchromatin**. That physical gate explains why activating `KLF1` in multipotent K562 hematopoietic cells switches on embryonic and fetal hemoglobin loci, whereas activating `KLF1` in dermal fibroblasts hits closed heterochromatin and fails to wake globin genes up.
+
+---
+
+## 5. Hands-On Code & Colab Lab 09: Compiling Human TP53
+
+In `notebooks/lab09_gene_splicing_translation.ipynb`, we build a coordinate-exact eukaryotic transcript compiler in Biopython and run clinical variant forensics on human **Tumor Protein p53 (`TP53`)**—the most frequently mutated gene across human cancers:
+
+```python
+from Bio.Seq import Seq
+
+def splice_and_translate(genomic_dna: str, exons_1based: list[tuple[int, int]], strand: int = 1) -> tuple[str, str]:
+    """Sort exons in 5'->3' transcriptional order, ligate into mRNA, and translate ORF."""
+    ordered = sorted(exons_1based, key=lambda e: e[0], reverse=(strand == -1))
+    chunks = [genomic_dna[start - 1 : end] for start, end in ordered]
+    if strand == -1:
+        spliced_dna = "".join(str(Seq(c).reverse_complement()) for c in chunks)
+    else:
+        spliced_dna = "".join(chunks)
+
+    mrna = spliced_dna.replace("T", "U")
+    # Simplified for illustration; Lab 09 uses annotated Ensembl CDS offsets (avoiding 5' UTR uORFs)
+    aug_idx = mrna.find("AUG")
+    if aug_idx == -1:
+        return mrna, ""
+    orf_mrna = mrna[aug_idx:]
+    trim_len = (len(orf_mrna) // 3) * 3
+    protein = str(Seq(orf_mrna[:trim_len]).translate(to_stop=True))
+    return mrna, protein
+```
+
+Executed against live Ensembl human genome coordinates on chromosome 17 (Genome Reference Consortium Human Build 38, GRCh38, `chr17:7,668,354-7,687,588`, minus strand, 19,235 bp fetched span including ±50 bp flanking padding around the 19,135 bp transcript span), Lab 09 reproduces three quantitative benchmarks:
+
+- **Minus-Strand Alternative Isoform Compilation:** Canonical **p53-alpha** (`ENST00000269305`, 11 exons, 10/10 canonical `GT...AG` introns, 2,512 nt mRNA) compiles into **393 amino acids (aa)**, whereas alternatively spliced **p53-beta** (`ENST00000420246`, 12 exons retaining cryptic Exon 9b inside Intron 9, 11/11 `GT...AG` introns, 2,710 nt mRNA) compiles into **341 aa**. Both isoforms share residues **1–331** identically and **diverge at residue 332**, swapping the 62-residue p53-alpha C-terminus (spanning part of the oligomerization/tetramerization domain at ~325–356 and the C-terminal regulatory domain at ~364–393) for a 10-residue p53-beta tail (`DQTSFQKENC`).
+- **`NMD-TRIGGERED` vs. `NMD-ESCAPE` Clinical Variants:** With the final Exon 10/11 junction at 0-based mRNA index 1,242 (coding sequence start at 0-based index 142 after the 142-nt 5′ UTR), flipping a single *non-coding* base at the Intron 5 5′ splice donor in `c.559+1G>A` (`GT` → `AT`) causes retention of the 81-nt Intron 5, hitting an in-frame intronic `UGA` stop at codon 210 (0-based mRNA index 769, **551 nt** upstream of the shifted final exon-exon junction) and classifying as **`NMD-TRIGGERED`** alongside coding nonsense variants `c.637C>T` (`R213*`, **461 nt** upstream) and `c.1024C>T` (`R342*` in Exon 10, **74 nt** upstream), plus frameshift deletion `c.625delA` (−1 frameshift halting at codon 246, **361 nt** upstream). By contrast, final-exon nonsense variant `c.1123C>T` (`Q375*` in Exon 11) halts **22 nt downstream** of the final exon-exon junction and classifies as **`NMD-ESCAPE`**, expressing a stable 374-aa truncated polypeptide alongside full-length hotspot missense `c.524G>A` (`R175H`) and synonymous `c.525C>T` (`R175=`).
+- **Synonymous Codon GC Band:** Re-encoding the 393-aa p53-alpha open reading frame across synonymous triplets shifts overall GC content across a **36.9-percentage-point band from 33.5% to 70.4%** (GC-minimized: **33.5%** overall GC, **4.1%** third-base wobble GC3; native human `TP53`: **56.9%** overall GC, **62.6%** GC3; GC-maximized: **70.4%** overall GC, **100.0%** GC3) at **100.0% amino acid identity**.
+
+<ColabBadge
+  notebook="lab09_gene_splicing_translation.ipynb"
+  title="Lab 09: Eukaryotic Gene Splicing, Alternative Isoforms & Clinical Mutation Analysis"
+  gpu="CPU / Free Colab"
+  runtime="~2 min"
+  status="ready"
+/>
+
+### Key Takeaways for ML Engineers
+
+1. **Always resolve strand polarity before slicing:** Minus-strand intervals must be sliced and reverse-complemented into 5′ → 3′ transcript order; forgetting reverse complementation silently corrupts splice junctions and codons across half the genome.
+2. **One genomic locus ≠ one protein tensor:** Alternative splicing compiles modular domain isoforms (with $L_{\text{exon}} \equiv 0 \pmod 3$ preserving downstream reading frames), while the 50–55 nt Exon Junction Complex rule separates null **`NMD-TRIGGERED`** transcripts from truncated **`NMD-ESCAPE`** proteins.
+3. **3D *cis* loops set genomic context; *trans* TFs drive single-cell cascades:** Cohesin/CTCF loop extrusion across 200 kb – 1 Mb TADs dictates why genomic sequence models need megabase receptive fields, while translated transcription factors diffusing across cell-type-specific open chromatin drive Perturb-seq cascades.
+
+You now know how 3.8 billion years of natural selection sculpted sequence databases in [Chapter 8](/08-evolution-and-msas/) and how the eukaryotic compiler turns genomic DNA into a 1D string of amino acids. What happens the microsecond that linear chain exits the ribosome tunnel into warm, crowded salt water? Next, we drop all the way to **bare metal — liquid water** — in **[Chapter 10: Molecular Physics in Water](/10-wetware-physics/)** to solve our final Part I mysteries: why [Chapter 3](/03-generative-biodesign/)'s *de novo* binders clumped into insoluble aggregates, why [Chapter 4](/04-rlvr-and-bio-agents/)'s Group Relative Policy Optimization (GRPO) loop needed six physical reward gates to stop hydrophobic reward hacking, and why **1.42 kcal/mol** per order of magnitude in affinity governs every drug-binding model in [Chapter 2](/02-cofolding-and-affinity/).

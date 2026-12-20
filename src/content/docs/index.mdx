@@ -1,69 +1,79 @@
 ---
 title: "Minimum Viable Biology"
-description: "A code-first Bio × AI speedrun for machine learning engineers: molecular physics, central dogma, wet-lab assays, leakage traps, AlphaFold 3, Boltz-2, generative protein design, and RLVR."
+description: "A top-down, code-first Bio × AI speedrun for machine learning engineers: start with ESM-2, Boltz-2, RFdiffusion, GRPO/RLVR, and Perturb-seq—then peel back data leakage, wet-lab assays, evolution, genetics, and water physics layer by layer."
 ---
 
-**Bio × AI Speedrun for Machine Learning Engineers**
+**Bio × AI Speedrun for Machine Learning Engineers (Top-Down Edition)**
 
-A progressive, code-first technical guide designed to get experienced AI and machine learning engineers productive in computational biology and Bio × AI without pre-med rote memorization. It assumes fluency in Python, PyTorch, Transformers, diffusion and flow matching, two-tower retrieval, supervised fine-tuning (SFT), and reinforcement learning post-training (PPO, DPO, GRPO, RLVR, Kullback-Leibler regularization, and reward-hacking diagnostics).
+Most biology textbooks make you memorize six chapters of chemistry, Latin anatomy, and enzyme names before you ever see a neural network. This guide flips the order.
 
-Every chapter is readable standalone here—with physical derivations, interactive 3D structures, and browser simulations—and pairs with self-contained `.ipynb` notebooks that run directly on Google Colab GPUs.
+It is written for experienced AI and machine learning engineers who already live in PyTorch, Transformers, diffusion/flow matching, retrieval funnels, and reinforcement learning post-training (PPO, DPO, GRPO, RLVR). We start on your home turf—running real open-weight biological models, breaking them, and watching where they reward-hack or collapse—and only zoom down into data formats, evolutionary theory, genetics, and aqueous physics when a concrete model failure forces you to open the hood.
 
-## The Big Picture: How It All Fits Together
+Every chapter is readable standalone here—with interactive 3D structures, browser debuggers, and verified benchmarks—and pairs with self-contained `.ipynb` notebooks executed on Google Colab GPUs.
 
-If you are coming from machine learning or systems engineering, biology often feels impenetrable because textbooks start with hundreds of Latin names to memorize. Strip away the terminology, however, and everything in this guide fits into one clean three-part story:
+## How This Speedrun Works: Peeling the Onion Top-Down
 
-1. **Part I — How Living Hardware Actually Works (Ch 0–3):**
-   A cell is a microscopic factory running in warm, turbulent water. Unlike a computer chip where high voltage cleanly overwhelms thermal noise, molecules inside a cell are constantly slammed by surrounding water molecules—and the weak forces holding biological shapes together are barely stronger than that background shaking. Inside the cell, **DNA** is just 1D source code stored safely on disk. To build anything, the cell copies and edits a snippet of DNA into a temporary message (**RNA**), which a molecular 3D printer reads three letters at a time to string together a chain of 20 chemical building blocks (amino acids) into a **protein**. That floppy chain immediately crumples into a specific 3D working machine—mostly because oily building blocks hate water and pack tightly into the middle. Best of all for AI engineers, 3.8 billion years of evolution killed off organisms whose random mutations broke those machines. Public sequence databases are therefore a massive log of **working designs**: by lining up the same protein across thousands of species, we can tell which building blocks physically touch in 3D space just by seeing which positions mutate together (*except* for immune proteins like human antibodies, which your body invents on the fly rather than inheriting across species).
+Everything in Bio × AI stacks into four zoom layers. Each layer ends with a concrete failure mode that pulls you one layer deeper:
 
-2. **Part II — Why Biological Data Is Noisy and Easy to Cheat On (Ch 4–5):**
-   You cannot attach a debugger or `printf` statement to a living cell. Every dataset we train on comes from breaking cells open or bouncing X-rays and electrons off frozen molecules. Those physical instruments introduce sharp distortions: single-cell sensors miss ~90% of the molecules present (filling matrices with fake zeros), and two mirror-image drug molecules can look identical to a 2D graph network even though one cures a disease and its mirror twin cannot fit into the 3D target pocket. Even worse, because nature reuses evolutionary templates and chemists test clusters of nearly identical drug tweaks, **standard random 80/20 train/test splits leak the test answers**. Models evaluated on naive splits routinely look superhuman in papers and fail completely on a new disease target.
+1. **Part I — The Bio × AI Stack Today (Ch 0–5):**
+   Jump straight into the models powering modern computational biology:
+   - **Full-Stack Map & Scales (Ch 0):** The four real problems AI solves in biology today, how a design-to-wet-lab loop actually runs, and the order-of-magnitude numbers (Ångströms, femtoseconds, and the **1.42 kcal/mol per 10× binding** rule) you need to sanity-check any architecture.
+   - **Sequence Language Models (Ch 1):** Run a 650M-parameter masked language model (ESM-2) zero-shot on raw 20-letter protein strings and hit **Spearman ρ = 0.732** on wet-lab antibiotic resistance in 5.6 seconds—then watch it collapse on human antibodies.
+   - **All-Atom 3D Co-Folding (Ch 2):** Denoise a protein-plus-drug complex with Boltz-2 to **0.12 Å** pocket accuracy, then expose how a confident crystal pose still hides rotational PAE asymmetry and 100× binding-affinity errors.
+   - **Generative Biodesign & Screening Funnels (Ch 3):** Invert the arrow—design new protein backbones (RFdiffusion + ProteinMPNN/SolubleMPNN) and filter 10 billion drug candidates—then watch a design with `< 1 Å` folding accuracy crash out of water as insoluble grease.
+   - **RLVR Post-Training & Reward Hacking (Ch 4):** Run GRPO on ProGen2 directly against ESMFold confidence and watch the policy hack pLDDT to **93.7** with useless poly-Q/N rods in 8 steps—until 6 hard biophysical and 3D compactness gates force real compact folds.
+   - **Virtual Cells & Perturb-seq Baselines (Ch 5):** Zoom out from single molecules to whole living cells, expose the **Pearson r = 0.99** housekeeping mirage, and watch a **90.5 ms** linear Ridge model rival deep single-cell Transformers.
 
-3. **Part III & Epilogue — How Modern Bio × AI Models Stack Together (Ch 6–11):**
-   Once you understand the physical rules and clean up the evaluation splits, modern Bio × AI maps directly onto architectures you already build:
-   - **Sequence Language Models (Ch 6):** Transformers pre-trained on millions of surviving protein and genome sequences learn the grammar of working biology—predicting zero-shot whether a mutation breaks a protein or alters how a gene turns on.
-   - **3D Co-Folding (Ch 7):** Diffusion models (AlphaFold 3, Boltz-2) take a protein sequence plus a candidate drug molecule and jointly denoise every atom in 3D space to predict how they lock together and how tightly they bind.
-   - **Generative Design & Search Funnels (Ch 8):** Instead of guessing sequences blindly, we generate a 3D protein shape against a disease target first, solve for an amino acid sequence that folds cleanly into that shape without clumping in water, or filter 10 billion purchasable drug molecules through a multi-stage retrieval-and-ranking funnel.
-   - **Virtual Cells, RLVR Post-Training & Cloud Wet-Labs (Ch 9–11):** Finally, we separate real causal cell-perturbation signals from simple linear-baseline mirages, post-train protein generators with **Group Relative Policy Optimization (GRPO)** without letting them reward-hack imperfect neural folding scores into useless junk, and upload our top designs to automated **cloud wet-labs** that synthesize real molecules in water and return physical binding curves in three weeks.
+2. **Part II — Why Your Evals & Data Lie (Ch 6–7):**
+   Now that Part I's models keep hitting weird sim-to-real walls, pull back the curtain on biological data. Swap a random split for strict chemical clustering on the exact same drug classifier and watch ROC-AUC crater by **−23.9 points** (**0.905 → 0.666**). Then trace where `FASTQ`, `.h5ad`, `mmCIF`, and `SMILES` tensors physically come from—why single-cell sensors drop ~85–90% of molecules into fake zeros and why mirror-image drugs fool 2D graph networks.
+
+3. **Part III — Opening the Hood: The Underlying Biology (Ch 8–10):**
+   Now peel all the way down to the living hardware to explain the *root causes* of every bug you saw in Parts I and II:
+   - **Evolution, MSAs & Antibodies (Ch 8):** Why unsupervised BERT learned 3D physics without seeing a single 3D coordinate (3.8 billion years of rejection sampling)—and why human antibody loops break it.
+   - **DNA, RNA, Splicing & Gene Regulation (Ch 9):** Why genomic models need 100 kb–1M bp context windows, why deleting 1 letter nukes an entire protein, and how gene cascades wire up Perturb-seq.
+   - **Molecular Physics in Water (Ch 10):** Why GRPO binders clump into sludge, why 1.42 kcal/mol buys 10× binding tightness, and why thermal noise ($k_B T \approx 0.616$ kcal/mol) and pH charge switches govern every molecule in the book.
+
+4. **Part IV — Closing the Loop: Going Physical (Ch 11):**
+   Leave Colab. Upload your top sequences to automated cloud wet-labs (Adaptyv Bio, Twist), read back physical binding curves ($K_d$) in 3 weeks, and pick from five high-signal starter builds on leakage-clean benchmarks.
 
 ## Parts
 
 | Part | Scope | Chapters | Compute Target |
 | :--- | :--- | :--- | :--- |
-| **Part I — Molecular & Physical Foundations** | Physical scales, therapeutic modalities, aqueous folding physics ($k_B T$, hydrophobic effect, $pK_a$), central dogma & splicing, evolutionary alignments, and why antibody loops break MSAs | Ch 0 – Ch 3 | Browser + Free Colab CPU |
-| **Part II — Wet-Lab I/O & Evaluation Pitfalls** | Sequencing, single-cell transcriptomics, CRISPR Perturb-seq, small-molecule stereochemistry, 3D backbone geometry, batch confounders, and homology/scaffold/pocket leakage | Ch 4 – Ch 5 | Free Colab CPU / T4 |
-| **Part III — The Bio × AI Architecture Stack** | ESM-2, ESM3, ProGen2 & Evo 2; AlphaFold 2/3 & Boltz-2 all-atom co-folding; RFdiffusion + ProteinMPNN + ESMFold binder funnels; single-cell linear baselines; GRPO & oracle reward hacking | Ch 6 – Ch 10 | High-RAM CPU / Colab Pro L4 / A100 (T4 `FAST_MODE`) |
-| **Epilogue — Going Physical** | Ordering physical expression & binding affinity curves ($K_d$) via cloud wet-lab APIs, leakage-clean benchmarks, and starter builds | Ch 11 | Cloud Wet-Lab APIs |
+| **Part I — The Bio × AI Stack Today** | End-to-end Bio × AI map & scales; ESM-2, ESM3, ProGen2 & Evo 2; AlphaFold 3 & Boltz-2 co-folding; RFdiffusion + ProteinMPNN funnels; GRPO reward hacking; Perturb-seq linear baselines | Ch 0 – Ch 5 | High-RAM CPU / Colab Pro L4 / A100 (T4 `FAST_MODE`) |
+| **Part II — Why Your Evals & Data Lie** | Homology/scaffold/pocket leakage, 3D backbone geometry, X-ray vs. Cryo-EM artifacts, sequencing Phred noise, droplet scRNA-seq UMI dropout, 3D chirality, and bio file formats | Ch 6 – Ch 7 | Free Colab CPU / T4 |
+| **Part III — Opening the Hood: Wetware Biology** | Evolutionary survival bias, Potts co-evolution & antibody CDR exceptions; DNA/RNA splicing, codons & 3D chromatin loops; $k_B T$ noise, hydrophobic packing & $pK_a$ switches | Ch 8 – Ch 10 | Browser + Free Colab CPU |
+| **Part IV — Closing the Loop: Going Physical** | Cloud wet-lab APIs (expression & BLI $K_d$ curves), leakage-clean 2026 benchmarks (Plinder, ProteinGym, Polaris), and 5 starter builds | Ch 11 | Cloud Wet-Lab APIs |
 
 ## All Chapters
 
-### Part I — Molecular & Physical Foundations
+### Part I — The Bio × AI Stack Today
 
 | Chapter | Topics | Lab / Interactive |
 | :--- | :--- | :--- |
-| **[Ch 0. Physical Scales & Modalities](/00-scales-and-modalities/)** | Ångströms to micrometers, femtosecond Molecular Dynamics bottleneck, the **1.42 kcal/mol per 10× $K_d$** rule, small molecules vs. antibodies vs. nucleic acids | Reference Cheat Sheet |
-| **[Ch 1. Molecular Physics in Water](/01-wetware-physics/)** | Thermal noise floor ($k_B T$), covalent graph vs. non-covalent forces, entropic hydrophobic core packing, Henderson-Hasselbalch $pK_a$ switches, Gibbs free energy | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab01_peptide_physics.ipynb) |
-| **[Ch 2. DNA, RNA & Gene Regulation](/02-central-dogma/)** | $5' \rightarrow 3'$ reverse complements, eukaryotic exon-intron alternative splicing, triplet codons & frameshifts, 3D chromatin enhancer loops (100 kb+ context) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab02_gene_splicing_translation.ipynb) |
-| **[Ch 3. Evolution, MSAs & Antibodies](/03-evolution-and-msas/)** | Phylogenetic tree bias, orthologs vs. paralogs, Potts co-evolution & Direct Coupling Analysis, somatic V(D)J recombination & why antibody CDR-H3 loops break MSAs | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab03_msa_coevolution.ipynb) |
+| **[Ch 0. How Bio × AI Works & Physical Scales](/00-bio-ai-stack-map/)** | The 4 Bio × AI workloads, the design-to-wet-lab loop, Ångström/femtosecond scales, the **1.42 kcal/mol per 10× $K_d$** rule, therapeutic modality matrix | Stack Map & Cheat Sheet |
+| **[Ch 1. Protein & Genomic LMs](/01-bio-language-models/)** | ESM-2 masked marginals ($\rho = 0.732$ zero-shot DMS), ESM3 VQ-VAE structure tokens, ProGen2, Evo 2 StripedHyena vs. Borzoi/Enformer tracks | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab01_esm2_zeroshot_dms.ipynb) |
+| **[Ch 2. Structure & All-Atom Co-Folding](/02-cofolding-and-affinity/)** | AlphaFold 2 Evoformer vs. AlphaFold 3 / Boltz-2 Pairformer + all-atom diffusion, pLDDT/PAE/ipTM diagnostics, rotational PAE asymmetry, affinity traps | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab02_cofolding_diagnostics.ipynb) |
+| **[Ch 3. Generative Biodesign & Screening](/03-generative-biodesign/)** | RFdiffusion → ProteinMPNN / SolubleMPNN → ESMFold self-consistency (`scRMSD` < 2.0 Å); multi-stage 10-billion-molecule virtual screening economics | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab03_inverse_folding_filter.ipynb) |
+| **[Ch 4. RLVR, Reward Hacking & Bio-Agents](/04-rlvr-and-bio-agents/)** | GRPO post-training on ProGen2 + live ESMFold, poly-Q/N single-helix reward hacking at $\beta = 0$, 6-gate biophysical + $R_g$ verifiers, Bayesian active learning, biosecurity | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab04_grpo_protein_steering.ipynb) |
+| **[Ch 5. Single-Cell Models & Baselines](/05-virtual-cells/)** | Geneformer, scGPT, and STATE count representations; the 0.99 housekeeping Pearson mirage; why a 90.5 ms Ridge baseline rivals deep Perturb-seq Transformers | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab05_perturbseq_baseline.ipynb) |
 
-### Part II — Wet-Lab I/O & Evaluation Pitfalls
-
-| Chapter | Topics | Lab / Interactive |
-| :--- | :--- | :--- |
-| **[Ch 4. Wet-Lab Assays & Data Formats](/04-wetlab-io-and-formats/)** | Illumina vs. Nanopore Phred noise, droplet scRNA-seq UMI sparsity, CRISPRi/a Perturb-seq, 3D chirality & pH 7.4 protonation, `FASTQ` / `.h5ad` / `mmCIF` / `SMILES` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab04_bio_formats_tour.ipynb) |
-| **[Ch 5. 3D Structure & ML Eval Traps](/05-3d-structures-and-eval-traps/)** | Ramachandran $(\phi, \psi)$ torsions, X-ray vs. Cryo-EM artifacts, $K_d$ vs. assay-dependent $IC_{50}$, ADMET, batch shortcuts, MMseqs2 / Bemis-Murcko / Plinder splits | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab05_pdb_geometry_and_leakage.ipynb) |
-
-### Part III — The Bio × AI Architecture Stack
+### Part II — Why Your Evals & Data Lie
 
 | Chapter | Topics | Lab / Interactive |
 | :--- | :--- | :--- |
-| **[Ch 6. Protein & Genomic LMs](/06-bio-language-models/)** | ESM-2 masked marginals, ESM3 VQ-VAE structure tokens, ProGen2, zero-shot Deep Mutational Scanning on ProteinGym, Evo 2 StripedHyena vs. Borzoi/Enformer tracks | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab06_esm2_zeroshot_dms.ipynb) |
-| **[Ch 7. Structure & All-Atom Co-Folding](/07-cofolding-and-affinity/)** | AlphaFold 2 Evoformer triangle updates & $SE(3)$ frames, AlphaFold 3 / Chai-1 / Boltz-2 all-atom diffusion + affinity heads, interpreting pLDDT, PAE, and ipTM | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab07_cofolding_diagnostics.ipynb) |
-| **[Ch 8. Generative Biodesign & Screening](/08-generative-biodesign/)** | RFdiffusion hotspot conditioning → ProteinMPNN / SolubleMPNN → ESMFold self-consistency ($\text{scRMSD} < 2.0\text{ Å}$); multi-stage $10^{10}$ virtual screening funnels | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab08_inverse_folding_filter.ipynb) |
-| **[Ch 9. Single-Cell Models & Baselines](/09-virtual-cells/)** | Geneformer, scGPT, and STATE count representations; the 0.99 housekeeping Pearson mirage; why ridge-regression baselines beat Transformers on Perturb-seq DEGs | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab09_perturbseq_baseline.ipynb) |
-| **[Ch 10. RLVR, Reward Hacking & Agents](/10-rlvr-and-bio-agents/)** | Post-training ProGen2 with GRPO on biophysical verifiers, folding-oracle reward hacking at $\beta = 0$ (insoluble homopolymers), KL priors, batched Bayesian active learning | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab10_grpo_protein_steering.ipynb) |
+| **[Ch 6. 3D Structure & ML Eval Traps](/06-3d-structures-and-eval-traps/)** | BACE-1 leakage audit (**0.905 → 0.666** ROC-AUC), MMseqs2 / Bemis-Murcko / Butina / Plinder splits, Ramachandran $(\phi, \psi)$ geometry, X-ray vs. Cryo-EM artifacts, $K_d$ vs. $IC_{50}$ | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab06_pdb_geometry_and_leakage.ipynb) |
+| **[Ch 7. Wet-Lab Assays & Data Formats](/07-wetlab-io-and-formats/)** | Illumina vs. Nanopore Phred noise, droplet scRNA-seq Negative-Binomial UMI sparsity, CRISPRi/a Perturb-seq, 3D chirality & pH 7.4 protonation, `FASTQ` / `.h5ad` / `mmCIF` / `SMILES` | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab07_bio_formats_tour.ipynb) |
 
-### Epilogue — Going Physical
+### Part III — Opening the Hood: The Underlying Biology
+
+| Chapter | Topics | Lab / Interactive |
+| :--- | :--- | :--- |
+| **[Ch 8. Evolution, MSAs & Antibodies](/08-evolution-and-msas/)** | Phylogenetic tree bias, orthologs vs. paralogs, Potts co-evolution & Direct Coupling Analysis (why ESM-2 works), somatic V(D)J recombination (why antibody CDR-H3 breaks it) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab08_msa_coevolution.ipynb) |
+| **[Ch 9. DNA, RNA & Gene Regulation](/09-central-dogma/)** | $5' \rightarrow 3'$ reverse complements, eukaryotic exon-intron alternative splicing, triplet codons, frameshifts & NMD (`TP53`), 3D chromatin enhancer loops (100 kb+ context) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab09_gene_splicing_translation.ipynb) |
+| **[Ch 10. Molecular Physics in Water](/10-wetware-physics/)** | Thermal noise floor ($k_B T$), covalent graph vs. non-covalent forces, entropic hydrophobic core packing, Henderson-Hasselbalch $pK_a$ switches, Gibbs free energy | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab10_peptide_physics.ipynb) |
+
+### Part IV — Closing the Loop: Going Physical
 
 | Chapter | Topics | Lab / Interactive |
 | :--- | :--- | :--- |

@@ -8,7 +8,7 @@ const courseJsonLd = {
   '@type': 'Course',
   name: 'Minimum Viable Biology: Bio x AI Speedrun for Machine Learning Engineers',
   description:
-    'A code-first technical guide teaching molecular biology, biophysics, wet-lab assays, structural evaluation traps, co-folding, generative protein design, and RLVR post-training to AI/ML engineers.',
+    'A top-down, code-first technical guide for AI/ML engineers: start with ESM-2, AlphaFold 3, Boltz-2, RFdiffusion, GRPO/RLVR, and Perturb-seq—then peel back evaluation leakage, wet-lab assays, evolution, central dogma, and molecular water physics.',
   url: 'https://bioai.georgesung.com',
   isAccessibleForFree: true,
   author: {
@@ -57,7 +57,7 @@ export default defineConfig({
         src: './src/assets/logo.svg',
       },
       description:
-        'Biology and Bio × AI for ML engineers: molecular physics, central dogma, MSAs, wet-lab assays, leakage traps, ESM-2, AlphaFold 3, Boltz-2, RFdiffusion, single-cell baselines, and GRPO/RLVR.',
+        'Top-down Bio × AI speedrun for ML engineers: ESM-2, AlphaFold 3, Boltz-2, RFdiffusion, GRPO/RLVR, Perturb-seq baselines, leakage traps, wet-lab assays, MSAs, central dogma, and molecular physics.',
       favicon: '/favicon.svg',
       social: [
         {
@@ -108,33 +108,33 @@ export default defineConfig({
       sidebar: [
         { label: 'Overview', slug: 'index' },
         {
-          label: 'Part I — Molecular Foundations',
+          label: 'Part I — Bio × AI Stack Today',
           items: [
-            { label: 'Ch 0. Physical Scales & Modalities', slug: '00-scales-and-modalities' },
-            { label: 'Ch 1. Molecular Physics in Water', slug: '01-wetware-physics' },
-            { label: 'Ch 2. DNA, RNA & Gene Regulation', slug: '02-central-dogma' },
-            { label: 'Ch 3. Evolution, MSAs & Antibodies', slug: '03-evolution-and-msas' },
+            { label: 'Ch 0. Bio × AI Stack & Scales', slug: '00-bio-ai-stack-map' },
+            { label: 'Ch 1. Protein & Genomic LMs', slug: '01-bio-language-models' },
+            { label: 'Ch 2. Structure & All-Atom Co-Folding', slug: '02-cofolding-and-affinity' },
+            { label: 'Ch 3. Generative Biodesign & Screening', slug: '03-generative-biodesign' },
+            { label: 'Ch 4. RLVR, Reward Hacking & Agents', slug: '04-rlvr-and-bio-agents' },
+            { label: 'Ch 5. Single-Cell Models & Baselines', slug: '05-virtual-cells' },
           ],
         },
         {
-          label: 'Part II — Wet-Lab & Eval Traps',
+          label: 'Part II — Evals & Data Reality',
           items: [
-            { label: 'Ch 4. Wet-Lab Assays & Data Formats', slug: '04-wetlab-io-and-formats' },
-            { label: 'Ch 5. 3D Structure & ML Eval Traps', slug: '05-3d-structures-and-eval-traps' },
+            { label: 'Ch 6. 3D Structure & ML Eval Traps', slug: '06-3d-structures-and-eval-traps' },
+            { label: 'Ch 7. Wet-Lab Assays & Data Formats', slug: '07-wetlab-io-and-formats' },
           ],
         },
         {
-          label: 'Part III — Bio × AI Stack',
+          label: 'Part III — Under the Hood',
           items: [
-            { label: 'Ch 6. Protein & Genomic LMs', slug: '06-bio-language-models' },
-            { label: 'Ch 7. Structure & All-Atom Co-Folding', slug: '07-cofolding-and-affinity' },
-            { label: 'Ch 8. Generative Biodesign & Screening', slug: '08-generative-biodesign' },
-            { label: 'Ch 9. Single-Cell Models & Baselines', slug: '09-virtual-cells' },
-            { label: 'Ch 10. RLVR, Reward Hacking & Agents', slug: '10-rlvr-and-bio-agents' },
+            { label: 'Ch 8. Evolution, MSAs & Antibodies', slug: '08-evolution-and-msas' },
+            { label: 'Ch 9. DNA, RNA & Gene Regulation', slug: '09-central-dogma' },
+            { label: 'Ch 10. Molecular Physics in Water', slug: '10-wetware-physics' },
           ],
         },
         {
-          label: 'Epilogue — Going Physical',
+          label: 'Part IV — Going Physical',
           items: [
             { label: 'Ch 11. Cloud Wet-Labs & Starter Builds', slug: '11-where-to-build-next' },
           ],
