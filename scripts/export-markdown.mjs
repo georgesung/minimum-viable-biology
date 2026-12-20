@@ -143,7 +143,7 @@ function cleanMdxOutsideCode(text, item, mode, slugMap, nbMap) {
       }
       return `> **Companion Colab Lab:** [${title}](${colabUrl})`;
     })
-    .replace(/<([A-Z]\w*)\s*\/>/g, (_, name) => `> *[Interactive widget \`${name}\` on ${pageUrl}]*`)
+    .replace(/<([A-Z]\w*)(?:\s+[\s\S]*?)?\/>/g, (_, name) => `> *[Interactive widget \`${name}\` on ${pageUrl}]*`)
     .replace(/(\]\()(\/[^)\s]*)(\))/g, (_, open, target, close) => {
       const [rawPath, anchor] = target.split('#');
       const slug = rawPath.replace(/^\/+|\/+$/g, '') || 'index';
