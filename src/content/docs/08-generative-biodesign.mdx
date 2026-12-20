@@ -20,6 +20,13 @@ Whether you are designing a brand-new mini-protein binder from scratch or search
 
 For custom protein binders, instead of guessing 1D amino acid letters blindly, we first generate a 3D backbone shape sculpted against the target surface, next solve for amino acid sequences that lock into that shape, and finally check with an independent folding model whether those sequences genuinely fold as intended without exposing greasy patches that clump together in water. For small-molecule pills, we cascade fast sub-millisecond retrieval into 3D co-folding and heavy physics simulations so our GPU budget goes purely to plausible winners.
 
+:::note[What This Unlocks in the Real World]
+Inverting structure prediction with RFdiffusion, SolubleMPNN, and multi-stage virtual screening turns molecular design from lucky discovery into programmable manufacturing:
+- **Heat-stable snakebite antivenoms & pandemic blockers:** Compiling compact, hyper-stable *de novo* miniproteins that neutralize lethal cobra and viper neurotoxins or viral spike proteins—cheap enough to ferment in bacteria and ship globally without cold-chain freezers.
+- **Animal-free dairy & functional food proteins:** Engineering soluble, heat-tolerant recombinant caseins, egg-white proteins, and clean-label emulsifiers that give precision-fermented cheese and plant-based foods real melt, stretch, and texture.
+- **PFAS ("forever chemical") & oil-spill remediation:** Sculpting custom all-atom binding pockets that selectively capture per- and polyfluoroalkyl substances (PFAS), toxic heavy metals, and petroleum aromatics out of contaminated water.
+:::
+
 ---
 
 ## 1. Decoupling 3D Geometry from Sequence: The 3-Stage *De Novo* Protein Binder Pipeline

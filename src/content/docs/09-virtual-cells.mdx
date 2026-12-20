@@ -20,6 +20,13 @@ That gap inspired one of the biggest bets in Bio × AI: training massive **"Virt
 
 It also produced one of the field's most humbling reality checks. When independent researchers benchmarked 100-million-parameter pre-trained single-cell Transformers on predicting unseen gene knockdowns, **a 10-line linear regression baseline ran in milliseconds and beat or tied every deep foundation model**. Worse, a subtle metric trap made a dummy predictor that literally predicts *zero change* score **0.99 correlation**! This chapter shows you how single-cell models work, why that 0.99 correlation mirage happens, and how to benchmark cellular AI honestly.
 
+:::note[What This Unlocks in the Real World]
+Causal models of Perturb-seq and multi-gene interventions turn noisy single-cell atlases into a programmable control board for human cell states:
+- **Waking up immune cells to kill solid tumors:** Predicting which two-gene CRISPR combination—like this chapter's synergistic transcription-factor pairs—flips exhausted T-cells back into active tumor killers, turning immunologically "cold" cancers responsive to immunotherapy.
+- **Targeted skin & tissue rejuvenation:** Pinpointing transcription-factor switches that nudge aged skin fibroblasts, hair-follicle stem cells, or scarred cardiac tissue back toward youthful regeneration without crossing into uncontrolled oncogenic growth.
+- **Catching organ toxicity before human trials:** Forecasting whether a candidate drug will silently trigger liver or cardiac failure across diverse human donor cell states before spending \$50M+ on clinical trials.
+:::
+
 ---
 
 ## 1. Why Single-Cell Transcriptomes Are Set-Valued Count Distributions, Not 1D Sentences

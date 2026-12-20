@@ -20,6 +20,14 @@ Until recently, answering those questions required chaining together separate, b
 
 Modern **all-atom co-folding** models (**AlphaFold 3**, **Chai-1**, and open-weight **Boltz-2**) unify everything into a single generative diffusion pass: drop in any mix of protein chains, small-molecule drugs, and nucleic acids, and the network jointly denoises the 3D coordinates of every atom at once—while newer heads in Boltz-2 simultaneously estimate how tightly the drug binds. Below, we trace how the architecture evolved from AlphaFold 2 to all-atom diffusion, and how to read co-folding confidence scores without falling for high-confidence decoys that never actually bind in water.
 
+:::note[What This Unlocks in the Real World]
+Jointly predicting 3D protein-ligand complexes in seconds lets lean teams engineer selective small molecules across medicine, food, and agriculture:
+
+- **Targeted cancer pills:** Co-folding candidate molecules with AlphaFold 3 or Boltz-2 directly into mutant tumor pockets—like bromodomain protein BRD4 with (+)-JQ1 in this lab—guides oral drugs that shut down oncogenic signaling while sparing healthy organs.
+- **Next-generation flavors & zero-calorie sweeteners:** Co-folding molecules into human T1R2/T1R3 sweet and umami taste receptors—or blocking bitter receptors—unlocks natural-tasting zero-calorie sweeteners and richer plant-based broths without metallic aftertastes.
+- **Bee-safe crop protection:** Screening target selectivity across species enables antifungals and herbicides that bind tightly to a blight-fungus enzyme while maintaining near-zero affinity for pollinators, fish, or humans.
+:::
+
 ---
 
 ## 1. AlphaFold 2 Primitives: Why Triangle Updates Work

@@ -20,6 +20,14 @@ What if we skip building that table at inference time altogether, and instead tr
 
 When we try the same trick on whole DNA genomes, however, the rules change dramatically. Genomes stretch across millions of letters, 98% of human DNA does not directly code for proteins, and naive subword tokenizers (like Byte-Pair Encoding, BPE) break reading frames whenever a single letter mutates—splitting modern genomic AI into **unsupervised genomic language models (gLMs)** and **supervised DNA-to-experiment track predictors**.
 
+:::note[What This Unlocks in the Real World]
+Zero-shot sequence scoring compresses months of blind wet-lab mutation screening into seconds on a single GPU:
+
+- **Plastic-eating & oil-spill cleanup enzymes:** Zero-shot scoring (ESM-2, ProGen2) identifies 3–5 surgical point mutations that turn sluggish natural PETase (polyethylene terephthalate hydrolase) or marine alkane-degrading enzymes into heat-stable catalysts digesting polyester bottles or crude oil slicks in hours instead of decades.
+- **Cosmetics & skin-longevity actives:** Predicting stabilizing mutations in recombinant collagen, elastin-protecting enzymes, and peptide skincare actives keeps formulations potent on a warm bathroom shelf without degrading.
+- **Rare-disease diagnosis & climate-hardy crops:** Genomic models (Evo 2, AlphaGenome) flag which single-letter non-coding DNA variant causes a child's undiagnosed epilepsy—or which regulatory tweak helps wheat and rice survive drought and heatwaves.
+:::
+
 ---
 
 ## 1. Protein Language Models: Learning Evolution Without Explicit MSAs
