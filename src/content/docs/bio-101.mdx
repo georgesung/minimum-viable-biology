@@ -1,6 +1,6 @@
 ---
 title: "Bio 101 in 5 Minutes: The Physical Cast of Characters"
-description: "A zero-prerequisite visual primer for ML engineers: cell anatomy, DNA → RNA → protein chains, residues vs. side chains, enzymes, receptors, ligands, antibodies, and key units."
+description: "A zero-prerequisite visual primer for ML engineers: cell anatomy, DNA to RNA to protein, residues and side chains, enzymes, receptors and key units."
 ---
 
 import Bio101Diagrams from '../../components/Bio101Diagrams.astro';
@@ -19,7 +19,7 @@ A living cell is a microscopic water-filled factory wrapped in a thin oily wall.
 <Bio101Diagrams kind="cell" />
 
 - **<Term id="cell-membrane">Cell membrane</Term> (the outer wall):** A thin (~4 nm) oily barrier around every cell. Tiny oily drugs (pills) can slip straight through it; huge water-loving proteins like antibodies bounce right off.
-- **<Term id="cytosol">Cytosol</Term> (the factory floor):** The crowded watery interior of the cell (nearly neutral acidity, pH 7.4) where most proteins float around doing chemical work.
+- **<Term id="cytosol">Cytosol</Term> (the factory floor):** The crowded watery interior of the cell (nearly neutral acidity, pH 7.2) where most proteins float around doing chemical work.
 - **<Term id="nucleus">Nucleus</Term> (the code vault):** A locked inner room holding the cell's master **DNA** blueprints.
 - **<Term id="ribosome">Ribosome</Term> (the 3D printer):** A molecular machine on the factory floor that reads copied messages (**mRNA**) three letters at a time and prints out protein chains.
 - **<Term id="endosome">Endosome</Term> and <Term id="lysosome">lysosome</Term> (intake shuttle and recycling bin):** When a cell swallows something from its outer surface, it wraps it inside an acidic bubble (endosome, pH ~5.5) and often routes it to the lysosome (pH ~4.8) to be shredded into parts.
@@ -43,7 +43,7 @@ Biologists constantly say *"residue 182"* or *"side-chain packing"*. All it mean
 <Bio101Diagrams kind="chain" />
 
 - **<Term id="backbone">Backbone</Term>:** Every one of the 20 amino acids plugs into the exact same repeating chemical wire (`N — Cα — C`), running from the **N-terminus** (start, index 0) to the **C-terminus** (end, index $L - 1$).
-- **<Term id="side-chain">Side chain</Term>:** Hanging off each `Cα` atom is a distinct chemical branch—that branch is the *only* difference between the 20 amino acids. Some side chains are oily, some are positively charged (`+`), some are negatively charged (`−`), some are tiny, and some are bulky.
+- **<Term id="side-chain">Side chain</Term>:** Hanging off each `Cα` atom is a distinct chemical branch—that branch is the only difference between 18 of the 20 amino acids. Glycine's is a single hydrogen, and proline's loops back onto the backbone itself, which is why both behave specially in 3D. Some side chains are oily, some are positively charged (`+`), some are negatively charged (`−`), some are tiny, and some are bulky.
 - **<Term id="residue">Residue</Term>:** Literally just biologists' shorthand for **one amino acid slot in a chain** (one token position $i$). When a paper mentions "a 300-residue protein", read "a sequence of length 300".
 
 ### Why a 1D Chain Folds Into a 3D Machine
@@ -90,7 +90,7 @@ Whenever a paper names a disease target or a medicine, it almost always falls in
 | **<Term id="assay">Assay</Term> / <Term id="dms">DMS</Term>** | A wet-lab benchmark experiment / testing thousands of single-letter mutations at once | [Ch 4](/04-wetlab-io-and-formats/), [Ch 6](/06-bio-language-models/) |
 | **<Term id="scrna-seq">scRNA-seq</Term> / <Term id="perturb-seq">Perturb-seq</Term>** | Sparse `cells × genes` mRNA count matrix / same matrix after <Term id="crispr">CRISPR</Term> `do(gene)` edits | [Ch 4](/04-wetlab-io-and-formats/), [Ch 9](/09-virtual-cells/) |
 | **<Term id="xray-crystallography">X-ray</Term> / <Term id="cryo-em">Cryo-EM</Term> / PDB** | Lab cameras that measure 3D atomic coordinates stored in the Protein Data Bank | [Ch 5](/05-3d-structures-and-eval-traps/) |
-| **<Term id="plddt">pLDDT</Term>, <Term id="pae">PAE</Term>, <Term id="iptm">ipTM</Term>** | Local 3D confidence, pairwise alignment uncertainty, and cross-chain docking confidence | [Ch 7](/07-cofolding-and-affinity/) |
+| **<Term id="plddt">pLDDT</Term>, <Term id="pae">PAE</Term>, <Term id="iptm">ipTM</Term>** | Local 3D confidence, expected pairwise position error, and cross-chain docking confidence | [Ch 7](/07-cofolding-and-affinity/) |
 | **<Term id="in-vitro">In silico / In vitro / In vivo</Term>** | On a GPU / in a lab test tube / inside a living organism | [Ch 11](/11-where-to-build-next/) |
 
 Ready for the engineering numbers? Head into **[Chapter 0: Physical Scales & Modalities](/00-scales-and-modalities/)** to calibrate sizes, timescales, binding energy, and drug types—or browse the full **[Bio ↔ ML Glossary](/glossary/)** anytime.

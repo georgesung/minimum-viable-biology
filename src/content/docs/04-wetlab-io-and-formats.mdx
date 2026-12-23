@@ -1,6 +1,6 @@
 ---
 title: "Wet-Lab Assays, Small-Molecule Stereochemistry & Bio Data Formats"
-description: "Illumina vs. Nanopore sequencing, droplet scRNA-seq UMI sparsity, CRISPR Perturb-seq, 3D chirality and pH 7.4 tautomers, and FASTQ, AnnData (.h5ad), mmCIF, and SMILES formats."
+description: "Illumina vs. Nanopore sequencing, scRNA-seq UMI sparsity, CRISPR Perturb-seq, 3D chirality, and the FASTQ, AnnData, mmCIF and SMILES formats."
 ---
 
 import ColabBadge from '../../components/ColabBadge.astro';
@@ -24,9 +24,9 @@ This chapter gives you an engineer's tour of the physical lab tests (<Term id="a
 :::note[What This Unlocks in the Real World]
 Modeling sensor noise and 3D molecular handedness directly powers clinical, agricultural, and consumer breakthroughs:
 
-- **Mirror-image chirality saves lives—and controls flavor and scent:** Getting *(S)* vs. *(R)* handedness right is why *(S)*-Ibuprofen relieves pain while its mirror twin sits idle, *(R)*-carvone tastes like fresh spearmint while *(S)*-carvone tastes like caraway bread, and mirror-image fragrances smell like citrus versus pine.
+- **Mirror-image chirality saves lives—and controls flavor and scent:** Getting *(S)* vs. *(R)* handedness right is why *(S)*-Ibuprofen relieves pain while its mirror twin barely inhibits the target enzyme directly (the body slowly converts much of it into the active *(S)* form), *(R)*-carvone tastes like fresh spearmint while *(S)*-carvone tastes like caraway bread, and mirror-image fragrances smell like citrus versus pine.
 - **Early cancer liquid biopsies and farm outbreak alerts:** Modeling Phred sequencing error lets diagnostics catch 1-in-10,000 circulating tumor DNA mutations in a blood draw—or detect avian flu in poultry barns days before a flock falls ill.
-- **Precision skincare and gut-health diagnostics:** Accounting for 85%–90% droplet single-cell RNA-seq (scRNA-seq) `.h5ad` dropout separates genuine skin-inflammation or microbiome biomarkers from capture noise.
+- **Precision skincare and gut-health diagnostics:** Accounting for 80%–95% droplet single-cell RNA-seq (scRNA-seq) `.h5ad` dropout separates genuine skin-inflammation or microbiome biomarkers from capture noise.
 :::
 
 ---
@@ -54,7 +54,7 @@ Modern high-throughput sequencing splits into two complementary physical regimes
 | Instrument Family | Physical Readout Mechanism | Typical Read Length | Per-Base Error Profile & Use Case |
 | :--- | :--- | :--- | :--- |
 | **Illumina (Sequencing-by-Synthesis)** | Copies each DNA fragment into a tiny glowing spot on a glass chip; photographs fluorescently tagged bases added one letter per cycle | **150–300 base pairs (bp)** (paired-end) | **~0.1% substitution error ($Q \ge 30$)**. Workhorse for mutation calling, ATAC-seq (which maps open, readable DNA), and single-cell 3'-tag counting—but **shreds full-length spliced transcripts** longer than 300 bp! |
-| **Oxford Nanopore / PacBio (Long-Read)** | **Oxford Nanopore:** threads an intact single DNA or RNA strand through a microscopic protein pore (measuring picoampere ionic current shifts). **PacBio:** watches a single copying enzyme inside a nanoscale light well as it incorporates glowing bases in real time. | **10–200+ kilobases (kb)** | **~0.1%–1% error** (modern R10.4 duplex / HiFi, concentrated in single-letter runs like `AAAAAAA`). Reads **complete multi-exon transcripts end to end**, structural rearrangements, and native CpG methylation (chemical on/off tags on C–G sites) without PCR! |
+| **Oxford Nanopore / PacBio (Long-Read)** | **Oxford Nanopore:** threads an intact single DNA or RNA strand through a microscopic protein pore (measuring picoampere ionic current shifts). **PacBio:** watches a single copying enzyme inside a nanoscale light well as it incorporates glowing bases in real time. | **10–200+ kilobases (kb)** | **~0.1%–1% error** (modern R10.4 duplex / HiFi, concentrated in single-letter runs like `AAAAAAA`). Reads **complete multi-exon transcripts end to end**, structural rearrangements, and native CpG methylation (chemical on/off tags on a C followed by G along the same strand) without PCR! |
 
 ### Phred Base-Quality Scores (FASTQ)
 
@@ -131,7 +131,7 @@ When your Bio × AI pipeline crosses from proteins into small-molecule drugs (Ch
 <details class="mvb-deep-dive">
 <summary>Chemistry deep dive (optional): Tetrahedral sp³ carbons and acid/base pKa switches at pH 7.4</summary>
 
-- **Why carbon creates 3D handedness:** A single-bonded ($sp^3$) carbon arranges its four neighbors at the corners of a rigid 3D tetrahedron (~109.5° apart). Whenever all four attached groups differ, swapping any two corners yields a non-superimposable mirror isomer assigned an *(R)* or *(S)* priority label (reported as `CIP` stereocenters in RDKit) based on neighbor atomic numbers.
+- **Why carbon creates 3D handedness:** A single-bonded ($sp^3$) carbon arranges its four neighbors at the corners of a rigid 3D tetrahedron (~109.5° apart). Whenever all four attached groups differ, swapping any two corners yields a non-superimposable mirror isomer assigned an *(R)* or *(S)* priority label (reported as Cahn-Ingold-Prelog, or CIP, stereocenters in RDKit) based on neighbor atomic numbers.
 - **Neutral database strings vs. blood at pH 7.4:** Carboxylic acids (`CC(=O)O`, $\text{p}K_a \approx 4.5$) sit well below blood pH 7.4 and therefore shed their proton to become anionic $-\text{COO}^-$, whereas primary amines (`CCN`, $\text{p}K_a \approx 10.5$) sit well above pH 7.4 and hold onto an extra proton as cationic $-\text{NH}_3^+$. Skipping pH 7.4 protonation feeds opposite partial charges into docking and GNN scoring functions.
 
 </details>

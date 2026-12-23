@@ -230,7 +230,13 @@
         verdict = 'Ancestral consensus / assay-ceiling hit: ESM-2 strongly favors Ser (+4.24 nats) alongside ancestral Thr182 across class A homologs, while wet-lab DMS confirms near-wildtype ampicillin activity (−0.033) rather than a steric clash.';
       } else if (dms < -1.5 && mm < -6.0) {
         verdict = 'Agreement (lethal): both ESM-2 and wet-lab DMS confirm severe loss of function.';
-      } else if ((dms > 0.2 && mm < -1.0) || (dms > -0.3 && mm < -4.0)) {
+      } else if (
+        (dms > 0.2 && mm < -1.0) ||
+        (dms > -0.3 && mm < -4.0) ||
+        // ESM-2 calls it meaningfully deleterious while the ampicillin screen calls it
+        // beneficial: the core disagreement this figure exists to show.
+        (dms > 0.05 && mm < -1.5)
+      ) {
         verdict = 'Wet-Lab outperforms ESM-2: functional or gain-of-function in the ampicillin screen despite purifying evolutionary selection across natural homologs.';
       } else if ((dms < -0.8 && mm > 0.0) || (diff < -1.3 && dms < -0.5 && mm > -2.5)) {
         verdict = 'ESM-2 over-predicts fitness: tolerated across distant homologs with compensatory backgrounds, but clashes sterically or destabilizes TEM-1 directly.';

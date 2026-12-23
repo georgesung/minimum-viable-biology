@@ -27,8 +27,8 @@ This chapter walks through that pipeline from raw DNA letters to finished protei
 :::note[What This Unlocks in the Real World]
 Understanding how cells splice, regulate, and translate genetic code turns non-coding sequence rules into engineering levers:
 
-- **Fixing "incurable" genetic diseases by patching RNA splicing:** Approved therapies like **nusinersen (Spinraza)** for spinal muscular atrophy reprogram one RNA exon-skipping rule—like the one in our simulator—saving infants from fatal neuromuscular degeneration.
-- **Faster-growing, healthier livestock and tastier crops:** Most natural gains in muscle yield, disease resistance, sweetness, and shelf life (sweeter tomatoes, non-browning apples, healthier poultry needing fewer antibiotics) come from non-coding enhancers and promoters—not mutating the protein itself.
+- **Fixing "incurable" genetic diseases by patching RNA splicing:** Approved therapies like **nusinersen (Spinraza)** for spinal muscular atrophy reprogram one RNA exon-skipping rule—forcing a skipped exon back in, the inverse of Isoform B in our simulator—saving infants from fatal neuromuscular degeneration.
+- **Faster-growing, healthier livestock and tastier crops:** Many agricultural gains in fruit size, sweetness, and yield (sweeter and larger tomatoes via *fw2.2* and *lin5*, maize branching via the *tb1* enhancer, cattle lactation traits) come from non-coding enhancers and promoters—not mutating the protein itself.
 - **Personalized mRNA cancer vaccines:** Synonymous codon and GC-content optimization decides whether an mRNA vaccine produces strong tumor-fighting antigens in human cells or degrades before training the immune system.
 :::
 
@@ -108,7 +108,7 @@ Human cells (and other nucleated organisms, or **eukaryotes**) structure genes v
 <summary>Biochemistry deep dive (optional): 5′ m⁷G capping, spliceosome lariat excision, and polyadenylation signals</summary>
 
 - **$5'$ Capping & Start-Site Recognition:** Co-transcriptionally, enzymes attach a modified **7-methylguanosine ($m^7\text{G}$) cap** via an unusual $5'\text{-}5'$ triphosphate bridge, blocking $5'$ RNA-degrading enzymes (**exonucleases**) and recruiting the ribosome, which scans to the first `AUG` framed by a favorable **Kozak consensus motif** (`GCCRCCAUGG`, where `R` is A or G).
-- **Spliceosome lariat reaction:** The spliceosome (a multi-megadalton **ribonucleoprotein complex** of small nuclear RNAs and proteins) recognizes four conserved elements per intron: the $5'$ **`GU`** splice donor, an internal **branchpoint Adenine**, a C/U-rich **polypyrimidine tract**, and the $3'$ **`AG`** splice acceptor. The branchpoint Adenine attacks the $5'$ donor site, looping the excised intron into a lasso-like **lariat loop** while ligating the two exons.
+- **Spliceosome lariat reaction:** The spliceosome (a multi-megadalton **ribonucleoprotein complex** of small nuclear RNAs and proteins) recognizes four conserved elements per intron: the $5'$ **`GU`** splice donor, an internal **branchpoint Adenine**, a C/U-rich **polypyrimidine tract**, and the $3'$ **`AG`** splice acceptor. The branchpoint Adenine attacks the $5'$ donor site, forming the lasso-like **lariat loop** and freeing Exon 1's $3'$-OH, which then attacks the $3'$ **`AG`** acceptor to ligate the two exons and release the lariat.
 - **$3'$ Cleavage & Polyadenylation:** Downstream of a conserved `AAUAAA` signal, endonucleases cleave the nascent RNA and poly-A polymerase appends ~150–250 Adenosines without a DNA template.
 
 </details>
@@ -157,7 +157,7 @@ If every cell shares the same DNA, how does a liver cell turn on Albumin while k
 2. **Local <Term id="promoter">Promoters</Term> vs. Distal <Term id="enhancer">Enhancers</Term>:**
    - **Core vs. Proximal Promoters:** The **core promoter** sits right around a gene's **Transcription Start Site (TSS)** (~±40–50 bp), providing the landing strip where RNA Polymerase II docks, while the **proximal promoter** (~100–1,000 bp upstream) hosts nearby control sites.
    - **Distal Enhancers** are short (200–1,000 bp) dense clusters of binding motifs for **<Term id="transcription-factor">Transcription Factors (TFs)</Term>**—cell-type-specific controller proteins—located **50,000 to > 500,000 base pairs away** along the 1D chromosome (upstream, downstream, or buried *inside* neighboring genes' introns).
-3. **3D Chromatin Loop Extrusion:** Ring-shaped **cohesin** motor complexes burn cellular chemical fuel (**ATP**) to pull DNA into physical loops until stopped by directional anchor proteins (**CTCF**)—partitioning chromosomes into insulated **~200 kb – 1 Mb 3D loop neighborhoods** (**Topologically Associating Domains, TADs**). Inside one folded loop, an enhancer 180 kb away in 1D sequence space presses directly against its target promoter in 3D space to fire transcription.
+3. **3D Chromatin Loop Extrusion:** Ring-shaped **cohesin** motor complexes burn cellular chemical fuel (**ATP**, adenosine triphosphate) to pull DNA into physical loops until stopped by directional anchor proteins (**CTCF**, CCCTC-binding factor)—partitioning chromosomes into insulated **~200 kb – 1 Mb 3D loop neighborhoods** (**Topologically Associating Domains, TADs**). Inside one folded loop, an enhancer 180 kb away in 1D sequence space presses directly against its target promoter in 3D space to fire transcription.
 
 <details class="mvb-deep-dive">
 <summary>Biochemistry deep dive (optional): Epigenetic marks, ATAC-seq / ChIP-seq tracks, and CTCF-cohesin TAD loops</summary>

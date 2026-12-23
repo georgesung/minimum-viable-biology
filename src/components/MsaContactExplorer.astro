@@ -165,7 +165,7 @@
         for (let c = 0; c < N; c++) {
           const x = pad + c * cell;
           const y = 8 + r * cell;
-          let fill = '#111827';
+          let fill: string;
           if (r === c) {
             fill = '#334155';
           } else if (c > r) {

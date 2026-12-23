@@ -9,7 +9,7 @@ interface Props {
 
 const {
   pdbUrl = '/structures/1ubq.pdb',
-  title = 'Interactive 3D Structure: Human Ubiquitin (PDB 1UBQ, 1.8 Å X-Ray)',
+  title = 'Interactive 3D Structure: Human Ubiquitin (Protein Data Bank entry 1UBQ, 1.8 Å X-Ray)',
   caption = 'Drag to rotate · Scroll to zoom · Toggle views to inspect how hydrophobic side chains (amber spheres) pack into the water-excluded interior core while polar/charged side chains coat the exterior.',
   defaultMode = 'hydrophobic',
   height = '400px',
@@ -59,7 +59,10 @@ const viewerId = `mol-${Math.random().toString(36).slice(2, 9)}`;
     });
   }
 
-  const HYDROPHOBIC_RESN = ['ALA', 'VAL', 'ILE', 'LEU', 'MET', 'PHE', 'TRP', 'PRO'];
+  // Non-polar by side-chain chemistry. Trp and Pro are deliberately excluded: both score
+  // negative on the Kyte-Doolittle scale printed in Chapter 1, so including them here would
+  // contradict that table.
+  const HYDROPHOBIC_RESN = ['ALA', 'VAL', 'ILE', 'LEU', 'MET', 'PHE'];
 
   const LEGENDS: Record<string, string> = {
     hydrophobic:

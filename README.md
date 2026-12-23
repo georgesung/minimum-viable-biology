@@ -13,7 +13,7 @@ Live site: **[bioai.georgesung.com](https://bioai.georgesung.com)** · Author: *
 
 ### Start Here — Orientation & Glossary
 - **Bio 101 in 5 Minutes:** Visual cast of characters (cells, DNA → RNA → protein chains, backbone vs. side chain vs. residue, enzymes, receptors, ligands, antibodies)
-- **Bio ↔ ML Glossary:** Searchable Rosetta Stone translating 80+ core biology terms into plain English and ML mental models
+- **Bio ↔ ML Glossary:** Searchable Rosetta Stone translating 100+ core biology terms into plain English and ML mental models
 
 ### Part I — Molecular & Physical Foundations
 - **Ch 0:** Numbers, Physical Scales, and the Therapeutic Modality Map

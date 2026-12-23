@@ -19,32 +19,33 @@ const { kind } = Astro.props;
 
       {/* Antibody outside */}
       <g transform="translate(55, 86)">
-        <path d="M 18 42 L 18 22 M 18 22 L 4 8 M 18 22 L 32 8" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" fill="none" />
+        <path d="M 18 42 L 18 22 M 18 22 L 4 8 M 18 22 L 32 8" stroke="var(--mvb-d-sky)" stroke-width="4" stroke-linecap="round" fill="none" />
         <text x="18" y="60" text-anchor="middle" class="mvb-svg-label">Antibody</text>
         <text x="18" y="74" text-anchor="middle" class="mvb-svg-muted">~150 kDa (too big</text>
         <text x="18" y="87" text-anchor="middle" class="mvb-svg-muted">to cross wall)</text>
-      </g>
-
-      {/* Small molecule crossing membrane */}
-      <g transform="translate(155, 224)">
-        <circle cx="10" cy="10" r="6" fill="#f59e0b" />
-        <line x1="20" y1="10" x2="72" y2="10" stroke="#f59e0b" stroke-width="2" stroke-dasharray="3 3" />
-        <polygon points="72,6 80,10 72,14" fill="#f59e0b" />
-        <text x="10" y="32" text-anchor="middle" class="mvb-svg-label">Oral Pill</text>
-        <text x="10" y="46" text-anchor="middle" class="mvb-svg-muted">~0.4 kDa slips in</text>
       </g>
 
       {/* Cell outer membrane (lipid bilayer) */}
       <rect x="200" y="48" width="530" height="252" rx="34" fill="var(--sl-color-black)" stroke="var(--sl-color-gray-3)" stroke-width="5" />
       <rect x="208" y="56" width="514" height="236" rx="28" fill="none" stroke="var(--sl-color-gray-5)" stroke-width="1.5" stroke-dasharray="4 4" />
 
+      {/* Small molecule crossing membrane */}
+      <g transform="translate(155, 224)">
+        <circle cx="10" cy="10" r="6" fill="var(--mvb-d-amber)" />
+        <line x1="20" y1="10" x2="72" y2="10" stroke="var(--mvb-d-amber)" stroke-width="2" stroke-dasharray="3 3" />
+        <polygon points="72,6 80,10 72,14" fill="var(--mvb-d-amber)" />
+        <text x="10" y="32" text-anchor="middle" class="mvb-svg-label">Oral Pill</text>
+        <text x="10" y="46" text-anchor="middle" class="mvb-svg-muted">~0.4 kDa slips in</text>
+      </g>
+
+
       {/* Membrane label */}
-      <text x="465" y="75" text-anchor="middle" class="mvb-svg-kicker">CELL MEMBRANE (Oily ~40 Å Wall) · Inside = CYTOSOL (Watery Factory Floor · pH 7.4)</text>
+      <text x="465" y="75" text-anchor="middle" class="mvb-svg-kicker">CELL MEMBRANE (Oily ~40 Å Wall) · Inside = CYTOSOL (pH 7.2)</text>
 
       {/* Receptor embedded in wall */}
       <g transform="translate(188, 108)">
-        <rect x="0" y="0" width="26" height="44" rx="8" fill="#10b981" fill-opacity="0.25" stroke="#10b981" stroke-width="2" />
-        <circle cx="0" cy="22" r="5" fill="#10b981" />
+        <rect x="0" y="0" width="26" height="44" rx="8" fill="var(--mvb-d-emerald)" fill-opacity="0.25" stroke="var(--mvb-d-emerald)" stroke-width="2" />
+        <circle cx="0" cy="22" r="5" fill="var(--mvb-d-emerald)" />
         <text x="38" y="18" class="mvb-svg-label">Receptor</text>
         <text x="38" y="33" class="mvb-svg-muted">Wall doorbell</text>
         <text x="38" y="46" class="mvb-svg-muted">(e.g. GPCR)</text>
@@ -56,7 +57,7 @@ const { kind } = Astro.props;
         <text x="95" y="24" text-anchor="middle" class="mvb-svg-label">NUCLEUS (Code Vault)</text>
         <text x="95" y="44" text-anchor="middle" class="mvb-svg-muted">Stores archival DNA</text>
         <text x="95" y="60" text-anchor="middle" class="mvb-svg-muted">Copies + splices → mRNA</text>
-        <rect x="40" y="72" width="110" height="20" rx="5" fill="none" stroke="#a78bfa" stroke-width="1.5" />
+        <rect x="40" y="72" width="110" height="20" rx="5" fill="none" stroke="var(--mvb-d-violet)" stroke-width="1.5" />
         <text x="95" y="86" text-anchor="middle" class="mvb-svg-code">DNA → mRNA</text>
       </g>
 
@@ -75,7 +76,7 @@ const { kind } = Astro.props;
 
       {/* Endosome */}
       <g transform="translate(345, 222)">
-        <rect x="0" y="0" width="168" height="58" rx="14" fill="var(--sl-color-gray-6)" stroke="#f59e0b" stroke-width="1.5" />
+        <rect x="0" y="0" width="168" height="58" rx="14" fill="var(--sl-color-gray-6)" stroke="var(--mvb-d-amber)" stroke-width="1.5" />
         <text x="84" y="22" text-anchor="middle" class="mvb-svg-label">Endosome (pH ~5.5)</text>
         <text x="84" y="40" text-anchor="middle" class="mvb-svg-muted">Acidic intake bubble</text>
       </g>
@@ -86,7 +87,7 @@ const { kind } = Astro.props;
 
       {/* Lysosome */}
       <g transform="translate(558, 222)">
-        <rect x="0" y="0" width="150" height="58" rx="14" fill="var(--sl-color-gray-6)" stroke="#ef4444" stroke-width="1.5" />
+        <rect x="0" y="0" width="150" height="58" rx="14" fill="var(--sl-color-gray-6)" stroke="var(--mvb-d-red)" stroke-width="1.5" />
         <text x="75" y="22" text-anchor="middle" class="mvb-svg-label">Lysosome (pH ~4.8)</text>
         <text x="75" y="40" text-anchor="middle" class="mvb-svg-muted">Recycling shredder</text>
       </g>
@@ -114,8 +115,8 @@ const { kind } = Astro.props;
         <rect x="0" y="0" width="142" height="184" rx="10" fill="none" stroke="var(--sl-color-gray-5)" stroke-dasharray="4 4" />
         <circle cx="71" cy="20" r="14" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-white)" stroke-width="2" />
         <text x="71" y="24" text-anchor="middle" class="mvb-svg-code">Cα</text>
-        <line x1="71" y1="34" x2="71" y2="70" stroke="#f59e0b" stroke-width="3" />
-        <rect x="14" y="70" width="114" height="58" rx="8" fill="#f59e0b" fill-opacity="0.16" stroke="#f59e0b" stroke-width="1.5" />
+        <line x1="71" y1="34" x2="71" y2="70" stroke="var(--mvb-d-amber)" stroke-width="3" />
+        <rect x="14" y="70" width="114" height="58" rx="8" fill="var(--mvb-d-amber)" fill-opacity="0.16" stroke="var(--mvb-d-amber)" stroke-width="1.5" />
         <text x="71" y="92" text-anchor="middle" class="mvb-svg-label">Leucine (L)</text>
         <text x="71" y="109" text-anchor="middle" class="mvb-svg-muted">Oily / hydrophobic</text>
         <text x="71" y="122" text-anchor="middle" class="mvb-svg-muted">Hides in dry core</text>
@@ -128,8 +129,8 @@ const { kind } = Astro.props;
         <rect x="0" y="0" width="142" height="184" rx="10" fill="none" stroke="var(--sl-color-gray-5)" stroke-dasharray="4 4" />
         <circle cx="71" cy="20" r="14" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-white)" stroke-width="2" />
         <text x="71" y="24" text-anchor="middle" class="mvb-svg-code">Cα</text>
-        <line x1="71" y1="34" x2="71" y2="70" stroke="#38bdf8" stroke-width="3" />
-        <rect x="14" y="70" width="114" height="58" rx="8" fill="#38bdf8" fill-opacity="0.16" stroke="#38bdf8" stroke-width="1.5" />
+        <line x1="71" y1="34" x2="71" y2="70" stroke="var(--mvb-d-sky)" stroke-width="3" />
+        <rect x="14" y="70" width="114" height="58" rx="8" fill="var(--mvb-d-sky)" fill-opacity="0.16" stroke="var(--mvb-d-sky)" stroke-width="1.5" />
         <text x="71" y="92" text-anchor="middle" class="mvb-svg-label">Lysine (K+)</text>
         <text x="71" y="109" text-anchor="middle" class="mvb-svg-muted">Positively charged</text>
         <text x="71" y="122" text-anchor="middle" class="mvb-svg-muted">Faces water outside</text>
@@ -142,8 +143,8 @@ const { kind } = Astro.props;
         <rect x="0" y="0" width="142" height="184" rx="10" fill="none" stroke="var(--sl-color-gray-5)" stroke-dasharray="4 4" />
         <circle cx="71" cy="20" r="14" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-white)" stroke-width="2" />
         <text x="71" y="24" text-anchor="middle" class="mvb-svg-code">Cα</text>
-        <line x1="71" y1="34" x2="71" y2="70" stroke="#f43f5e" stroke-width="3" />
-        <rect x="14" y="70" width="114" height="58" rx="8" fill="#f43f5e" fill-opacity="0.16" stroke="#f43f5e" stroke-width="1.5" />
+        <line x1="71" y1="34" x2="71" y2="70" stroke="var(--mvb-d-rose)" stroke-width="3" />
+        <rect x="14" y="70" width="114" height="58" rx="8" fill="var(--mvb-d-rose)" fill-opacity="0.16" stroke="var(--mvb-d-rose)" stroke-width="1.5" />
         <text x="71" y="92" text-anchor="middle" class="mvb-svg-label">Aspartate (D−)</text>
         <text x="71" y="109" text-anchor="middle" class="mvb-svg-muted">Negatively charged</text>
         <text x="71" y="122" text-anchor="middle" class="mvb-svg-muted">Pairs with K+ / water</text>
@@ -155,6 +156,27 @@ const { kind } = Astro.props;
 )}
 
 <style>
+  /* Diagram hues as variables so light mode can darken them.
+     The default (dark-mode) values sit on a near-black card; the light overrides
+     below carry each hue to >= 3:1 against a near-white card, per WCAG 1.4.11. */
+  .mvb-diagram-card {
+    --mvb-d-sky: #38bdf8;
+    --mvb-d-amber: #f59e0b;
+    --mvb-d-emerald: #10b981;
+    --mvb-d-violet: #a78bfa;
+    --mvb-d-red: #ef4444;
+    --mvb-d-rose: #f43f5e;
+  }
+
+  :root[data-theme='light'] .mvb-diagram-card {
+    --mvb-d-sky: #0284c7;
+    --mvb-d-amber: #b45309;
+    --mvb-d-emerald: #047857;
+    --mvb-d-violet: #7c3aed;
+    --mvb-d-red: #b91c1c;
+    --mvb-d-rose: #be123c;
+  }
+
   .mvb-diagram-card {
     margin: 1.5rem 0;
   }

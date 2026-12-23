@@ -432,7 +432,7 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
         ${rects.join('')}
         ${boundary}
         <rect data-pae-transpose x="0" y="0" width="0" height="0" fill="none" stroke="#f59e0b" stroke-width="1.4" stroke-dasharray="2 1.5" pointer-events="none" opacity="0" />
-        <rect data-pae-cursor x="0" y="0" width="0" height="0" fill="none" stroke="#f8fafc" stroke-width="2" pointer-events="none" opacity="0" />
+        <rect data-pae-cursor x="0" y="0" width="0" height="0" fill="none" stroke="#0a0a0a" stroke-width="2" pointer-events="none" opacity="0" />
         ${yAxisLabel}
         <text x="${pad}" y="309" fill="#a1a1aa" font-size="8.5">${meta.labelA}</text>
         <text x="${(pad + size).toFixed(1)}" y="309" fill="#a1a1aa" font-size="8.5" text-anchor="end">${meta.labelB}</text>
@@ -470,9 +470,11 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
 
         let verdict = 'Locked rigid geometry (&lt; 5 Å).';
         if (err >= 15) {
-          verdict = cross
-            ? 'Unconstrained relative orientation (&gt; 15 Å) — do NOT trust docked geometry!'
-            : 'Disordered / flexible region (&gt; 15 Å) — no single static 3D fold.';
+          verdict = !cross || paeMode === 'idr'
+            ? 'Disordered / flexible region (&gt; 15 Å) — no single static 3D fold.'
+            : paeMode === 'locked'
+              ? 'High positional uncertainty (&gt; 15 Å): aligning on small ligand atom frames amplifies lever-arm error onto distant protein loops.'
+              : 'Unconstrained relative orientation (&gt; 15 Å) — do NOT trust docked geometry!';
         } else if (err >= 5) {
           verdict = cross && paeMode === 'locked'
             ? 'Moderate positional uncertainty (5–15 Å): aligning on small ligand atom frames amplifies lever-arm error onto distant protein loops.'

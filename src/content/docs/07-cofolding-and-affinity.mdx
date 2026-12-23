@@ -1,6 +1,6 @@
 ---
 title: "AlphaFold 2, AlphaFold 3 & Boltz-2 All-Atom Co-Folding Explained"
-description: "Geometric deep learning for structure prediction: Evoformer triangle updates, SE(3) frames vs. all-atom diffusion in AlphaFold 3, Chai-1, and Boltz-2, and reading pLDDT, PAE, and ipTM."
+description: "Structure prediction from Evoformer triangle updates to AlphaFold 3 and Boltz-2 all-atom diffusion, plus how to read pLDDT, PAE and ipTM confidence."
 ---
 
 import ColabBadge from '../../components/ColabBadge.astro';
@@ -71,7 +71,7 @@ Once the Evoformer converges on a geometrically coherent pair tensor, AlphaFold 
 
 ## 2. The Architectural Pivot: AlphaFold 3, Chai-1 & Boltz-2
 
-AlphaFold 2's rigid residue-frame formulation worked brilliantly for standard 20-amino-acid proteins, yet drug discovery requires co-folding **mixed molecular graphs**—small-molecule inhibitors, covalent warheads (drugs that weld permanently onto a target), post-translational modifications (chemical tags cells attach to proteins after building them), helper metal ions ($\text{Zn}^{2+}, \text{Mg}^{2+}$), DNA, and RNA. Ring-shaped small molecules or cyclic peptides (heterocycles and macrocycles) have no repeating $(N, C_\alpha, C)$ backbone frame, and rigid <Term id="side-chain">side-chain</Term> torsion-angle parameterizations fail immediately on arbitrary chemical rings and non-standard ligands.
+AlphaFold 2's rigid residue-frame formulation worked brilliantly for standard 20-amino-acid proteins, yet drug discovery requires co-folding **mixed molecular graphs**—small-molecule inhibitors, covalent warheads (drugs that weld permanently onto a target), post-translational modifications (chemical tags cells attach to proteins after building them), helper metal ions ($\text{Zn}^{2+}, \text{Mg}^{2+}$), DNA, and RNA. Ring-shaped small molecules (heterocycles and macrocycles) have no repeating $(N, C_\alpha, C)$ backbone frame at all, and cyclic peptides, though built from amino acids, use non-canonical residues and head-to-tail closure that the frame parameterization cannot express, and rigid <Term id="side-chain">side-chain</Term> torsion-angle parameterizations fail immediately on arbitrary chemical rings and non-standard ligands.
 
 **AlphaFold 3**—followed rapidly by permissive open-weight models including **Chai-1** and MIT-licensed **Boltz-1 / Boltz-2** (`jwohlwend/boltz`)—resolved this bottleneck with three decisive architectural shifts:
 
@@ -118,7 +118,7 @@ Before looking at thresholds or formulas, anchor on the plain-English question e
 | Diagnostic | Shape & Range | Exact Mathematical Meaning | Classic Failure Mode / Engineering Trap |
 | :--- | :--- | :--- | :--- |
 | **pLDDT** (predicted Local Distance Difference Test) | Per-token / per-atom scalar, **0–100** | Expected local distance agreement within a 15 Å radius around atom/residue $i$ | **Trap 1:** Two domains each scoring pLDDT > 90 can still have a completely wrong relative docking angle!<br/>**Trap 2:** pLDDT < 50 usually marks real physical **<Term id="idr">Intrinsically Disordered Regions (IDRs)</Term>**—naturally floppy protein tails or linkers—not a broken model. |
-| **PAE** (Predicted Aligned Error) | Asymmetric matrix $T \times T$ (**0–30 Å**) | Expected 3D position error at token $j$ when true and predicted structures are superposed on token $i$'s local frame | Ignoring **off-diagonal inter-chain / protein–ligand blocks**, or assuming symmetry: $\text{PAE}(i, j) \neq \text{PAE}(j, i)$! Aligning on a tiny ligand atom frame and scoring distant protein loops amplifies rotational lever-arm error. |
+| **PAE** (Predicted Aligned Error) | Asymmetric matrix $T \times T$ (**0–31.75 Å**, clipped to 30 Å in the explorer below) | Expected 3D position error at token $j$ when true and predicted structures are superposed on token $i$'s local frame | Ignoring **off-diagonal inter-chain / protein–ligand blocks**, or assuming symmetry: $\text{PAE}(i, j) \neq \text{PAE}(j, i)$! Aligning on a tiny ligand atom frame and scoring distant protein loops amplifies rotational lever-arm error. |
 | **pTM / ipTM** (interface predicted TM-score) | Complex scalar, **0.0–1.0** | Expected global Template Modeling score (pTM) or strictly **inter-chain / protein–ligand** interface score (ipTM, `ligand_iptm`) | **Trap 1 (Oily Surface Decoys):** Exposed oily (hydrophobic) patches can hallucinate ipTM > 0.8 while clumping into useless sludge in water.<br/>**Trap 2 (Bound-PDB Prior):** Structural diffusion trained on Protein Data Bank (PDB) complexes can pack *non-binding small molecules* into canonical pockets with ipTM > 0.95! |
 | **PoseBusters Physical Validity** | Deterministic RDKit/3D geometry audit | Chemical bond-count (valence) check, 3D mirror-image chirality preservation, bond/angle tolerances, flat ring planarity, and steric clash clearance (official PoseBusters flags atomic overlaps at $d_{ij} < 0.75\,(r_{\text{vdW},i} + r_{\text{vdW},j})$ using van der Waals radii, and Lab 07 also audits severe $< 2.0\text{ Å}$ heavy-atom clashes) | Reporting $< 2.0\text{ Å}$ ligand root-mean-square deviation (RMSD, average 3D coordinate error) without checking stereochemistry: a mirror-image *(R)/(S)* chirality flip often changes biological affinity by > 1,000× while barely budging RMSD! |
 
@@ -129,7 +129,7 @@ Inspect our real **Boltz-2 (v2.2.1) prediction** of **Human BRD4-BD1** (the 127-
 <CofoldingDiagnosticsViewer />
 
 :::tip[Notice the Per-Atom pLDDT Gradient Inside the Ligand]
-Switch the 3D viewer above to **pLDDT Confidence** and zoom into the ligand: Boltz-2 assigns **pLDDT 99.0** (deep blue) to the buried core rings (triazole and thiophene) anchored by hydrogen bonds deep inside BRD4's natural binding pocket, while dropping **pLDDT to 87.4** (cyan) exclusively on the three flexible methyl carbons dangling out into surrounding water (the solvent-exposed *tert*-butyl ester tail, as well as the protein's floppy chain ends `SER1` and `GLU127`)—capturing subtle physical tail mobility inside a single small molecule!
+Switch the 3D viewer above to **pLDDT Confidence** and zoom into the ligand: Boltz-2 assigns **pLDDT 99.0** (deep blue) to the buried core rings (triazole and thiophene) anchored by hydrogen bonds deep inside BRD4's natural binding pocket, while dropping **pLDDT to 87.4** (cyan) on the three flexible methyl carbons of the solvent-exposed *tert*-butyl ester tail dangling out into surrounding water. The protein's own floppy chain ends, `SER1` and `GLU127`, soften for the same reason—capturing subtle physical tail mobility inside a single small molecule!
 :::
 
 ---
@@ -138,7 +138,7 @@ Switch the 3D viewer above to **pLDDT Confidence** and zoom into the ligand: Bol
 
 In `notebooks/lab07_cofolding_diagnostics.ipynb`, we run **Boltz-2** (`boltz==2.2.1`) live on an NVIDIA L4 GPU (`FAST_MODE = False`: 3 recycling steps, 200 sampling steps, 2 diffusion samples, 200 affinity sampling steps, 5 affinity samples, `--use_msa_server`, `--use_potentials`, `--write_full_pae`, `--no_kernels`, seed 42) against **Human BRD4-BD1** (127 modeled residues, benchmarked against the experimental 1.60 Å X-ray crystal reference structure PDB `3MXF`) paired with two small molecules:
 
-1. **True Nanomolar Binder — (+)-JQ1:** Active left-handed *(S)* mirror-image form of a classic small-molecule inhibitor built for BRD4's gene-switch pocket (31 heavy atoms, 1 critical 3D chiral center, 3 flat aromatic rings; direct heat-of-binding wet-lab measurement via isothermal titration calorimetry, or ITC, gives $K_d \approx 49\text{–}50\text{ nM}$, $\text{p}K_d = 7.30$, $\Delta G^\circ = -9.96\text{ kcal/mol}$; biochemical assay $IC_{50} = 77\text{ nM}$ for BRD4-BD1 and $33\text{ nM}$ for BRD4-BD2).
+1. **True Nanomolar Binder — (+)-JQ1:** Active *(S)* mirror-image form of a classic small-molecule inhibitor (the (+) sign denotes optical rotation, which is unrelated to the (R)/(S) CIP label) built for BRD4's gene-switch pocket (31 heavy atoms, 1 critical 3D chiral center, 3 flat aromatic rings; direct heat-of-binding wet-lab measurement via isothermal titration calorimetry, or ITC, gives $K_d \approx 49\text{–}50\text{ nM}$, $\text{p}K_d = 7.30$, $\Delta G^\circ = -9.96\text{ kcal/mol}$; biochemical assay $IC_{50} = 77\text{ nM}$ for BRD4-BD1 and $33\text{ nM}$ for BRD4-BD2).
 2. **Non-Binding Decoy Control — Aspirin:** Everyday painkiller targeting an unrelated inflammation enzyme (cyclooxygenase; SMILES `CC(=O)Oc1ccccc1C(=O)O`, 13 heavy atoms) that does not bind BRD4-BD1.
 
 ```yaml

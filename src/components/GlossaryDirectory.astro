@@ -97,7 +97,7 @@ const grouped = GLOSSARY_CATEGORIES.map((cat) => ({
   .mvb-glossary-input {
     width: 100%;
     padding: 0.55rem 0.85rem;
-    border: 1px solid var(--sl-color-gray-5);
+    border: 1px solid var(--sl-color-gray-4);
     border-radius: 0.45rem;
     background: var(--sl-color-black);
     color: var(--sl-color-white);
@@ -150,6 +150,11 @@ const grouped = GLOSSARY_CATEGORIES.map((cat) => ({
     flex-direction: column;
     gap: 0.45rem;
     scroll-margin-top: 5rem;
+  }
+
+  /* Must override .mvb-glossary-card display:flex, which outranks the UA [hidden] rule. */
+  .mvb-glossary-card.is-hidden {
+    display: none;
   }
 
   .mvb-glossary-card-head {
@@ -236,7 +241,7 @@ const grouped = GLOSSARY_CATEGORIES.map((cat) => ({
           const catOk = activeCat === 'all' || secCat === activeCat;
           const qOk = !q || (card.dataset.search || '').includes(q);
           const vis = catOk && qOk;
-          card.hidden = !vis;
+          card.classList.toggle('is-hidden', !vis);
           if (vis) {
             secShown += 1;
             shown += 1;

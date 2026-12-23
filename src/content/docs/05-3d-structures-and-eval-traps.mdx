@@ -1,6 +1,6 @@
 ---
 title: "3D Biomolecular Structure, Binding Metrics & ML Evaluation Traps"
-description: "Protein backbone Ramachandran angles, X-ray vs. Cryo-EM artifacts, Kd vs. IC50, ADMET constraints, batch confounders, and MMseqs2, Bemis-Murcko, and PLINDER leakage splits."
+description: "Protein backbone Ramachandran angles, X-ray vs. Cryo-EM artifacts, Kd vs. Ki vs. IC50, ADMET limits, and MMseqs2 and PLINDER data-leakage splits."
 ---
 
 import ColabBadge from '../../components/ColabBadge.astro';
@@ -28,7 +28,7 @@ Below, we unpack how 3D protein geometry and drug binding affinity are actually 
 Honest split discipline, clean affinity metrics, and artifact filters directly power real-world discovery:
 
 - **Shipping medicines that survive clinical trials:** Catching scaffold and pocket leakage—and modeling direct <Term id="kd">dissociation constants</Term> ($K_d$) instead of noisy, assay-dependent <Term id="ic50">IC50</Term> values—separates fragile paper claims from Alzheimer's, obesity, and antibiotic drugs that clear human <Term id="admet">ADMET</Term> delivery and safety gates in patients.
-- **Safer cosmetics, sunscreens, and food additives:** Out-of-distribution screening against **hERG** (a heart-rhythm ion channel) and **CYP450** (liver drug-clearing enzymes) ensures new UV filters, hair-growth compounds, and flavor molecules never trigger heart arrhythmias or liver injury across millions of consumers.
+- **Safer cosmetics, sunscreens, and food additives:** Out-of-distribution screening against **hERG** (a heart-rhythm ion channel) and **CYP450** (Cytochrome P450 liver drug-clearing enzymes) reduces the risk that new UV filters, hair-growth compounds, and flavor molecules reach millions of consumers carrying heart-arrhythmia or liver-injury liabilities.
 - **Avoiding wasted millions in synthesis:** Spotting crystal-packing artifacts and plate-layout shortcuts before ordering wet-lab assays saves biotech teams months of dead-end chemistry.
 :::
 
@@ -81,7 +81,7 @@ In 1963, G. N. Ramachandran showed using hard-sphere atomic radii (van der Waals
 | :--- | :--- | :--- |
 | **<Term id="xray-crystallography">X-Ray Crystallography</Term>** | ~80% of PDB · Packs purified protein at ultra-high concentration with salt and polyethylene glycol (PEG) additives into a repeating 3D solid crystal; fits atomic coordinates to X-ray diffraction maps | **1. Crystal-packing contacts:** Fake dimer interfaces and bent surface loops forced by neighboring copies in the solid crystal lattice.<br/>**2. Buffer junk inside pockets:** PEG, glycerol, sulfate, tartrate, or acetate molecules from the crystallization recipe sitting inside active sites—routinely scraped as "true drug ligands" by naive PDB loaders!<br/>**3. Missing disordered loops:** Floppy segments blur out of the X-ray density and are **silently omitted** from coordinate files. |
 | **<Term id="cryo-em">Cryo-EM</Term> (Cryo-Electron Microscopy)** | ~14% of PDB (growing rapidly; dominant for large membrane receptors and multi-chain complexes) · Flash-freezes individual particles in thin glass-like ice and reconstructs a 3D volume from $10^5\text{–}10^6$ noisy 2D electron snapshots | **Uneven local blur:** A map labeled "3.1 Å global resolution" often has crisp 2.6 Å detail in its rigid core but **5–7 Å blur** across outer binding loops—where side-chain rotamer coordinates in the file are pure physics-force-field guesses. |
-| **Solution NMR (Nuclear Magnetic Resonance)** | ~6% of PDB (plus ~1% from other or hybrid methods) · Measures atomic nuclear spin couplings while small proteins tumble freely in liquid water | **Ensemble rather than a point estimate:** Outputs a **20-to-40-conformer bundle** of compatible 3D snapshots rather than one static coordinate frame. |
+| **Solution NMR (Nuclear Magnetic Resonance)** | ~5% of PDB (plus ~1% from other or hybrid methods) · Measures atomic nuclear spin couplings while small proteins tumble freely in liquid water | **Ensemble rather than a point estimate:** Outputs a **20-to-40-conformer bundle** of compatible 3D snapshots rather than one static coordinate frame. |
 
 - **Practical data-loader filters (Resolution & B-Factors):** Filter training structures to **resolution $\le 2.5\text{ Å}$** whenever side-chain rotamers or bound water molecules matter (beyond $3.5\text{ Å}$, only the coarse $C_\alpha$ backbone trace is reliable). Also inspect per-atom **B-factors**—a positional uncertainty column in every PDB file measuring local thermal wiggle and blur ($B = \frac{8\pi^2}{3}\langle u^2 \rangle$, where $\langle u^2 \rangle$ is 3D mean-square atomic displacement)—so your loss function does not penalize models on poorly resolved surface atoms.
 
@@ -93,7 +93,7 @@ In 1963, G. N. Ramachandran showed using hard-sphere atomic radii (van der Waals
 
 **Why ML engineers care:** Public medicinal-chemistry databases like **ChEMBL** contain millions of bioactivity rows, tempting ML teams to merge **Kd**, **Ki**, and **IC50** rows into a single regression label. Doing so injects **10× or more of pure experimental-setup variance** directly into your ground truth.
 
-In [Chapter 0](/00-scales-and-modalities/), we introduced the thermodynamic **dissociation constant** $K_d = \frac{[P][L]}{[PL]} = \frac{k_{\text{off}}}{k_{\text{on}}}$ ($\Delta G^\circ = RT \ln K_d$), measured directly on purified target + drug via **SPR and BLI** (optical sensors that measure real-time binding on a chip). Because $K_d$ (and its enzyme-kinetics counterpart $K_i$) reflects intrinsic two-body binding energy, it stays consistent across labs.
+In [Chapter 0](/00-scales-and-modalities/), we introduced the thermodynamic **dissociation constant** $K_d = \frac{[P][L]}{[PL]} = \frac{k_{\text{off}}}{k_{\text{on}}}$ ($\Delta G^\circ = RT \ln (K_d / 1\text{ M})$), measured directly on purified target + drug via **Surface Plasmon Resonance (SPR)** and **Biolayer Interferometry (BLI)** (optical sensors that measure real-time binding on a chip). Because $K_d$ (and its enzyme-kinetics counterpart $K_i$) reflects intrinsic two-body binding energy, it stays consistent across labs.
 
 Most ChEMBL rows, however, report functional **IC50** (half-maximal inhibitory concentration)—the drug concentration needed to cut an enzyme's reaction speed by 50% *while competing against the enzyme's natural input molecule* (<Term id="substrate">substrate</Term>, present at concentration $[S]$). For a competitive inhibitor with intrinsic binding constant $K_i$, the **Cheng-Prusoff equation** governs what the lab actually measures:
 
@@ -132,7 +132,7 @@ Probe allowed $(\phi, \psi)$ hinge basins in **Tab 1**, then switch to **Tab 2**
 Wet-lab measurements carry strong non-biological fingerprints that neural networks effortlessly memorize:
 
 - **Plate & Spatial Layout Shortcuts:** Outer border wells of a 384-well plastic assay plate evaporate faster over a 48-hour incubation ("edge effect"), shifting cell density and fluorescence brightness systematically. If active treatments sit in rows B–D and negative-control solvent (**DMSO**, dimethyl sulfoxide) always sits in column 1, a deep model hits 99% accuracy from plate coordinates alone.
-- **Donor, Hospital & Reagent-Lot Confounders:** In multi-hospital cancer cohorts (**TCGA**) and single-cell RNA sequencing (**scRNA-seq**) studies, tissue freezing protocol, reagent kit batch, and sequencing machine signatures easily swamp subtle disease biology. **Always hold out entire donors, experimental plates, or clinical sites** in validation splits, and check whether a simple linear probe can still predict `batch_id` from your learned embeddings!
+- **Donor, Hospital & Reagent-Lot Confounders:** In multi-hospital cancer cohorts (**The Cancer Genome Atlas, TCGA**) and single-cell RNA sequencing (**scRNA-seq**) studies, tissue freezing protocol, reagent kit batch, and sequencing machine signatures easily swamp subtle disease biology. **Always hold out entire donors, experimental plates, or clinical sites** in validation splits, and check whether a simple linear probe can still predict `batch_id` from your learned embeddings!
 
 ### ML Trap 2 — Evolutionary Cousins, Drug Scaffolds & 3D Pocket Leakage
 

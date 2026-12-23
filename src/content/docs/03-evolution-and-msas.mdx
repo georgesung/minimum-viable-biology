@@ -1,6 +1,6 @@
 ---
 title: "Evolution, MSA Co-Evolution & Why Antibody CDR Loops Break MSAs"
-description: "Phylogenetic sequence reweighting, BLOSUM62, Potts models and Direct Coupling Analysis for 3D protein contacts, and why somatic antibody CDR-H3 loops break MSAs."
+description: "Phylogenetic sequence reweighting, BLOSUM62, Potts models and Direct Coupling Analysis for 3D contacts, and why somatic CDR-H3 loops break MSAs."
 ---
 
 import ColabBadge from '../../components/ColabBadge.astro';
@@ -21,12 +21,12 @@ The secret is a 3.8-billion-year-old log file. Every generation, random mutation
 
 Imagine two amino acids sitting far apart in the 1D string—say at position 12 and position 85—that pack tightly against each other in the folded 3D core. If position 12 mutates into a bulky block, the protein jams unless position 85 simultaneously mutates into a smaller block to make room. When you stack thousands of species' versions of that protein into a table—called a **<Term id="msa">Multiple Sequence Alignment (MSA)</Term>**—columns 12 and 85 noticeably change together. That statistical fingerprint hands 3D geometry directly to machine learning models.
 
-Just as important is knowing **when that evolutionary trick stops working**. Human **<Term id="antibody">antibodies</Term>** are not inherited unchanged across thousands of species; your immune system shuffles and mutates their binding loops on the fly inside your own body within days. Because there is no cross-species family tree matching your antibody to a brand-new target, MSA correlations go completely blank right at the binding interface—making antibody design one of the central open problems in Bio × AI.
+Just as important is knowing **when that evolutionary trick stops working**. Human **<Term id="antibody">antibodies</Term>** are not inherited unchanged across thousands of species; your immune system shuffles and mutates their binding loops on the fly inside your own body over days to weeks. Because there is no cross-species family tree matching your antibody to a brand-new target, MSA correlations go completely blank right at the binding interface—making antibody design one of the central open problems in Bio × AI.
 
 :::note[What This Unlocks in the Real World]
 Knowing where evolutionary alignments work—and where freshly generated immune antibodies break them—unlocks breakthroughs across medicine, green chemistry, and agriculture:
 
-- **Blockbuster antibody cures for cancer, eczema, and migraines:** Understanding why hyper-variable antibody binding loops (**<Term id="cdr">CDR-H3</Term>**) break standard MSAs is the foundation for engineering therapeutic antibodies—the drug class behind cancer immunotherapies like Keytruda, psoriasis and eczema clearance, migraine prevention, and targeted anti-inflammatory medicines.
+- **Blockbuster antibody cures for cancer, eczema, and migraines:** Understanding why hyper-variable antibody binding loops (**<Term id="cdr">Complementarity-Determining Regions, CDR-H3</Term>**) break standard MSAs is the foundation for engineering therapeutic antibodies—the drug class behind cancer immunotherapies like Keytruda, psoriasis and eczema clearance, migraine prevention, and targeted anti-inflammatory medicines.
 - **Deep-sea and hot-spring green chemistry:** Mining protein families across heat-loving deep-sea and hot-spring microbes uncovers rugged enzymes that power PCR (DNA copying) diagnostics, digest oil spills, and break down agricultural waste into clean biofuels.
 - **Healthier livestock and higher-yield crops:** Separating equivalent cross-species genes from specialized in-genome duplicates (orthologs vs. paralogs, covered in Section 2) lets agricultural breeders transfer natural disease resistance and feed efficiency—helping chickens and staple crops thrive with fewer antibiotics and less fertilizer—without breaking unrelated pathways.
 :::
@@ -58,7 +58,7 @@ The sum of weights $N_{\text{eff}} = \sum_{s=1}^N w_s$ is the **<Term id="neff">
 
 ---
 
-## 2. Homology: Orthologs, Paralogs, and BLOSUM62 Alignment
+## 2. Homology: Orthologs, Paralogs, and Blocks Substitution Matrix (BLOSUM62) Alignment
 
 Two proteins that evolved from the same ancestral gene are evolutionary cousins, or **<Term id="homolog">homologs</Term>**. Biology splits homologs into two distinct categories that matter whenever you build multi-chain alignments for interacting proteins:
 
@@ -68,7 +68,7 @@ Two proteins that evolved from the same ancestral gene are evolutionary cousins,
 
 ### Pairwise Alignment & Substitution Matrices (BLOSUM62)
 
-Aligning divergent homologs of different lengths uses classic dynamic programming (**Needleman-Wunsch** for global end-to-end alignment; **Smith-Waterman** for local region alignment). Aligners combine an **affine gap penalty** ($g_{\text{open}} + (k - 1)g_{\text{ext}}$, penalizing opening a brand-new insertion or deletion inside a rigid structural rod like an alpha-helix much more heavily than extending an existing gap in a flexible surface loop) with an empirical log-odds substitution table such as **BLOSUM62**:
+Aligning divergent homologs of different lengths uses classic dynamic programming (**Needleman-Wunsch** for global end-to-end alignment; **Smith-Waterman** for local region alignment). Aligners combine an **affine gap penalty** ($g_{\text{open}} + (k - 1)g_{\text{ext}}$, penalizing the opening of a brand-new insertion or deletion far more heavily than its extension, because real indels occur as single multi-residue events rather than many independent single-residue ones) with an empirical log-odds substitution table such as **BLOSUM62**:
 
 $$
 S_{ab} = \operatorname{round}\!\left( 2 \log_2 \frac{p_{ab}}{q_a q_b} \right)
@@ -99,7 +99,7 @@ $$
 
 If you compare raw $MI_{ij}$ directly against an experimental Protein Data Bank (PDB) 3D contact map (side-chain beta-carbons within 8 Ångströms, $C_\beta\text{–}C_\beta < 8.0\text{ Å}$, using $C_\alpha$ for Glycine), precision is mediocre for two mathematical reasons:
 
-1. **Entropic Background Bias:** Fast-mutating surface loops have high per-column entropy $H_i$, inflating $MI_{ij}$ between every pair of noisy loop columns. **Average Product Correction (APC)** removes this rank-1 column background bias cleanly:
+1. **Entropic Background Bias:** Fast-mutating surface loops have high per-column entropy $H_i$, inflating $MI_{ij}$ between every pair of noisy loop columns. **Average Product Correction (APC)**, introduced by Dunn, Wahl and Gloor, removes this rank-1 column background bias cleanly:
 
 $$
 MI_{ij}^{\text{APC}} = MI_{ij} - \frac{\overline{MI}_{i\cdot}\,\overline{MI}_{\cdot j}}{\overline{MI}_{\cdot\cdot}}
@@ -111,7 +111,7 @@ $$
 P(x_1, \dots, x_L) = \frac{1}{Z} \exp\!\left( \sum_{i=1}^L h_i(x_i) + \sum_{1 \le i < j \le L} J_{ij}(x_i, x_j) \right)
 $$
 
-Estimating direct pairwise coupling tensors $J_{ij} \in \mathbb{R}^{21 \times 21}$ (either in milliseconds via $L_2$-regularized empirical covariance matrix inversion $\hat{J}_{ij} \approx -[(C + \lambda I)^{-1}]_{ij}$ using the gap state as reference gauge, or via $L_2$-regularized pseudolikelihood maximization, `plmDCA`), projecting into the zero-sum gauge before taking the Frobenius norm $\|J_{ij}\|_F$, and applying APC isolates **direct** physical 3D contacts—often doubling or tripling non-local contact precision on larger protein families.
+Estimating direct pairwise coupling tensors $J_{ij}$ (full Potts $21 \times 21$ including the gap state, estimated here as $20 \times 20$ amino-acid blocks after fixing the gap as reference gauge; either in milliseconds via $L_2$-regularized empirical covariance matrix inversion $\hat{J}_{ij} \approx -[(C + \lambda I)^{-1}]_{ij}$ using the gap state as reference gauge, or via $L_2$-regularized pseudolikelihood maximization, `plmDCA`), projecting into the zero-sum gauge before taking the Frobenius norm $\|J_{ij}\|_F$, and applying APC isolates **direct** physical 3D contacts—lifting non-local contact precision substantially on deep families—here from 46.6% to 60.3% at P, with deeper alignments gaining more.
 
 ### Interactive L × L Co-Evolution Contact Explorer
 
@@ -143,14 +143,14 @@ Look at Mode 3 (**Antibody CDR-H3 Interface**) in the widget above: why does evo
 </details>
 
 :::tip[Why Antibodies Remain the Ultimate Proving Ground for Co-Folding & Generative Bio × AI]
-Without paired MSA co-evolution to pin the interface, models must rely purely on **learned 3D physico-chemical surface complementarity, geometric hydrogen-bond matching, and local loop conformational priors**. This explains why AlphaFold 2 solved 90%+ of monomeric bacterial enzymes on day one while struggling on zero-shot antibody-antigen docking—and why **AlphaFold 3, Chai-1, Boltz-2**, and dedicated antibody loop flow-matching models treat unseen antibody-antigen complexes as their primary north-star benchmark.
+Without paired MSA co-evolution to pin the interface, models must rely purely on **learned 3D physico-chemical surface complementarity, geometric hydrogen-bond matching, and local loop conformational priors**. This explains why AlphaFold 2 produced experimentally-accurate backbones for the large majority of CASP14 single-domain targets while struggling on zero-shot antibody-antigen docking—and why **AlphaFold 3, Chai-1, Boltz-2**, and dedicated antibody loop flow-matching models treat unseen antibody-antigen complexes as their primary north-star benchmark.
 :::
 
 ---
 
 ## 5. Hands-On Code & Colab Lab 03
 
-In `notebooks/lab03_msa_coevolution.ipynb`, we download the 1.0 Å reference crystal structure of **Bovine Pancreatic Trypsin Inhibitor** (PDB `5PTI`, $L = 58$ residues, Kunitz domain `PF00014`) alongside a live homolog alignment via the ColabFold MMseqs2 environmental sequence API (with InterPro Pfam `PF00014` fallback) directly on Google Colab. Across all 1,378 non-local residue pairs ($|i - j| \ge 6$; note that strict CASP structure-prediction benchmarks define long-range contacts as $|i - j| \ge 24$), `5PTI` contains 113 physical 3D contacts ($C_\beta\text{–}C_\beta < 8.0\text{ Å}$, using $C_\alpha$ for Glycine—an 8.2% random-pair baseline).
+In `notebooks/lab03_msa_coevolution.ipynb`, we download the 1.0 Å reference crystal structure of **Bovine Pancreatic Trypsin Inhibitor** (PDB `5PTI`, $L = 58$ residues, Kunitz domain `PF00014`) alongside a live homolog alignment via the ColabFold MMseqs2 environmental sequence API (with InterPro Pfam `PF00014` fallback) directly on Google Colab. Across all 1,378 non-local residue pairs ($|i - j| \ge 6$; note that strict Critical Assessment of Structure Prediction (CASP) benchmarks define long-range contacts as $|i - j| \ge 24$), `5PTI` contains 113 physical 3D contacts ($C_\beta\text{–}C_\beta < 8.0\text{ Å}$, using $C_\alpha$ for Glycine—an 8.2% random-pair baseline).
 
 Applying 80% sequence-identity cluster reweighting to the $N = 5,000$ aligned homologs yields an effective non-redundant depth of $N_{\text{eff}} = 4,494.4$ (89.9% of raw $N$ after MMseqs2 diversity filtering). We then implement $L_2$-regularized mean-field Direct Coupling Analysis (`mfDCA` via shrunk $20L \times 20L$ covariance inversion, 20-amino-acid zero-sum gauge projection, Frobenius norm, and Average Product Correction) in vectorized NumPy:
 

@@ -1,13 +1,13 @@
 ---
 title: "Minimum Viable Biology"
-description: "A code-first Bio × AI speedrun for machine learning engineers: Bio 101 primer, molecular physics, central dogma, wet-lab assays, leakage traps, AlphaFold 3, Boltz-2, generative protein design, and RLVR."
+description: "A code-first Bio × AI speedrun for ML engineers: molecular physics, the central dogma, wet-lab assays, leakage traps, AlphaFold 3 and generative protein design."
 ---
 
 **Bio × AI Speedrun for Machine Learning Engineers**
 
 A progressive, code-first technical guide designed to get experienced AI and machine learning engineers productive in computational biology and Bio × AI without pre-med rote memorization. It assumes fluency in Python, PyTorch, Transformers, diffusion and flow matching, two-tower retrieval, supervised fine-tuning (SFT), and reinforcement learning post-training (PPO, DPO, GRPO, RLVR, Kullback-Leibler regularization, and reward-hacking diagnostics).
 
-Every chapter is readable standalone here—with physical derivations, interactive 3D structures, hover-to-define biology terms, and browser simulations—and pairs with self-contained `.ipynb` notebooks that run directly on Google Colab GPUs.
+Every chapter is readable standalone here—with physical derivations, interactive 3D structures, hover-to-define biology terms, and browser simulations—and most pair with a self-contained `.ipynb` notebook that runs directly on Google Colab CPUs or GPUs.
 
 :::tip[New to Biology? Start with the 5-Minute Primer]
 If terms like *residue*, *side chain*, *ligand*, *intron*, or *antibody* feel rusty or unfamiliar, read **[Bio 101 in 5 Minutes](/bio-101/)** first for a zero-prerequisite visual map of cells, proteins, and drugs—and keep the searchable **[Bio ↔ ML Glossary](/glossary/)** handy (you can also hover or tap any dotted-underlined term anywhere in the guide).
@@ -26,7 +26,7 @@ If you are coming from machine learning or systems engineering, biology often fe
 3. **Part III & Epilogue — How Modern Bio × AI Models Stack Together (Ch 6–11):**
    Once you understand the physical rules and clean up the evaluation splits, modern Bio × AI maps directly onto architectures you already build:
    - **Sequence Language Models (Ch 6):** Transformers pre-trained on millions of surviving protein and genome sequences learn the grammar of working biology—predicting zero-shot whether a mutation breaks a protein or alters how a gene turns on.
-   - **3D Co-Folding (Ch 7):** Diffusion models (AlphaFold 3, Boltz-2) take a protein sequence plus a candidate drug molecule and jointly denoise every atom in 3D space to predict how they lock together and how tightly they bind.
+   - **3D Co-Folding (Ch 7):** Diffusion models (AlphaFold 3, Boltz-2) take a protein sequence plus a candidate drug molecule and jointly denoise every atom in 3D space to predict how they lock together. Boltz-2 adds a dedicated affinity head that also scores how tightly they bind—AlphaFold 3 predicts geometry and confidence only.
    - **Generative Design & Search Funnels (Ch 8):** Instead of guessing sequences blindly, we generate a 3D protein shape against a disease target first, solve for an amino acid sequence that folds cleanly into that shape without clumping in water, or filter 10 billion purchasable drug molecules through a multi-stage retrieval-and-ranking funnel.
    - **Virtual Cells, RLVR Post-Training & Cloud Wet-Labs (Ch 9–11):** Finally, we separate real causal cell-perturbation signals from simple linear-baseline mirages, post-train protein generators with **Group Relative Policy Optimization (GRPO)** without letting them reward-hack imperfect neural folding scores into useless junk, and upload our top designs to automated **cloud wet-labs** that synthesize real molecules in water and return physical binding curves in three weeks.
 
@@ -47,7 +47,7 @@ If you are coming from machine learning or systems engineering, biology often fe
 | Page | What It Covers | Format |
 | :--- | :--- | :--- |
 | **[Bio 101 in 5 Minutes](/bio-101/)** | Visual tour of a cell, DNA → RNA → protein chains, backbone vs. side chain vs. residue, enzymes/receptors/ligands/antibodies, and core units | Visual Primer |
-| **[Bio ↔ ML Glossary](/glossary/)** | Instant searchable Rosetta Stone translating 80+ core biology terms into plain English and ML mental models | Searchable Reference |
+| **[Bio ↔ ML Glossary](/glossary/)** | Instant searchable Rosetta Stone translating 100+ core biology terms into plain English and ML mental models | Searchable Reference |
 
 ### Part I — Molecular & Physical Foundations
 
@@ -62,7 +62,7 @@ If you are coming from machine learning or systems engineering, biology often fe
 
 | Chapter | Topics | Lab / Interactive |
 | :--- | :--- | :--- |
-| **[Ch 4. Wet-Lab Assays & Data Formats](/04-wetlab-io-and-formats/)** | Short- vs. long-read DNA sequencing errors, why single-cell gene matrices are ~90% fake zeros, causal CRISPR gene edits, 3D drug mirror-image traps, and core file formats (`FASTQ`, `.h5ad`, `mmCIF`, `SMILES`) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab04_bio_formats_tour.ipynb) |
+| **[Ch 4. Wet-Lab Assays & Data Formats](/04-wetlab-io-and-formats/)** | Short- vs. long-read DNA sequencing errors, why single-cell gene matrices are ~90% fake zeros, causal CRISPR gene edits, 3D drug mirror-image traps, and core file formats (FASTQ, `.h5ad`, mmCIF, SMILES) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab04_bio_formats_tour.ipynb) |
 | **[Ch 5. 3D Structure & ML Eval Traps](/05-3d-structures-and-eval-traps/)** | How protein backbones bend in 3D, X-ray & Cryo-EM measurement artifacts, clean vs. noisy drug-potency labels, drug safety filters, and leakage-free train/test splits | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/georgesung/minimum-viable-biology/blob/main/notebooks/lab05_pdb_geometry_and_leakage.ipynb) |
 
 ### Part III — The Bio × AI Architecture Stack

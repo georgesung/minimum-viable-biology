@@ -1,6 +1,6 @@
 ---
 title: "Molecular Physics in Water: Hydrophobic Effect, pKa & Free Energy"
-description: "Protein folding physics for ML engineers: thermal collisions at 310 K, covalent vs. non-covalent forces, entropic hydrophobic core packing, pH protonation switches, and Gibbs free energy."
+description: "Protein folding physics for ML engineers: thermal collisions at 310 K, entropic hydrophobic core packing, pH protonation switches, and Gibbs free energy."
 ---
 
 import ColabBadge from '../../components/ColabBadge.astro';
@@ -25,8 +25,8 @@ This chapter builds the physical intuition behind every 3D structure and binding
 :::note[What This Unlocks in the Real World]
 Water-driven folding and charge-switching physics powers targeted medicines, everyday formulations, and environmental biotech:
 
-- **Tumor-smart cancer drugs that spare healthy organs:** Engineering **Histidine <Term id="pka">pKa</Term> switches** (charge-flip threshold $pK_a \approx 6.0$: electrically neutral in pH 7.4 blood, positively charged in pH 6.0 acidic tumors and cellular intake bubbles called endosomes) drives conditionally active oncology antibodies and long-acting cholesterol or autoimmune drugs that recycle for months.
-- **Better-tasting food and smoother cosmetics:** Oily core packing and zero-charge <Term id="isoelectric-point">isoelectric point</Term> ($pI$) repulsion explain why plant-based milk curdles in hot coffee, why peptide skincare serums glide smoothly instead of clumping, and how food enzymes survive industrial heating.
+- **Tumor-smart cancer drugs that spare healthy organs:** Engineering **Histidine <Term id="pka">pKa</Term> switches** (charge-flip threshold $pK_a \approx 6.0$: electrically neutral in pH 7.4 blood, half-protonated in the ~6.5 acidic tumor microenvironment and strongly positive inside cellular intake bubbles called endosomes (pH 5.5–6.0)) drives conditionally active oncology antibodies and long-acting cholesterol or autoimmune drugs that recycle for months.
+- **Better-tasting food and smoother cosmetics:** Oily core packing and the loss of electrostatic repulsion at the zero-charge <Term id="isoelectric-point">isoelectric point</Term> ($pI$) explain why plant-based milk curdles in hot coffee, why peptide skincare serums glide smoothly instead of clumping, and how food enzymes survive industrial heating.
 - **Biodegradable oil-spill cleanup:** Two-faced (amphiphilic) peptides—oily on one side, water-loving on the other, governed by this chapter's Kyte-Doolittle physics—act as natural biosurfactants, dispersing crude oil slicks into microscopic droplets ocean microbes can digest.
 :::
 
@@ -55,7 +55,7 @@ Classical molecular physics simulators (force fields such as AMBER and CHARMM) a
 
 | Interaction Class | Typical Strength (in Water, 310 K) | Distance Scaling & Geometry | Role in Bio × AI Representations |
 | :--- | :--- | :--- | :--- |
-| **<Term id="covalent-bond">Covalent Bonds</Term>** (C–C, C–N, C=O, disulfide S–S) | **60–100 kcal/mol** (single bonds; disulfide ~60, C=O double bond ~175 kcal/mol) | Fixed bond lengths (~1.0–1.8 Å; S–S ~2.05 Å) and bond angles | Defines the **static 2D molecular graph** ($G = (V, E)$). Never broken by thermal shaking—only by chemical reactions or specialized cutting enzymes (proteases). |
+| **<Term id="covalent-bond">Covalent Bonds</Term>** (C–C, C–N, C=O, disulfide S–S) | **60–175 kcal/mol** (single bonds 60–100; disulfide ~60; C=O double bond ~175) | Fixed bond lengths (~1.0–1.8 Å; S–S ~2.05 Å) and bond angles | Defines the **static 2D molecular graph** ($G = (V, E)$). Never broken by thermal shaking—only by chemical reactions or specialized cutting enzymes (proteases). |
 | **Steric Repulsion** (electron-cloud overlap / Pauli exclusion) | Steep wall (**+10 to +100+ kcal/mol** upon overlap) | $\propto r^{-12}$ (Lennard-Jones repulsive core) | Hard 3D collision rule: non-bonded heavy atoms cannot be pushed closer than the sum of their van der Waals radii (~3.0–3.5 Å; severe <Term id="steric-clash">steric clash</Term> below ~2.2 Å). |
 | **Electrostatics / Salt Bridges** ($\text{Lys}^+ \cdots \text{Asp}^-$) | **0.5–4.0 kcal/mol net** on the watery surface; raw Coulombic energy exceeds **10 kcal/mol** deep inside, though stripping off water offsets most of it | Coulomb $\propto \frac{q_1 q_2}{\varepsilon r}$ | Bulk water has a huge dielectric constant ($\varepsilon \approx 74\text{--}78$) that dampens long-range electric fields; inside a dry, oily protein core ($\varepsilon \approx 2\text{--}4$), burying an unpaired positive or negative charge is catastrophically destabilizing! |
 | **<Term id="hydrogen-bond">Hydrogen Bonds</Term>** ($\text{N-H} \cdots \text{O=C}$) | **~0.5–2.5 kcal/mol net** | Directional ($2.7\text{--}3.2\,\text{\AA}$ donor-acceptor, near-linear angle) | Every nitrogen and oxygen along an unfolded <Term id="backbone">backbone</Term> already hydrogen-bonds happily to water! Folding **must** pair up buried nitrogens and oxygens internally—via <Term id="alpha-helix">alpha-helix</Term> coils or beta-sheet ribbons—or pay a steep penalty for losing water partners. |
@@ -64,7 +64,7 @@ Classical molecular physics simulators (force fields such as AMBER and CHARMM) a
 :::caution[The Unsatisfied Buried Polar Trap in Protein Design]
 Beginners often assume that adding extra hydrogen-bonding atoms to a designed binder interface guarantees tighter binding. In water, binding is always a **swap**, not an addition in vacuum:
 $$\text{Protein}\cdots\text{H}_2\text{O} + \text{Ligand}\cdots\text{H}_2\text{O} \rightleftharpoons \text{Protein}\cdots\text{Ligand} + 2\,\text{H}_2\text{O}$$
-If your designed protein presses a water-loving (<Term id="polar">polar</Term>) nitrogen or oxygen atom against a target surface **without** lining up a geometric hydrogen-bond partner across the interface, you strip away its existing bond to water and get nothing back—incurring a **+3 to +5 kcal/mol penalty** (~500× worse binding tightness $K_d$!) per unsatisfied buried polar group.
+If your designed protein presses a water-loving (<Term id="polar">polar</Term>) nitrogen or oxygen atom against a target surface **without** lining up a geometric hydrogen-bond partner across the interface, you strip away its existing bond to water and get nothing back—incurring a **+3 to +5 kcal/mol penalty** (~130× to ~3,400× worse binding tightness $K_d$!) per unsatisfied buried polar group.
 :::
 
 ---
@@ -76,7 +76,7 @@ If internal hydrogen bonds barely break even against surrounding water, **what f
 Picture shaking olive oil and water in a jar. Oil droplets do not merge because oil molecules strongly attract one another—they get **pushed** together because water molecules maximize their own freedom (entropy) when they do not have to wrap around oil:
 
 1. Liquid water forms a restless, high-entropy 3D network where molecules constantly swap hydrogen-bond partners (~3.5 hydrogen bonds per water molecule at 310 K).
-2. Inserting an oily, non-polar <Term id="side-chain">side chain</Term>—such as **Leucine (L)**, **Isoleucine (I)**, **Valine (V)**, or **Phenylalanine (F)**—interrupts water's hydrogen-bond network without offering any water-loving partners. Surrounding water molecules must lock into **rigid, ice-like water shells** around that oily surface, causing a steep drop in water's rotational and translational freedom ($\Delta S_{\text{water}} < 0$, which raises free energy by $-T\Delta S > 0$).
+2. Inserting an oily, non-polar <Term id="side-chain">side chain</Term>—such as **Leucine (L)**, **Isoleucine (I)**, **Valine (V)**, or **Phenylalanine (F)**—interrupts water's hydrogen-bond network without offering any water-loving partners. Surrounding water molecules must adopt a more ordered, entropically restricted hydration shell around that oily surface (the classic “iceberg” or clathrate-like picture, which overstates how rigid the water really is), causing a steep drop in water's rotational and translational freedom ($\Delta S_{\text{water}} < 0$, which raises free energy by $-T\Delta S > 0$).
 3. When oily side chains cluster together into a dry **interior core**, those trapped water molecules are freed back into bulk liquid ($\Delta S_{\text{water}} \gg 0$), more than paying for the chain-flexibility entropy lost by pinning the protein into a single 3D fold!
 
 Biophysicists call this water-entropy squeeze the **<Term id="hydrophobic">hydrophobic</Term> effect**.
