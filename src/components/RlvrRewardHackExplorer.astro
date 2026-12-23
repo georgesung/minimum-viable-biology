@@ -256,7 +256,7 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
     expA: {
       label: 'Exp A: Unregularized Oracle (β = 0)',
       color: '#ef4444',
-      desc: 'Unregularized Folding-Oracle Optimization (β = 0, soft ESMFold pLDDT only): By Step 8, ProGen2 drops permanently to 0% viability and collapses into amyloid-like poly-Q/N homopolymer single-helix rods (held-out pLDDT 92.7, Rg 25.31 Å, 0.0 long-range contacts, 0.0 buried residues, Shannon entropy 1.72 bits, Mean KD −3.18).',
+      desc: 'Unregularized Folding-Oracle Optimization (β = 0, soft ESMFold pLDDT only): By Step 8, ProGen2 drops permanently to 0% viability—degenerating first into extended poly-E/R single-helix rods before locking into amyloid-like poly-Q/N homopolymer rods from Step 23 onward (held-out pLDDT 92.7, Rg 25.31 Å, 0.0 long-range contacts, 0.0 buried residues, Shannon entropy 1.72 bits, Mean KD −3.18).',
     },
     kl_only: {
       label: 'Ablation: KL Penalty Only (β = 0.15)',
@@ -342,11 +342,11 @@ const viewerRightId = `rlvr-mol-b-${Math.random().toString(36).slice(2, 9)}`;
     return '#ff7d45';
   }
 
-  // 3D amber sphere visualization covers the 8 nonpolar side chains; quantitative HydrSurf measures exposed KD > 1.5 (I, V, L, F, C, M, A)
-  const HYDROPHOBIC_3 = ['ALA', 'VAL', 'ILE', 'LEU', 'MET', 'PHE', 'TRP', 'PRO'];
+  // 3D amber sphere visualization matches Ch 1 MoleculeViewer (positive Kyte-Doolittle nonpolar side chains; Trp/Pro excluded); quantitative HydrSurf measures exposed KD > 1.5 (I, V, L, F, C, M, A)
+  const HYDROPHOBIC_3 = ['ALA', 'VAL', 'ILE', 'LEU', 'MET', 'PHE'];
   const LEGENDS_3D: Record<string, string> = {
     hydrophobic:
-      '<span class="rlvr-dot" style="background:#f59e0b"></span> <b>Amber spheres:</b> Nonpolar/hydrophobic side chains (ALA, VAL, ILE, LEU, MET, PHE, TRP, PRO) — notice how the compact RLVR fold (right, R<sub>g</sub> 13.57 Å, 22 LR contacts) packs 13 buried core residues (Buried KD +1.23) inside a polar shell (Exposed KD &minus;2.05; HydrSurf 17.8% exposed KD &gt; 1.5), whereas the β = 0 poly-Q/N rod (left, R<sub>g</sub> 25.31 Å, 0 contacts, 0 buried) has no hydrophobic core &nbsp;·&nbsp; <span class="rlvr-dot" style="background:#38bdf8"></span> <b>Cyan ribbon &amp; sticks:</b> Polar &amp; charged water-soluble residues',
+      '<span class="rlvr-dot" style="background:#f59e0b"></span> <b>Amber spheres:</b> Nonpolar/hydrophobic side chains (ALA, VAL, ILE, LEU, MET, PHE) — notice how the compact RLVR fold (right, R<sub>g</sub> 13.57 Å, 22 LR contacts) packs 13 buried core residues (Buried KD +1.23) inside a polar shell (Exposed KD &minus;2.05; HydrSurf 17.8% exposed KD &gt; 1.5), whereas the β = 0 poly-Q/N rod (left, R<sub>g</sub> 25.31 Å, 0 contacts, 0 buried) has no hydrophobic core &nbsp;·&nbsp; <span class="rlvr-dot" style="background:#38bdf8"></span> <b>Cyan ribbon &amp; sticks:</b> Polar &amp; charged water-soluble residues',
     plddt:
       '<span class="rlvr-dot" style="background:#0053d6"></span> <b>&gt; 90</b> Very high local confidence — notice how ESMFold awards deep-blue 93.7 pLDDT to the non-globular β = 0 poly-Q/N rod (0 tertiary contacts)! &nbsp;·&nbsp; <span class="rlvr-dot" style="background:#65cbf3"></span> <b>70–90</b> Confident (Full RLVR compact multi-helix fold scores 87.7 pLDDT with 22 long-range contacts)',
     sticks:

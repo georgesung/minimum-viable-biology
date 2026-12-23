@@ -202,9 +202,10 @@
         desc = 'Accessible primarily to achiral Glycine (lacking a C<sub>β</sub> atom) inside tight β-turns.';
       } else if (Math.abs(phi) < 25 && Math.abs(psi) < 50) {
         status = 'SEVERE STERIC CLASH';
+        desc = 'Preceding carbonyl oxygen (O<sub>i−1</sub>) and next amide group (N<sub>i+1</sub>–H<sub>i+1</sub>) overlap far inside their van der Waals radii.';
       } else if (Math.abs(phi) < 35 && Math.abs(psi) < 75) {
         status = 'Strongly Disfavored';
-        desc = 'Preceding carbonyl oxygen (O<sub>i−1</sub>) and next amide group (N<sub>i+1</sub>–H<sub>i+1</sub>) overlap far inside their van der Waals radii.';
+        desc = 'Close backbone–backbone and C<sub>β</sub> contacts incur steep steric strain; rarely observed outside tight Glycine turns.';
       }
       renderRama(phi, psi, `Custom Dihedral Probe (φ = ${phi}°, ψ = ${psi}°)`, status, desc);
     });

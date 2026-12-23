@@ -330,8 +330,10 @@
       const mIdx = rInfo.idx;
       descEl.textContent = rInfo.desc;
 
+      const visiblePts = regime === 'deg50' ? cur.pts.filter((p) => p.deg) : cur.pts;
+
       if (!visiblePts.some((p) => p.g === selectedGene)) {
-        selectedGene = cur.pts[0].g;
+        selectedGene = (visiblePts[0] ?? cur.pts[0]).g;
       }
 
       const cohort = COHORT_SUMMARY[cur.kind];
@@ -414,7 +416,6 @@
       `;
 
       // SVG Scatter plot
-      const visiblePts = regime === 'deg50' ? cur.pts.filter((p) => p.deg) : cur.pts;
       const padL = 48;
       const padR = 16;
       const padT = 18;

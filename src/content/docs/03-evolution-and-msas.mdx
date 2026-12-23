@@ -111,7 +111,7 @@ $$
 P(x_1, \dots, x_L) = \frac{1}{Z} \exp\!\left( \sum_{i=1}^L h_i(x_i) + \sum_{1 \le i < j \le L} J_{ij}(x_i, x_j) \right)
 $$
 
-Estimating direct pairwise coupling tensors $J_{ij}$ (full Potts $21 \times 21$ including the gap state, estimated here as $20 \times 20$ amino-acid blocks after fixing the gap as reference gauge; either in milliseconds via $L_2$-regularized empirical covariance matrix inversion $\hat{J}_{ij} \approx -[(C + \lambda I)^{-1}]_{ij}$ using the gap state as reference gauge, or via $L_2$-regularized pseudolikelihood maximization, `plmDCA`), projecting into the zero-sum gauge before taking the Frobenius norm $\|J_{ij}\|_F$, and applying APC isolates **direct** physical 3D contacts—lifting non-local contact precision substantially on deep families—here from 46.6% to 60.3% at P, with deeper alignments gaining more.
+Estimating direct pairwise coupling tensors $J_{ij}$ (full Potts $21 \times 21$ including the gap state, estimated here as $20 \times 20$ amino-acid blocks after fixing the gap as reference gauge; either in milliseconds via $L_2$-regularized empirical covariance matrix inversion $\hat{J}_{ij} \approx -[(C + \lambda I)^{-1}]_{ij}$ using the gap state as reference gauge, or via $L_2$-regularized pseudolikelihood maximization, `plmDCA`), projecting into the zero-sum gauge before taking the Frobenius norm $\|J_{ij}\|_F$, and applying APC isolates **direct** physical 3D contacts—lifting non-local contact precision substantially on deep families (here from 46.6% to 60.3% at $P@L$, with deeper alignments gaining more).
 
 ### Interactive L × L Co-Evolution Contact Explorer
 

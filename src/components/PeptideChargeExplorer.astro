@@ -26,14 +26,15 @@
     <div class="mvb-pe-slider-row">
       <div class="mvb-pe-slider-label">
         <span>Ambient pH: <strong data-ph-readout>7.4</strong></span>
-        <span class="mvb-pe-compartment" data-compartment-readout>Blood / Cytosol (~7.4)</span>
+        <span class="mvb-pe-compartment" data-compartment-readout>Arterial Blood (~7.4)</span>
       </div>
       <input type="range" min="0" max="14" step="0.1" value="7.4" data-ph-slider />
       <div class="mvb-pe-bookmarks">
         <button type="button" class="mvb-chip" data-set-ph="4.8">Lysosome (4.8)</button>
         <button type="button" class="mvb-chip" data-set-ph="5.5">Endosome (5.5)</button>
         <button type="button" class="mvb-chip" data-set-ph="6.5">Tumor Microenv (6.5)</button>
-        <button type="button" class="mvb-chip" data-set-ph="7.4">Blood / Cytosol (7.4)</button>
+        <button type="button" class="mvb-chip" data-set-ph="7.2">Cytosol (7.2)</button>
+        <button type="button" class="mvb-chip" data-set-ph="7.4">Blood (7.4)</button>
       </div>
     </div>
   </div>
@@ -122,7 +123,8 @@
     if (pH < 5.1) return 'Lysosome (~4.5–5.0)';
     if (pH < 6.2) return 'Early/Late Endosome (~5.5–6.0)';
     if (pH < 6.9) return 'Hypoxic Tumor Microenvironment (~6.5)';
-    if (pH <= 7.6) return 'Arterial Blood / Cytosol (~7.4)';
+    if (pH < 7.3) return 'Cytosol (~7.2)';
+    if (pH <= 7.6) return 'Arterial Blood (~7.4)';
     return 'Alkaline Buffer (>7.6)';
   }
 

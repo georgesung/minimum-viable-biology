@@ -454,6 +454,7 @@ const viewerId = `boltz-${Math.random().toString(36).slice(2, 9)}`;
           cursorEl.setAttribute('y', (top + r * cell).toFixed(1));
           cursorEl.setAttribute('width', (cell - 0.5).toFixed(1));
           cursorEl.setAttribute('height', (cell - 0.5).toFixed(1));
+          cursorEl.setAttribute('stroke', err >= 5 ? '#0a0a0a' : '#f8fafc');
           cursorEl.setAttribute('opacity', '1');
         }
         if (transposeEl) {

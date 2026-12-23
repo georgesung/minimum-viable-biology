@@ -25,7 +25,7 @@ This chapter builds the physical intuition behind every 3D structure and binding
 :::note[What This Unlocks in the Real World]
 Water-driven folding and charge-switching physics powers targeted medicines, everyday formulations, and environmental biotech:
 
-- **Tumor-smart cancer drugs that spare healthy organs:** Engineering **Histidine <Term id="pka">pKa</Term> switches** (charge-flip threshold $pK_a \approx 6.0$: electrically neutral in pH 7.4 blood, half-protonated in the ~6.5 acidic tumor microenvironment and strongly positive inside cellular intake bubbles called endosomes (pH 5.5–6.0)) drives conditionally active oncology antibodies and long-acting cholesterol or autoimmune drugs that recycle for months.
+- **Tumor-smart cancer drugs that spare healthy organs:** Engineering **Histidine <Term id="pka">pKa</Term> switches** (charge-flip threshold $pK_a \approx 6.0$: electrically neutral in pH 7.4 blood (~4% charged), ~24% protonated in the ~6.5 acidic tumor microenvironment, and 50%–76% positively charged inside cellular intake bubbles called endosomes at pH 5.5–6.0) drives conditionally active oncology antibodies and long-acting cholesterol or autoimmune drugs that recycle for months.
 - **Better-tasting food and smoother cosmetics:** Oily core packing and the loss of electrostatic repulsion at the zero-charge <Term id="isoelectric-point">isoelectric point</Term> ($pI$) explain why plant-based milk curdles in hot coffee, why peptide skincare serums glide smoothly instead of clumping, and how food enzymes survive industrial heating.
 - **Biodegradable oil-spill cleanup:** Two-faced (amphiphilic) peptides—oily on one side, water-loving on the other, governed by this chapter's Kyte-Doolittle physics—act as natural biosurfactants, dispersing crude oil slicks into microscopic droplets ocean microbes can digest.
 :::
@@ -126,7 +126,7 @@ Notice that across normal body compartments (pH 5.5–7.4), Lysine ($pK_a \appro
 
 Look closely at **Histidine (H, $pK_a \approx 6.0$)**—it is the only standard amino acid whose $pK_a$ sits right between everyday compartments of the human body:
 
-- In **arterial blood or the cell's watery interior (cytosol, pH 7.4)**, Histidine sits above its $pK_a$ and is mostly **neutral** ($q \approx +0.04$).
+- In **arterial blood (pH 7.4) or the cell's watery interior (cytosol, pH ~7.2)**, Histidine sits well above its $pK_a$ and is mostly **neutral** ($q \approx +0.04$ at pH 7.4, $+0.06$ at pH 7.2).
 - Inside an **acidic <Term id="endosome">endosome</Term> (pH 5.5)**—the cell's acidic intake bubble formed after swallowing a surface receptor—Histidine drops below its $pK_a$ and flips **positively charged** ($q \approx +0.76$).
 
 Therapeutic antibody engineers exploit this exact physics to build **pH-dependent "sweeping" antibodies**: by placing Histidines at the target-gripping interface, the antibody latches tightly onto a disease toxin (its antigen) in blood (pH 7.4), gets pulled into an acidic endosome where pH drops to 5.5, picks up positive Histidine charges that electrostatically kick the toxin loose into the **<Term id="lysosome">lysosome</Term>** (the cell's acidic recycling shredder) for destruction, and recycles the empty antibody back out into the bloodstream to grab another target molecule!
@@ -134,7 +134,7 @@ Therapeutic antibody engineers exploit this exact physics to build **pH-dependen
 ### Try It Live: Titration, Isoelectric Point (pI), and Transmembrane Hydropathy
 
 Use the interactive simulator below to test three physical phenomena:
-1. Select **pH-Switch Peptide (His-Rich)** and click between **Blood / Cytosol (7.4)** and **Endosome (5.5)** to watch net charge swing from negative to strongly positive.
+1. Select **pH-Switch Peptide (His-Rich)** and click between **Blood (7.4)** and **Endosome (5.5)** to watch net charge swing from negative to strongly positive.
 2. Notice the **Isoelectric Point ($pI$)**—the exact pH where positive and negative charges cancel out to zero net charge, $Z(pI) = 0$. Storing a protein drug in a buffer right at its $pI$ removes electrostatic repulsion between molecules, dramatically increasing clumping (aggregation) risk!
 3. Switch to **Rhodopsin TM1 Helix** (the first membrane-crossing helix of human visual Rhodopsin) to see its 9-residue sliding-window **Kyte-Doolittle hydropathy** (average oiliness) surge well above the **+1.6** dashed line (Kyte & Doolittle's 19-aa transmembrane reference threshold, plotted here for orientation on short peptides).
 

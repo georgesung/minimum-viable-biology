@@ -98,7 +98,7 @@ Use **Tab 1** below to interactively slice the **32 real Lab 08 Colab GPU design
 
 If you have designed web-scale two-tower recommender systems serving 100M+ items under tight latency and compute budgets, ultra-large small-molecule virtual screening across **Enamine REAL**—a catalog of $10^{10}+$ make-on-demand small molecules synthesized from pre-stocked chemical building blocks and indexed as 1D <Term id="smiles">SMILES</Term> strings—maps directly onto a **four-stage, cost-asymmetric retrieval and Pareto re-ranking funnel**.
 
-Running an accurate all-atom co-folding model like Boltz-2 (~3 GPU-seconds per ligand) directly across $10^{10}$ compounds would burn roughly **951 GPU-years** (**~\$12.5 million** in cloud compute at \$1.50/GPU-hr). Instead, modern hit-discovery systems cascade four progressively heavier physical models, shrinking the pool by 10$\times$ to $10^4\times$ at every handoff:
+Running an accurate all-atom co-folding model like Boltz-2 (~3 GPU-seconds per ligand) directly across $10^{10}$ compounds would burn roughly **951 GPU-years** (**~\$12.5 million** in cloud compute at \$1.50/GPU-hr). Instead, modern hit-discovery systems cascade four progressively heavier physical models, shrinking the pool by $10\times$ to $10^4\times$ at every handoff:
 
 | Funnel Stage | Candidate Pool | Unit Compute Cost | Models, Algorithms & Physical Gates |
 | :--- | :--- | :--- | :--- |

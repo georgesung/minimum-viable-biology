@@ -44,14 +44,16 @@
 <script>
   const CODON_TABLE: Record<string, [string, string, string]> = {
     AUG: ['M', 'Met', 'hydrophobic'],
-    UGG: ['W', 'Trp', 'hydrophobic'],
+    // Trp scores -0.9 on Ch 1's Kyte-Doolittle scale (indole N-H donor); grouped with polar for consistency.
+    UGG: ['W', 'Trp', 'polar'],
     UUU: ['F', 'Phe', 'hydrophobic'], UUC: ['F', 'Phe', 'hydrophobic'],
     UUA: ['L', 'Leu', 'hydrophobic'], UUG: ['L', 'Leu', 'hydrophobic'],
     CUU: ['L', 'Leu', 'hydrophobic'], CUC: ['L', 'Leu', 'hydrophobic'], CUA: ['L', 'Leu', 'hydrophobic'], CUG: ['L', 'Leu', 'hydrophobic'],
     AUU: ['I', 'Ile', 'hydrophobic'], AUC: ['I', 'Ile', 'hydrophobic'], AUA: ['I', 'Ile', 'hydrophobic'],
     GUU: ['V', 'Val', 'hydrophobic'], GUC: ['V', 'Val', 'hydrophobic'], GUA: ['V', 'Val', 'hydrophobic'], GUG: ['V', 'Val', 'hydrophobic'],
     GCU: ['A', 'Ala', 'hydrophobic'], GCC: ['A', 'Ala', 'hydrophobic'], GCA: ['A', 'Ala', 'hydrophobic'], GCG: ['A', 'Ala', 'hydrophobic'],
-    CCU: ['P', 'Pro', 'hydrophobic'], CCC: ['P', 'Pro', 'hydrophobic'], CCA: ['P', 'Pro', 'hydrophobic'], CCG: ['P', 'Pro', 'hydrophobic'],
+    // Pro rings back onto the backbone (KD -1.6); grouped with Gly as structurally special.
+    CCU: ['P', 'Pro', 'special'], CCC: ['P', 'Pro', 'special'], CCA: ['P', 'Pro', 'special'], CCG: ['P', 'Pro', 'special'],
     GGU: ['G', 'Gly', 'special'], GGC: ['G', 'Gly', 'special'], GGA: ['G', 'Gly', 'special'], GGG: ['G', 'Gly', 'special'],
     UCU: ['S', 'Ser', 'polar'], UCC: ['S', 'Ser', 'polar'], UCA: ['S', 'Ser', 'polar'], UCG: ['S', 'Ser', 'polar'], AGU: ['S', 'Ser', 'polar'], AGC: ['S', 'Ser', 'polar'],
     ACU: ['T', 'Thr', 'polar'], ACC: ['T', 'Thr', 'polar'], ACA: ['T', 'Thr', 'polar'], ACG: ['T', 'Thr', 'polar'],
@@ -201,7 +203,7 @@
           <span><i class="sp-swatch polar"></i>Polar</span>
           <span><i class="sp-swatch pos"></i>Positive (+)</span>
           <span><i class="sp-swatch neg"></i>Negative (−)</span>
-          <span><i class="sp-swatch special"></i>Gly (Special)</span>
+          <span><i class="sp-swatch special"></i>Gly / Pro (Special)</span>
         </div>
         <div class="sp-summary">
           Length: <strong>${codingAAs.length} amino acids</strong> &nbsp;·&nbsp; 1-Letter Tensor String: <code>${oneLetter || '(empty)'}</code>
